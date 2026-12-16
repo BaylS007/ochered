@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172033">
+<title>Очередь экипажей</title>
+<style>
+:root{color-scheme:dark;--panel:#1b273a;--text:#f4f7fb;--muted:#aab7ca;--accent:#78a9ff}
+*{box-sizing:border-box}
+body{margin:0;background:#0b1424;color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;position:relative;overflow-x:hidden}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg-photo{position:absolute;inset:0;background:url("airport-background.jpg") center center/cover no-repeat;transform:scale(1.05)}
+.bg-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,13,27,.22),rgba(5,13,27,.30) 45%,rgba(5,13,27,.40))}
+.clouds{position:absolute;inset:0;overflow:hidden}
+.cloud{
+  position:absolute;
+  height:auto;
+  will-change:transform;
+  opacity:.55;
+  filter:drop-shadow(0 4px 12px rgba(255,255,255,.15));
+}
+.cloud svg{display:block;width:100%;height:auto}
+.cloud.c1{width:min(320px,55vw);top:6%;left:-25%;animation:drift1 32s linear infinite;animation-delay:-8s}
+.cloud.c2{width:min(420px,70vw);top:18%;left:-40%;opacity:.4;animation:drift2 45s linear infinite;animation-delay:-22s}
+.cloud.c3{width:min(280px,48vw);top:38%;left:-30%;opacity:.48;animation:drift3 38s linear infinite;animation-delay:-12s}
+.cloud.c4{width:min(360px,62vw);top:58%;left:-35%;opacity:.35;animation:drift4 52s linear infinite;animation-delay:-30s}
+.cloud.c5{width:min(240px,42vw);top:12%;left:-20%;opacity:.5;animation:drift5 28s linear infinite;animation-delay:-5s}
+.cloud.c6{width:min(300px,52vw);top:72%;left:-28%;opacity:.32;animation:drift6 42s linear infinite;animation-delay:-18s}
+@keyframes drift1{0%{transform:translateX(0) translateY(0)}100%{transform:translateX(145vw) translateY(8px)}}
+@keyframes drift2{0%{transform:translateX(0) translateY(0)}100%{transform:translateX(160vw) translateY(-14px)}}
+@keyframes drift3{0%{transform:translateX(0) translateY(0)}100%{transform:translateX(150vw) translateY(10px)}}
+@keyframes drift4{0%{transform:translateX(0) translateY(0)}100%{transform:translateX(155vw) translateY(-6px)}}
+@keyframes drift5{0%{transform:translateX(0) translateY(0)}100%{transform:translateX(140vw) translateY(12px)}}
+@keyframes drift6{0%{transform:translateX(0) translateY(0)}100%{transform:translateX(148vw) translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){
+  .cloud{animation:none!important;opacity:.2;left:10%!important}
+}
+main{position:relative;z-index:1}
+
+
+main{max-width:620px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 14px calc(84px + env(safe-area-inset-bottom))}
+h1{font-size:25px;margin:0}.panel{background:rgba(18,30,49,.16);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);border:1px solid rgba(115,145,185,.28);border-radius:18px;padding:15px;margin:13px 0}
+h2{font-size:17px;margin:0}.row{display:flex;gap:8px;align-items:center}
+input{min-width:0;flex:1;background:#101a2a;border:1px solid #40516b;color:var(--text);padding:13px 12px;border-radius:12px;font-size:16px}
+button{border:0;border-radius:12px;padding:12px 14px;font-weight:650;font-size:14px;background:var(--accent);color:#0d192b}
+button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghost{background:transparent;color:var(--muted);border:1px solid #40516b}.danger{background:#542d39;color:#ffdce1}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.shuffle{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:11px;background:rgba(120,169,255,.85);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.shuffle svg{width:22px;height:22px;display:block}
+.person{display:flex;align-items:center;gap:11px;width:100%;background:rgba(36,50,73,.22);border:1px solid rgba(125,155,195,.32);border-radius:14px;padding:14px 12px;margin:8px 0;cursor:grab;min-height:56px;-webkit-tap-highlight-color:transparent;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.person:active{background:rgba(52,74,103,.45);transform:scale(.99)}
+.person,.person *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+.person.selected{outline:2px solid var(--accent);background:rgba(48,73,103,.55);box-shadow:0 0 0 3px rgba(120,169,255,.18)}
+
+.num{flex:0 0 29px;width:29px;height:29px;border-radius:9px;background:#3a4d68;display:grid;place-items:center;color:#e0eafa;font-weight:750}
+.name{flex:1;min-width:0;white-space:nowrap;overflow-x:auto;overflow-y:hidden;text-overflow:clip;font-size:16px;font-weight:650;scrollbar-width:none}
+.name::-webkit-scrollbar{display:none}
+.status{display:block;margin-top:3px;font-size:11px;line-height:1.2;font-weight:700;letter-spacing:.01em;-webkit-background-clip:text;background-clip:text;color:transparent}
+.status.unavailable{background-image:linear-gradient(90deg,#ff6b78,#ff3d55);-webkit-background-clip:text;background-clip:text;color:transparent}.status.rent{background-image:linear-gradient(90deg,#7eb6ff,#3d8bff);-webkit-background-clip:text;background-clip:text;color:transparent}.status.working{background-image:linear-gradient(90deg,#6dffb0,#2edc72);-webkit-background-clip:text;background-clip:text;color:transparent}.status.warehouse{background-image:linear-gradient(90deg,#ffffff,#c8d6ea);-webkit-background-clip:text;background-clip:text;color:transparent}
+.picker-backdrop{position:fixed;inset:0;z-index:20;background:rgba(2,8,18,.68);display:flex;align-items:center;justify-content:center;padding:22px;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.picker{width:min(100%,390px);background:rgba(16,29,49,.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);border:1px solid rgba(135,165,205,.38);border-radius:20px;padding:18px;box-shadow:0 18px 60px rgba(0,0,0,.4)}
+.picker h2{font-size:18px;margin:0 0 14px}.picker-options{display:grid;gap:9px}.picker-options button{width:100%;min-height:48px;font-size:15px}.picker-options .unavailable{background:linear-gradient(135deg,rgba(255,90,105,.75),rgba(180,30,50,.65));color:#fff;border:1px solid rgba(255,140,150,.55)}.picker-options .rent{background:linear-gradient(135deg,rgba(100,170,255,.75),rgba(30,100,210,.65));color:#fff;border:1px solid rgba(140,190,255,.55)}.picker-options .working{background:linear-gradient(135deg,rgba(80,230,140,.75),rgba(20,140,70,.65));color:#fff;border:1px solid rgba(100,240,160,.55)}.picker-options .warehouse{background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(200,215,235,.7));color:#172033;border:1px solid rgba(255,255,255,.6)}.picker-cancel{width:100%;margin-top:11px;background:linear-gradient(135deg,rgba(70,90,120,.65),rgba(40,55,80,.55));color:rgba(244,247,251,.92);border:1px solid rgba(140,170,210,.4)}
+.empty{color:var(--muted);text-align:center;padding:19px 4px}
+.actions{display:flex;gap:8px;margin-top:12px}
+.add-panel-wrap{position:relative}
+.add-panel-body{transition:opacity .2s ease,max-height .25s ease,margin .25s ease,padding .25s ease}
+.add-panel-wrap.collapsed .add-panel-body{display:none}
+.add-panel-wrap.collapsed{margin:0;padding:0;border:0;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+.form-brigades{width:100%;margin-top:10px;background:rgba(48,65,90,.55);color:rgba(244,247,251,.95);border:1px solid rgba(125,155,195,.35);border-radius:12px;padding:12px 14px;font-weight:650;font-size:14px}
+.form-brigades:hover{background:rgba(55,75,110,.7)}
+.app-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 18px}
+.app-header h1{margin:0;font-size:25px}
+.app-header h1{flex:1;min-width:0}
+.app-header.compact{gap:8px}
+.app-header.compact h1{white-space:nowrap;font-size:min(25px,calc((100vw - 162px)/9.8))}
+.app-header.compact .expand-add{width:34px;height:34px;border-radius:10px;font-size:22px}
+.add-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
+.blue-btn{height:36px;padding:0 14px;border-radius:11px;font-size:14px;font-weight:650;background:rgba(120,169,255,.85);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22);white-space:nowrap;flex:0 0 auto}
+.blue-btn.sq{width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+.blue-btn.plus{font-size:24px;font-weight:500}
+.blue-btn svg{width:21px;height:21px;display:block}
+.blue-btn.on{background:#a9c8ff;box-shadow:0 0 0 2px #fff}
+.roster-add{display:flex;gap:8px;margin:6px 0 4px}.roster-add[hidden]{display:none}
+.roster-add input{flex:1;min-width:0}
+.roster-hint{background:rgba(120,169,255,.18);border:1px solid rgba(120,169,255,.5);border-radius:11px;padding:8px 10px;font-size:13px;margin:6px 0 2px}.roster-hint[hidden]{display:none}
+.r-item{display:flex;align-items:center;gap:10px;background:rgba(18,30,49,.45);border:1px solid rgba(115,145,185,.3);border-radius:14px;padding:12px;margin-top:8px;font-size:16px;font-weight:650}
+.r-item .r-name{flex:1;min-width:0}
+.r-item.pick{cursor:pointer}
+.r-item.sel{border:2px solid #78a9ff;background:rgba(120,169,255,.2);padding:11px}
+.r-item.used{opacity:.45}
+.r-tag{font-size:13px;font-weight:700;color:#78a9ff;white-space:nowrap}
+.r-item.used .r-tag{color:var(--muted)}
+.r-del{width:32px;height:32px;padding:0;border-radius:9px;font-size:14px;background:transparent;color:var(--muted);border:1px solid rgba(125,155,195,.3);box-shadow:none}
+.roster-sec{font-size:12px;font-weight:700;color:var(--muted);margin:14px 0 6px}
+.del-card{margin-left:auto;flex:0 0 auto;width:28px;height:28px;min-width:28px;padding:0;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;color:#ffb3bb;background:rgba(255,90,105,.16);border:1px solid rgba(255,140,150,.4);box-shadow:none}
+.history-btn{position:fixed;z-index:10;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));height:42px;padding:0 18px;border-radius:12px;font-size:15px;font-weight:650;background:rgba(120,169,255,.85);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.hist-backdrop{position:fixed;inset:0;z-index:30;display:flex;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));background:rgba(2,8,18,.35);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.hist-backdrop[hidden]{display:none}
+.hist-sheet{flex:1;min-height:0;width:100%;max-width:620px;margin:0 auto;display:flex;flex-direction:column;background:rgba(16,29,49,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(135,165,205,.38);border-radius:20px;padding:16px;box-shadow:0 18px 60px rgba(0,0,0,.4)}
+.hist-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.hist-head h2{font-size:20px}
+.hist-close{width:38px;height:38px;padding:0;border-radius:11px;font-size:18px;line-height:1;background:rgba(120,169,255,.85);color:#0d192b;border:1px solid rgba(160,200,255,.5)}
+.hist-list{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.hist-day{font-size:12px;font-weight:700;color:var(--muted);margin:14px 0 2px}
+.hist-item{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid rgba(125,155,195,.2)}
+.hist-main{flex:1;min-width:0}
+.hist-name{font-size:16px;font-weight:650}
+.hist-change{font-size:13px;font-weight:700;margin-top:3px}
+.hist-change i{font-style:normal;color:var(--muted);margin:0 4px}
+.hist-time{flex:0 0 auto;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.hs-unavailable{color:#ff6b78}.hs-rent{color:#7eb6ff}.hs-working{color:#6dffb0}.hs-warehouse{color:#e6eefb}
+.clock{flex:0 0 auto;text-align:right;line-height:1.1;font-variant-numeric:tabular-nums}
+.clock-time{font-size:25px;font-weight:700;letter-spacing:.01em}
+.clock-date{font-size:11px;font-weight:700;color:var(--muted);margin-top:3px}
+.expand-add{
+  display:none;flex:0 0 auto;width:42px;height:42px;border-radius:12px;padding:0;
+  font-size:26px;line-height:1;font-weight:600;
+  background:rgba(120,169,255,.85);color:#0d192b;
+  border:1px solid rgba(160,200,255,.5);
+  box-shadow:0 6px 18px rgba(0,0,0,.22);
+  align-items:center;justify-content:center;
+}
+.expand-add.show{display:inline-flex}
+.add-panel-wrap.collapsed{margin:0;padding:0;border:0;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+.actions button{flex:1}
+.counter{font-size:12px;color:var(--muted);white-space:nowrap}
+
+body.viewer .add-panel-wrap,body.viewer #expandAdd,body.viewer .actions,body.viewer #shuffle,body.viewer .del-card,body.viewer #histClear{display:none!important}
+body.viewer .person{cursor:default}
+body.viewer .person:active{background:rgba(36,50,73,.22);transform:none}
+.auth-btn{position:fixed;z-index:10;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:38px;height:38px;padding:0;border-radius:12px;background:rgba(18,30,49,.45);border:1px solid rgba(115,145,185,.3);color:var(--muted);box-shadow:none;display:flex;align-items:center;justify-content:center}
+.auth-btn svg{width:18px;height:18px}
+.auth-btn.on{color:#6dffb0;border-color:rgba(109,255,176,.5)}
+body.local .auth-btn{display:none}
+.auth-err{color:#ff8f9b;font-size:13px;font-weight:700;margin:8px 0 0;min-height:16px}
+</style>
+<script src="firebase-config.js"></script>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="app-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Очередь экипажей">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body class="viewer">
+<div class="bg" aria-hidden="true">
+  <div class="bg-photo"></div>
+  <div class="clouds">
+    <div class="cloud c1"><svg viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <ellipse cx="60" cy="48" rx="42" ry="22" fill="rgba(255,255,255,.85)"/>
+  <ellipse cx="100" cy="38" rx="48" ry="28" fill="rgba(255,255,255,.9)"/>
+  <ellipse cx="140" cy="48" rx="40" ry="20" fill="rgba(255,255,255,.8)"/>
+  <ellipse cx="85" cy="52" rx="55" ry="18" fill="rgba(240,248,255,.75)"/>
+</svg></div>
+    <div class="cloud c3"><svg viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <ellipse cx="60" cy="48" rx="42" ry="22" fill="rgba(255,255,255,.85)"/>
+  <ellipse cx="100" cy="38" rx="48" ry="28" fill="rgba(255,255,255,.9)"/>
+  <ellipse cx="140" cy="48" rx="40" ry="20" fill="rgba(255,255,255,.8)"/>
+  <ellipse cx="85" cy="52" rx="55" ry="18" fill="rgba(240,248,255,.75)"/>
+</svg></div>
+    <div class="cloud c5"><svg viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <ellipse cx="60" cy="48" rx="42" ry="22" fill="rgba(255,255,255,.85)"/>
+  <ellipse cx="100" cy="38" rx="48" ry="28" fill="rgba(255,255,255,.9)"/>
+  <ellipse cx="140" cy="48" rx="40" ry="20" fill="rgba(255,255,255,.8)"/>
+  <ellipse cx="85" cy="52" rx="55" ry="18" fill="rgba(240,248,255,.75)"/>
+</svg></div>
+  </div>
+  <div class="bg-shade"></div>
+</div>
+<main>
+<div class="app-header">
+ <h1>Очередь экипажей</h1>
+ <button type="button" class="expand-add" id="expandAdd" title="Добавить работника" aria-label="Добавить работника" hidden>+</button>
+ <div class="clock" aria-live="off"><div class="clock-time" id="clockTime">--:--</div><div class="clock-date" id="clockDate"></div></div>
+</div>
+<section class="panel add-panel-wrap" id="addPanel">
+ <div class="add-panel-body">
+  <div class="add-head"><h2>Добавить работника</h2><button type="button" class="blue-btn" id="rosterBtn">Сотрудники</button></div>
+  <div class="row"><input id="newName" placeholder="Имя и фамилия" autocomplete="off"><button id="add" type="button">Добавить</button></div>
+  <button type="button" class="form-brigades" id="formBrigades">Бригады сформированы ✓</button>
+ </div>
+ 
+</section>
+<section class="panel">
+ <div class="topline"><h2>Очередь</h2><div class="row"><span id="count" class="counter">0</span><button id="shuffle" class="shuffle" title="Перемешать очередь" aria-label="Перемешать очередь"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 4l3 3-3 3"/><path d="M18 20l3-3-3-3"/><path d="M3 7h3a5 5 0 0 1 4 2l4 6a5 5 0 0 0 4 2h3"/><path d="M3 17h3a5 5 0 0 0 4-2l.5-.8"/><path d="M13.5 8.8l.5-.8a5 5 0 0 1 4-2h3"/></svg></button></div></div>
+ <div id="list"></div>
+ <div class="actions"><button id="undo" class="secondary" disabled>↶ Отменить</button><button id="reset" class="danger">Очистить</button></div>
+</section>
+</main>
+<button type="button" class="history-btn" id="historyBtn">История</button>
+<div class="hist-backdrop" id="histOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle"><div class="hist-head"><h2 id="histTitle">История</h2><div class="row"><button type="button" class="blue-btn sq" id="histClear" title="Очистить историю" aria-label="Очистить историю"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg></button><button type="button" class="hist-close" id="histClose" aria-label="Закрыть">✕</button></div></div><div class="hist-list" id="histList"></div></div></div>
+<div class="hist-backdrop" id="rosterOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="rosterTitle"><div class="hist-head"><h2 id="rosterTitle">Сотрудники</h2><div class="row"><button type="button" class="blue-btn sq" id="pairBtn" title="Собрать бригаду" aria-label="Собрать бригаду" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><path d="M16 3.5a3.5 3.5 0 0 1 0 7"/><path d="M21 20v-1a5 5 0 0 0-3.5-4.8"/></svg></button><button type="button" class="blue-btn sq plus" id="rosterAddBtn" title="Добавить сотрудника" aria-label="Добавить сотрудника">+</button><button type="button" class="blue-btn sq" id="rosterClose" aria-label="Закрыть">✕</button></div></div><div class="roster-add" id="rosterAddRow" hidden><input id="rosterName" placeholder="И. Фамилия" autocomplete="off"><button type="button" class="blue-btn" id="rosterSave">Добавить</button></div><div class="roster-hint" id="rosterHint" hidden></div><div class="hist-list" id="rosterList"></div></div></div>
+<button type="button" class="auth-btn" id="authBtn" aria-label="Вход" title="Вход"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
+<script>
+const CACHE_KEY='queueState_cache';
+function readCache(){try{return localStorage.getItem(CACHE_KEY)}catch(e){return null}}
+const STATE=(function(){try{const o=JSON.parse(readCache());return o&&typeof o==='object'?o:{}}catch(e){return {}}})();
+let queue=Array.isArray(STATE.queue)?STATE.queue:[],history=Array.isArray(STATE.undo)?STATE.undo:[];
+let canEdit=false,authUser=null;
+// ----- диалоги внутри страницы
+function uiDialog(text,buttons){
+ const old=document.getElementById('uiDialog');if(old)old.remove();
+ const m=document.createElement('div');m.id='uiDialog';m.className='picker-backdrop';m.style.zIndex='50';
+ m.innerHTML='<div class="picker" role="alertdialog" aria-modal="true"><h2 style="margin:0 0 16px;font-size:17px;line-height:1.35"></h2><div class="picker-options"></div></div>';
+ m.querySelector('h2').textContent=text;
+ const box=m.querySelector('.picker-options');
+ buttons.forEach(b=>{const el=document.createElement('button');el.type='button';el.textContent=b.label;if(b.cls)el.className=b.cls;el.onclick=()=>{m.remove();if(b.fn)b.fn()};box.appendChild(el)});
+ m.addEventListener('click',e=>{if(e.target===m)m.remove()});
+ document.body.appendChild(m);
+}
+function uiConfirm(text,okLabel,onOk){uiDialog(text,[{label:okLabel||'Да',cls:'danger',fn:onOk},{label:'Отмена',cls:'secondary'}])}
+function uiNotice(text){uiDialog(text,[{label:'Понятно',cls:'secondary'}])}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){['uiDialog','authDlg'].forEach(id=>{const d=document.getElementById(id);if(d)d.remove()})}});
+// ----- общее хранилище
+let pubTimer=null,pubBusy=false,pubAgain=false;
+function stateJson(){return JSON.stringify({queue:queue,roster:(window.__getRoster?window.__getRoster():[]),log:statusLog,undo:history})}
+function persist(){if(!canEdit||!window.Store)return;clearTimeout(pubTimer);pubTimer=setTimeout(doSave,300)}
+async function doSave(){
+ pubTimer=null;
+ if(pubBusy){pubAgain=true;return}
+ pubBusy=true;
+ const json=stateJson();
+ try{try{localStorage.setItem(CACHE_KEY,json)}catch(e){}await window.Store.saveState(json)}
+ catch(e){
+  const c=String(e&&(e.code||e.message)||'');
+  if(/permission/i.test(c))uiNotice('Нет прав на изменение. Войдите заново через замок слева внизу.');
+  else uiNotice('Не удалось сохранить изменения. Проверьте интернет и повторите.');
+ }
+ pubBusy=false;
+ if(pubAgain){pubAgain=false;persist()}
+}
+function applyRemote(json){
+ if(pubTimer||pubBusy)return;
+ let o=null;try{o=JSON.parse(json)}catch(e){}
+ if(!o||typeof o!=='object')return;
+ queue=Array.isArray(o.queue)?o.queue:[];history=Array.isArray(o.undo)?o.undo:[];statusLog=Array.isArray(o.log)?o.log:[];
+ if(window.__setRoster)window.__setRoster(Array.isArray(o.roster)?o.roster:[]);
+ if(selectedId!==null&&!queue.some(p=>p.id===selectedId))selectedId=null;
+ try{localStorage.setItem(CACHE_KEY,json)}catch(e){}
+ render();
+ if(window.__redrawHist)window.__redrawHist();
+ if(window.__redrawRoster)window.__redrawRoster();
+}
+const STATUSES=[{id:'unavailable',label:'Временно недоступен'},{id:'rent',label:'На съёме'},{id:'working',label:'В работе'},{id:'warehouse',label:'На складе'}];
+let pickerWorkerId=null;
+const LOG_KEY='workerQueueApp_statusLog';
+let statusLog=Array.isArray(STATE.log)?STATE.log:[];
+function logStatus(name,from,to){statusLog.push({n:name,f:from||'warehouse',t:to,ts:Date.now()});if(statusLog.length>300)statusLog.shift();persist()}
+// Старые записи без статуса считаем находящимися на складе.
+let migrated=false;queue.forEach(person=>{if(!person.status){person.status='warehouse';migrated=true}});
+function isInQueue(person){return !person.status||person.status==='warehouse'}
+function activeCount(){return queue.filter(isInQueue).length}
+const orderedQueue=[...queue.filter(isInQueue),...queue.filter(person=>!isInQueue(person))];
+if(orderedQueue.some((person,index)=>person!==queue[index])){queue=orderedQueue;migrated=true}
+function save(){persist()}
+function snapshot(){history.push(JSON.stringify(queue));if(history.length>20)history.shift()}
+function add(){const input=document.getElementById('newName'),name=input.value.trim();if(!name)return;window.rosterApi.askPartner(name,()=>{input.value='';input.focus()})}
+function moveToEnd(id){const i=queue.findIndex(p=>p.id===id);if(i<0||i===queue.length-1)return;snapshot();const [person]=queue.splice(i,1);queue.push(person);save();render()}
+function closeStatusPicker(){const modal=document.getElementById('statusPicker');if(modal)modal.remove();pickerWorkerId=null}
+function openStatusPicker(id){pickerWorkerId=id;const person=queue.find(p=>p.id===id);if(!person)return;closeStatusPicker();pickerWorkerId=id;const modal=document.createElement('div');modal.id='statusPicker';modal.className='picker-backdrop';modal.innerHTML=`<div class="picker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle"><h2 id="pickerTitle">Состояние: ${escapeHtml(person.name)}</h2><div class="picker-options">${STATUSES.map(st=>`<button type="button" class="${st.id}" data-status="${st.id}">${st.label}</button>`).join('')}</div><button type="button" class="picker-cancel" data-cancel>Отмена</button></div>`;modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('[data-cancel]')){closeStatusPicker();return}const option=e.target.closest('[data-status]');if(option)setWorkerStatus(id,option.dataset.status)});document.body.appendChild(modal);modal.querySelector('button')?.focus()}
+function setWorkerStatus(id,status){const i=queue.findIndex(p=>p.id===id);if(i<0||!STATUSES.some(st=>st.id===status))return;const unchanged=queue[i].status===status;if(unchanged&&status!=='warehouse'){closeStatusPicker();return}snapshot();const [person]=queue.splice(i,1);const fromStatus=person.status;person.status=status;if(fromStatus!==status)logStatus(person.name,fromStatus,status);if(status==='warehouse'){queue.splice(activeCount(),0,person)}else{queue.push(person)}save();selectedId=null;closeStatusPicker();render()}
+function removeCard(id){if(!queue.some(p=>p.id===id))return;snapshot();queue=queue.filter(p=>p.id!==id);if(selectedId===id)selectedId=null;save();render()}
+function movePerson(a,b){const i=queue.findIndex(p=>p.id===a),j=queue.findIndex(p=>p.id===b);if(i<0||j<0||i===j||isInQueue(queue[i])!==isInQueue(queue[j])){selectedId=null;render();return}snapshot();const [item]=queue.splice(i,1);queue.splice(j,0,item);save();selectedId=null;render()}
+function shuffle(){const count=activeCount();if(count<2)return;snapshot();for(let i=count-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}save();render()}
+function undo(){if(!history.length)return;queue=JSON.parse(history.pop());save();render()}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let pressTimer=null,pressedId=null,selectedId=null,longPressFired=false,suppressNextClick=false,pressX=0,pressY=0;
+function clearPress(){if(pressTimer){clearTimeout(pressTimer);pressTimer=null}}
+function startHold(id,x,y){
+ if(!canEdit)return;
+ clearPress();pressedId=id;pressX=x;pressY=y;longPressFired=false;
+ pressTimer=setTimeout(()=>{selectedId=id;longPressFired=true;suppressNextClick=true;render();if(navigator.vibrate)navigator.vibrate(30)},500);
+}
+function cancelHold(){clearPress();pressedId=null}
+function render(){
+ const list=document.getElementById('list');list.innerHTML='';
+ if(!queue.length)list.innerHTML='<div class="empty">Список пуст</div>';
+ const inQueue=activeCount();queue.forEach((p,i)=>{const el=document.createElement('div');el.className='person'+(p.id===selectedId?' selected':'');el.dataset.id=String(p.id);el.setAttribute('role','button');el.setAttribute('tabindex','0');el.setAttribute('aria-label',p.name);const status=STATUSES.find(st=>st.id===p.status);el.innerHTML=`<div class="num">${isInQueue(p)?queue.slice(0,i).filter(isInQueue).length+1:'—'}</div><div class="name">${escapeHtml(p.name)}${status?`<span class="status ${status.id}">${status.label}</span>`:''}</div><button type="button" class="del-card" aria-label="Убрать из очереди" title="Убрать из очереди">✕</button>`;el.onclick=()=>{if(!canEdit)return;
+   if(suppressNextClick){suppressNextClick=false;return}
+   if(selectedId!==null){if(selectedId===p.id){selectedId=null;render();return}movePerson(selectedId,p.id);return}
+   openStatusPicker(p.id);
+ };el.onkeydown=e=>{if(!canEdit)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();openStatusPicker(p.id)}};{const d=el.querySelector('.del-card');['mousedown','touchstart'].forEach(ev=>d.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));d.onclick=e=>{e.stopPropagation();removeCard(p.id)}}list.appendChild(el)});
+ document.getElementById('count').textContent=inQueue+' в очереди';
+ document.getElementById('undo').disabled=!history.length;
+ document.getElementById('shuffle').disabled=inQueue<2;
+}
+// Long press selects a worker; tapping another worker swaps their positions.
+document.addEventListener('touchstart',e=>{const row=e.target.closest&&e.target.closest('.person');if(!row)return;const t=e.touches[0];startHold(Number(row.dataset.id),t.clientX,t.clientY)},{passive:true});
+document.addEventListener('touchmove',e=>{if(!pressedId)return;const t=e.touches[0];if(Math.abs(t.clientX-pressX)>12||Math.abs(t.clientY-pressY)>12)cancelHold()},{passive:true});
+document.addEventListener('touchend',()=>cancelHold(),{passive:true});
+document.addEventListener('touchcancel',()=>cancelHold(),{passive:true});
+document.addEventListener('mousedown',e=>{if(e.button!==0)return;const row=e.target.closest&&e.target.closest('.person');if(!row)return;startHold(Number(row.dataset.id),e.clientX,e.clientY)});
+document.addEventListener('mousemove',e=>{if(pressedId&&(Math.abs(e.clientX-pressX)>8||Math.abs(e.clientY-pressY)>8))cancelHold()});
+document.addEventListener('mouseup',()=>cancelHold());
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('statusPicker'))closeStatusPicker()});
+document.getElementById('add').onclick=add;
+document.getElementById('newName').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
+document.getElementById('undo').onclick=undo;
+document.getElementById('shuffle').onclick=shuffle;
+document.getElementById('reset').onclick=()=>{if(queue.length)uiConfirm('Очистить очередь?','Очистить',()=>{snapshot();queue=[];save();render()})};
+
+const ADD_PANEL_KEY='workerQueueApp_addCollapsed';
+const addPanel=document.getElementById('addPanel');
+const expandAdd=document.getElementById('expandAdd');
+function setAddCollapsed(collapsed){
+  addPanel.classList.toggle('collapsed',!!collapsed);
+  expandAdd.classList.toggle('show',!!collapsed);
+  expandAdd.hidden=!collapsed;
+  document.querySelector('.app-header').classList.toggle('compact',!!collapsed);
+  try{localStorage.setItem(ADD_PANEL_KEY,collapsed?'1':'0')}catch(e){}
+  if(!collapsed){setTimeout(()=>document.getElementById('newName')?.focus(),50)}
+}
+document.getElementById('formBrigades').onclick=()=>setAddCollapsed(true);
+expandAdd.onclick=()=>setAddCollapsed(false);
+try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){}
+
+render();
+
+(function(){
+ const t=document.getElementById('clockTime'),d=document.getElementById('clockDate');
+ function tick(){const n=new Date();
+  t.textContent=n.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false});
+  d.textContent=n.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'});
+  setTimeout(tick,(60-n.getSeconds())*1000-n.getMilliseconds()+50)}
+ tick();
+})();
+
+(function(){
+ const ov=document.getElementById('histOverlay'),list=document.getElementById('histList');
+ const label=id=>(STATUSES.find(s=>s.id===id)||{label:id}).label.toLowerCase();
+ const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
+ function dayTitle(ts){const now=new Date(),k=dayKey(ts);if(k===dayKey(now))return 'Сегодня';if(k===dayKey(now.getTime()-864e5))return 'Вчера';return new Date(ts).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}
+ function draw(){
+  if(!statusLog.length){list.innerHTML='<div class="empty">Пока нет переносов</div>';return}
+  let html='',last='';
+  for(let i=statusLog.length-1;i>=0;i--){const e=statusLog[i],k=dayKey(e.ts);
+   if(k!==last){html+='<div class="hist-day">'+escapeHtml(dayTitle(e.ts))+'</div>';last=k}
+   const time=new Date(e.ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false});
+   html+='<div class="hist-item"><div class="hist-main"><div class="hist-name">'+escapeHtml(e.n)+'</div><div class="hist-change"><span class="hs-'+escapeHtml(e.f)+'">'+escapeHtml(label(e.f))+'</span><i>→</i><span class="hs-'+escapeHtml(e.t)+'">'+escapeHtml(label(e.t))+'</span></div></div><div class="hist-time">'+time+'</div></div>'}
+  list.innerHTML=html}
+ function open(){draw();ov.hidden=false;list.scrollTop=0}
+ window.__redrawHist=()=>{if(!ov.hidden)draw()};
+ function close(){ov.hidden=true}
+ document.getElementById('historyBtn').onclick=open;
+ document.getElementById('histClose').onclick=close;
+ document.getElementById('histClear').onclick=()=>{if(!statusLog.length)return;uiConfirm('Очистить историю?','Очистить',()=>{statusLog=[];persist();draw()})};
+ ov.addEventListener('click',e=>{if(e.target===ov)close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)close()});
+})();
+
+(function(){
+ const RKEY='workerQueueApp_roster';
+ let roster=Array.isArray(STATE.roster)?STATE.roster:[];window.__getRoster=()=>roster;
+ const ov=document.getElementById('rosterOverlay'),list=document.getElementById('rosterList'),
+  hint=document.getElementById('rosterHint'),addRow=document.getElementById('rosterAddRow'),
+  nameIn=document.getElementById('rosterName'),pairBtn=document.getElementById('pairBtn');
+ let pairMode=false,first=null,notice='';
+ const saveR=()=>persist();
+ const isUsed=id=>queue.some(p=>p.members&&p.members.includes(id));
+ const byId=id=>roster.find(r=>String(r.id)===String(id));
+ function hintText(){
+  if(!pairMode)return '';
+  if(first===null)return notice||'Выберите первого сотрудника';
+  return 'Выберите второго. Нажмите на того же ещё раз, если он работает один'}
+ function draw(){
+  const h=hintText();hint.hidden=!h;hint.textContent=h;
+  pairBtn.classList.toggle('on',pairMode);pairBtn.setAttribute('aria-pressed',pairMode);
+  if(!roster.length){list.innerHTML='<div class="empty">Список пуст. Нажмите «+», чтобы добавить сотрудника</div>';return}
+  list.innerHTML=roster.map(r=>{const used=isUsed(r.id),sel=first!==null&&String(first)===String(r.id);
+   const tag=sel?'<span class="r-tag">1-й ✓</span>':used?'<span class="r-tag">в очереди</span>':'';
+   const del=(!pairMode&&!used)?'<button type="button" class="blue-btn r-del" data-del="'+r.id+'" aria-label="Удалить">✕</button>':'';
+   return '<div class="r-item'+(pairMode&&!used?' pick':'')+(sel?' sel':'')+(used?' used':'')+'" data-id="'+r.id+'"><span class="r-name">'+escapeHtml(r.name)+'</span>'+tag+del+'</div>'}).join('')}
+ function makeCard(ids){
+  const names=ids.map(id=>byId(id).name);
+  snapshot();
+  queue.splice(activeCount(),0,{id:Date.now()+Math.random(),name:names.join(' / '),status:'warehouse',members:ids});
+  save();render();notice='Добавлено: '+names.join(' / ');first=null}
+ function pick(id){
+  if(isUsed(id)&&String(id)!==String(first))return;
+  if(first===null){first=id;notice='';draw();return}
+  if(String(first)===String(id)){makeCard([byId(id).id])}
+  else{if(isUsed(id))return;makeCard([byId(first).id,byId(id).id])}
+  draw()}
+ list.addEventListener('click',e=>{
+  const del=e.target.closest('[data-del]');
+  if(del){const r=byId(del.dataset.del);if(r&&!isUsed(r.id))uiConfirm('Удалить из списка: '+r.name+'?','Удалить',()=>{roster=roster.filter(x=>x!==r);saveR();draw()});return}
+  const row=e.target.closest('.r-item');if(!row||!pairMode)return;
+  const r=byId(row.dataset.id);if(r)pick(r.id)});
+ function addMember(){
+  const name=nameIn.value.trim().replace(/\s+/g,' ');if(!name)return;
+  if(roster.some(r=>r.name.toLowerCase()===name.toLowerCase())){nameIn.focus();return}
+  roster.push({id:Date.now()+Math.random(),name});saveR();nameIn.value='';draw();nameIn.focus()}
+ function setPair(on){pairMode=on;first=null;notice='';if(on)addRow.hidden=true;draw()}
+ pairBtn.onclick=()=>setPair(!pairMode);
+ document.getElementById('rosterAddBtn').onclick=()=>{setPair(false);addRow.hidden=!addRow.hidden;if(!addRow.hidden)setTimeout(()=>nameIn.focus(),50)};
+ document.getElementById('rosterSave').onclick=addMember;
+ nameIn.addEventListener('keydown',e=>{if(e.key==='Enter')addMember()});
+ function open(){pairMode=false;first=null;notice='';addRow.hidden=true;draw();ov.hidden=false;list.scrollTop=0}
+ function close(){ov.hidden=true;pairMode=false;first=null}
+ document.getElementById('rosterBtn').onclick=open;
+ window.__redrawRoster=()=>{if(!ov.hidden)draw()};window.__setRoster=a=>{roster=a};
+
+ // --- выбор напарника при добавлении работника
+ function closePartner(){const m=document.getElementById('partnerPicker');if(m)m.remove()}
+ function ensure(name){let r=roster.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!r){r={id:Date.now()+Math.random(),name};roster.push(r);saveR()}return r}
+ function askPartner(name,done){
+  name=name.replace(/\s+/g,' ');
+  const ex=roster.find(x=>x.name.toLowerCase()===name.toLowerCase());
+  if(ex&&isUsed(ex.id)){uiNotice(name+' уже в очереди');return}
+  closePartner();
+  const avail=roster.filter(r=>!isUsed(r.id)&&r.name.toLowerCase()!==name.toLowerCase());
+  const m=document.createElement('div');m.id='partnerPicker';m.className='picker-backdrop';
+  m.innerHTML='<div class="picker" role="dialog" aria-modal="true" style="max-height:88vh;overflow-y:auto"><h2>С кем будет работать '+escapeHtml(name)+'?</h2>'
+   +(avail.length?'<div class="roster-sec">Из списка сотрудников</div><div class="picker-options">'+avail.map(r=>'<button type="button" class="secondary" data-p="'+r.id+'">'+escapeHtml(r.name)+'</button>').join('')+'</div>':'')
+   +'<div class="roster-sec">Или впишите, если нет в списке</div><div class="roster-add"><input id="partnerName" placeholder="И. Фамилия" autocomplete="off"><button type="button" class="blue-btn" data-new>Добавить</button></div>'
+   +'<div class="picker-options" style="margin-top:9px"><button type="button" class="secondary" data-solo>Работает один</button></div><button type="button" class="picker-cancel" data-cancel>Отмена</button></div>';
+  function finish(partner){const a=ensure(name);makeCard(partner?[a.id,partner.id]:[a.id]);closePartner();draw();if(done)done()}
+  function addTyped(){
+   const input=m.querySelector('#partnerName'),val=input.value.trim().replace(/\s+/g,' ');if(!val)return;
+   if(val.toLowerCase()===name.toLowerCase()){input.focus();return}
+   const e=roster.find(x=>x.name.toLowerCase()===val.toLowerCase());
+   if(e&&isUsed(e.id)){uiNotice(val+' уже в очереди');return}
+   finish(ensure(val))}
+  m.addEventListener('click',e=>{
+   if(e.target===m||e.target.closest('[data-cancel]')){closePartner();return}
+   const pb=e.target.closest('[data-p]');if(pb){const r=byId(pb.dataset.p);if(r)finish(r);return}
+   if(e.target.closest('[data-solo]')){finish(null);return}
+   if(e.target.closest('[data-new]'))addTyped()});
+  m.querySelector('#partnerName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addTyped()}});
+  document.body.appendChild(m);
+ }
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePartner()});
+ window.rosterApi={askPartner};
+ document.getElementById('rosterClose').onclick=close;
+ ov.addEventListener('click',e=>{if(e.target===ov)close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)close()});
+})();
+
+// ----- вход и роли
+function updateAuthBtn(){const b=document.getElementById('authBtn');if(!b)return;b.classList.toggle('on',canEdit);b.title=canEdit?'Вы вошли':'Вход';b.setAttribute('aria-label',b.title)}
+function openAuth(){
+ const S=window.Store;if(!S||S.mode==='local')return;
+ const old=document.getElementById('authDlg');if(old)old.remove();
+ const m=document.createElement('div');m.id='authDlg';m.className='picker-backdrop';m.style.zIndex='50';
+ const box=document.createElement('div');box.className='picker';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+ const h=document.createElement('h2');box.appendChild(h);
+ const mk=(label,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;return b};
+ const opts=document.createElement('div');opts.className='picker-options';
+ if(authUser){
+  h.textContent='Вы вошли: '+authUser.email;
+  const out=mk('Выйти','secondary'),cl=mk('Закрыть','secondary');
+  out.onclick=()=>{S.logout();m.remove()};cl.onclick=()=>m.remove();
+  opts.appendChild(out);opts.appendChild(cl);box.appendChild(opts);
+ }else{
+  h.textContent='Вход для диспетчера';
+  const em=document.createElement('input');em.type='email';em.placeholder='Почта';em.autocomplete='username';em.style.marginBottom='8px';
+  const pw=document.createElement('input');pw.type='password';pw.placeholder='Пароль';pw.autocomplete='current-password';
+  const err=document.createElement('div');err.className='auth-err';
+  const go=mk('Войти'),cl=mk('Отмена','secondary');
+  const doLogin=()=>{err.textContent='';S.login(em.value.trim(),pw.value).then(()=>m.remove()).catch(()=>{err.textContent='Неверная почта или пароль'})};
+  go.onclick=doLogin;cl.onclick=()=>m.remove();
+  pw.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+  box.appendChild(em);box.appendChild(pw);box.appendChild(err);
+  opts.appendChild(go);opts.appendChild(cl);opts.style.marginTop='8px';box.appendChild(opts);
+ }
+ m.appendChild(box);m.addEventListener('click',e=>{if(e.target===m)m.remove()});
+ document.body.appendChild(m);
+}
+function initStore(){
+ const S=window.Store;
+ if(S.mode==='local')document.body.classList.add('local');
+ document.getElementById('authBtn').onclick=openAuth;
+ S.onState(json=>{if(json!=null)applyRemote(json)});
+ S.onAuth(user=>{
+  authUser=user;canEdit=!!user&&S.isEditor(user);
+  document.body.classList.toggle('viewer',!canEdit);
+  if(!canEdit){selectedId=null;['rosterOverlay'].forEach(id=>{const o=document.getElementById(id);if(o)o.hidden=true})}
+  updateAuthBtn();render();
+ });
+}
+if(window.Store)initStore();else window.addEventListener('store-ready',initStore,{once:true});
+</script>
+<script type="module" src="firebase-glue.js"></script>
+</body></html>

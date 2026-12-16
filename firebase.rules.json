@@ -1,0 +1,8 @@
+{
+  "rules": {
+    "queueState": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email == 'evgeny55komolov@gmail.com'"
+    }
+  }
+}
