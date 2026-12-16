@@ -49,25 +49,53 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
 .shuffle{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:11px;background:rgba(120,169,255,.85);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .shuffle svg{width:22px;height:22px;display:block}
-.person{display:flex;align-items:center;gap:11px;width:100%;background:rgba(36,50,73,.22);border:1px solid rgba(125,155,195,.32);border-radius:14px;padding:14px 12px;margin:8px 0;cursor:grab;min-height:56px;-webkit-tap-highlight-color:transparent;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.person{display:flex;align-items:center;gap:11px;width:100%;background:rgba(16,28,46,.42);border:1px solid rgba(125,155,195,.32);border-radius:14px;padding:10px 12px;margin:8px 0;cursor:grab;min-height:58px;-webkit-tap-highlight-color:transparent;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .15s ease,background .2s ease,border-color .2s ease}
 .person:active{background:rgba(52,74,103,.45);transform:scale(.99)}
 .person,.person *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 .person.selected{outline:2px solid var(--accent);background:rgba(48,73,103,.55);box-shadow:0 0 0 3px rgba(120,169,255,.18)}
-.person.working{border-color:rgba(46,220,114,.55);animation:pulse-working 2s ease-in-out infinite}
-.person.rent{border-color:rgba(255,176,60,.55);animation:pulse-rent 2s ease-in-out infinite}
-.person.unavailable{border-color:rgba(255,61,85,.55);animation:pulse-unavailable 2s ease-in-out infinite}
-@keyframes pulse-working{0%,100%{box-shadow:0 0 0 0 rgba(46,220,114,.35);border-color:rgba(46,220,114,.5)}50%{box-shadow:0 0 14px 2px rgba(46,220,114,.55);border-color:rgba(109,255,176,.9)}}
-@keyframes pulse-rent{0%,100%{box-shadow:0 0 0 0 rgba(255,176,60,.35);border-color:rgba(255,176,60,.5)}50%{box-shadow:0 0 14px 2px rgba(255,176,60,.55);border-color:rgba(255,200,100,.95)}}
-@keyframes pulse-unavailable{0%,100%{box-shadow:0 0 0 0 rgba(255,61,85,.35);border-color:rgba(255,61,85,.5)}50%{box-shadow:0 0 14px 2px rgba(255,61,85,.55);border-color:rgba(255,107,120,.95)}}
+.person.working{border-color:rgba(76,242,140,.72);background:linear-gradient(135deg,rgba(20,56,42,.52),rgba(14,28,44,.52));animation:pulse-working 2.4s ease-in-out infinite}
+.person.rent{border-color:rgba(255,180,68,.72);background:linear-gradient(135deg,rgba(64,44,20,.52),rgba(14,28,44,.52));animation:pulse-rent 2.4s ease-in-out infinite}
+.person.unavailable{border-color:rgba(255,82,102,.72);background:linear-gradient(135deg,rgba(64,22,32,.52),rgba(14,28,44,.52));animation:pulse-unavailable 2.4s ease-in-out infinite}
+@keyframes pulse-working{0%,100%{box-shadow:0 0 10px rgba(46,220,114,.25),inset 0 0 12px rgba(46,220,114,.08);border-color:rgba(76,242,140,.65)}50%{box-shadow:0 0 18px rgba(46,220,114,.52),inset 0 0 16px rgba(46,220,114,.16);border-color:rgba(120,255,178,.95)}}
+@keyframes pulse-rent{0%,100%{box-shadow:0 0 10px rgba(255,176,60,.25),inset 0 0 12px rgba(255,176,60,.08);border-color:rgba(255,180,68,.65)}50%{box-shadow:0 0 18px rgba(255,176,60,.52),inset 0 0 16px rgba(255,176,60,.16);border-color:rgba(255,208,112,.95)}}
+@keyframes pulse-unavailable{0%,100%{box-shadow:0 0 10px rgba(255,61,85,.25),inset 0 0 12px rgba(255,61,85,.08);border-color:rgba(255,82,102,.65)}50%{box-shadow:0 0 18px rgba(255,61,85,.52),inset 0 0 16px rgba(255,61,85,.16);border-color:rgba(255,120,135,.95)}}
 
-.num{flex:0 0 29px;width:29px;height:29px;border-radius:9px;background:#3a4d68;display:grid;place-items:center;color:#e0eafa;font-weight:750}
-.name{flex:1;min-width:0;white-space:nowrap;overflow-x:auto;overflow-y:hidden;text-overflow:clip;font-size:16px;font-weight:650;scrollbar-width:none}
+.badge-ring{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:1.5px solid rgba(145,175,215,.35);background:rgba(16,28,46,.55);color:#cfe0f7;position:relative}
+.badge-ring svg{width:19px;height:19px;display:block}
+.badge-dash{width:11px;height:2.5px;border-radius:2px;background:currentColor;display:block}
+.person.working .badge-ring{border-color:rgba(90,245,152,.85);color:#6dffb0;box-shadow:0 0 10px rgba(46,220,114,.35),inset 0 0 8px rgba(46,220,114,.18)}
+.person.rent .badge-ring{border-color:rgba(255,190,85,.85);color:#ffbe55;box-shadow:0 0 10px rgba(255,176,60,.35),inset 0 0 8px rgba(255,176,60,.18)}
+.person.unavailable .badge-ring{border-color:rgba(255,95,112,.85);color:#ff7888;box-shadow:0 0 10px rgba(255,61,85,.35),inset 0 0 8px rgba(255,61,85,.18)}
+
+.card-sep{width:1px;align-self:stretch;background:rgba(135,165,205,.22);flex:0 0 1px}
+.person.working .card-sep{background:rgba(90,245,152,.28)}
+.person.rent .card-sep{background:rgba(255,190,85,.28)}
+.person.unavailable .card-sep{background:rgba(255,95,112,.28)}
+
+.card-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.name{white-space:nowrap;overflow-x:auto;overflow-y:hidden;text-overflow:clip;font-size:15.5px;font-weight:700;line-height:1.2;scrollbar-width:none}
 .name::-webkit-scrollbar{display:none}
-.status{display:block;margin-top:3px;font-size:11px;line-height:1.2;font-weight:700;letter-spacing:.01em;background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
-.status.unavailable{background-image:linear-gradient(90deg,#ffb0b8,#ff3d55,#ff8a95,#ff3d55,#ffb0b8);animation:status-shine 2.4s linear infinite}
-.status.rent{background-image:linear-gradient(90deg,#ffe0a0,#ff9a1a,#ffd070,#ff9a1a,#ffe0a0);animation:status-shine 2.4s linear infinite}
-.status.working{background-image:linear-gradient(90deg,#b8ffd8,#2edc72,#8dffc0,#2edc72,#b8ffd8);animation:status-shine 2.4s linear infinite}
+.since-row{display:flex;align-items:center;gap:5px;margin-top:4px;font-size:11px;line-height:1.2;color:#c5d3e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.since-dot{width:6px;height:6px;border-radius:50%;flex:0 0 6px;background:#8ea7ca}
+.person.working .since-dot{background:#52f296;box-shadow:0 0 6px #52f296}
+.person.rent .since-dot{background:#ffb648;box-shadow:0 0 6px #ffb648}
+.person.unavailable .since-dot{background:#ff6678;box-shadow:0 0 6px #ff6678}
+
+.card-right{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;text-align:right;gap:2px}
+.status-head{display:flex;align-items:center;gap:5px}
+.status-ico{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px}
+.status-ico svg{width:16px;height:16px;display:block}
+.person.working .status-ico{color:#6dffb0}
+.person.rent .status-ico{color:#ffbe55}
+.person.unavailable .status-ico{color:#ff7888}
+.status{font-size:12.5px;line-height:1.15;font-weight:750;letter-spacing:.01em;background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.status.unavailable{background-image:linear-gradient(90deg,#ffb0b8,#ff4d63,#ff8a95,#ff4d63,#ffb0b8);animation:status-shine 2.4s linear infinite}
+.status.rent{background-image:linear-gradient(90deg,#ffe0a0,#ffa424,#ffd070,#ffa424,#ffe0a0);animation:status-shine 2.4s linear infinite}
+.status.working{background-image:linear-gradient(90deg,#b8ffd8,#38e87e,#8dffc0,#38e87e,#b8ffd8);animation:status-shine 2.4s linear infinite}
 .status.warehouse{background-image:linear-gradient(90deg,#ffffff,#c8d6ea,#ffffff)}
+.status-sub{font-size:10px;line-height:1.15;font-weight:650;white-space:nowrap}
+.person.working .status-sub{color:#78f5ae}
+.person.rent .status-sub{color:#ffc46b}
 @keyframes status-shine{0%{background-position:100% 0}100%{background-position:-100% 0}}
 @media (prefers-reduced-motion:reduce){
   .person.working,.person.rent,.person.unavailable{animation:none}
@@ -108,7 +136,7 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 .r-item.used .r-tag{color:var(--muted)}
 .r-del{width:32px;height:32px;padding:0;border-radius:9px;font-size:14px;background:transparent;color:var(--muted);border:1px solid rgba(125,155,195,.3);box-shadow:none}
 .roster-sec{font-size:12px;font-weight:700;color:var(--muted);margin:14px 0 6px}
-.del-card{margin-left:auto;flex:0 0 auto;width:28px;height:28px;min-width:28px;padding:0;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;color:#ffb3bb;background:rgba(255,90,105,.16);border:1px solid rgba(255,140,150,.4);box-shadow:none}
+.del-card{margin-left:2px;flex:0 0 auto;width:26px;height:26px;min-width:26px;padding:0;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;color:#ffb3bb;background:rgba(255,90,105,.16);border:1px solid rgba(255,140,150,.4);box-shadow:none}
 .history-btn{position:fixed;z-index:10;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));height:42px;padding:0 18px;border-radius:12px;font-size:15px;font-weight:650;background:rgba(120,169,255,.85);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .hist-backdrop{position:fixed;inset:0;z-index:30;display:flex;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));background:rgba(2,8,18,.35);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .hist-backdrop[hidden]{display:none}
@@ -143,7 +171,7 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 
 body.viewer .add-panel-wrap,body.viewer #expandAdd,body.viewer .actions,body.viewer #shuffle,body.viewer .del-card,body.viewer #histClear{display:none!important}
 body.viewer .person{cursor:default}
-body.viewer .person:active{background:rgba(36,50,73,.22);transform:none}
+body.viewer .person:active{background:rgba(16,28,46,.42);transform:none}
 .auth-btn{position:fixed;z-index:10;left:calc(14px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:38px;height:38px;padding:0;border-radius:12px;background:rgba(18,30,49,.45);border:1px solid rgba(115,145,185,.3);color:var(--muted);box-shadow:none;display:flex;align-items:center;justify-content:center}
 .auth-btn svg{width:18px;height:18px}
 .auth-btn.on{color:#6dffb0;border-color:rgba(109,255,176,.5)}
@@ -258,10 +286,24 @@ function applyRemote(json){
  if(window.__redrawRoster)window.__redrawRoster();
 }
 const STATUSES=[{id:'unavailable',label:'Временно недоступен'},{id:'rent',label:'На съёме'},{id:'working',label:'В работе'},{id:'warehouse',label:'На складе'}];
+const ICONS={
+ takeoff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20"/><path d="M3.5 14.5l3.2 1.1 12.8-5.2a1.7 1.7 0 0 0 .9-2.2 1.7 1.7 0 0 0-2.2-.9l-4.5 1.8-5.6-3.2-2 .8 3.6 4-3.7 1.5-2.1-1.3-1.4.6 1 3z"/></svg>',
+ landing:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20"/><path d="M4.5 6.5l1.6 3 12.2 5.4a1.7 1.7 0 0 0 2.2-.9 1.7 1.7 0 0 0-.9-2.2l-4.4-1.9-1.7-6.2-2-.9.6 5.3-3.6-1.6-.6-2.4-1.4-.6-1 3z"/></svg>',
+ warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>'
+};
 let pickerWorkerId=null;
 const LOG_KEY='workerQueueApp_statusLog';
 let statusLog=Array.isArray(STATE.log)?STATE.log:[];
-function logStatus(name,from,to){statusLog.push({n:name,f:from||'warehouse',t:to,ts:Date.now()});if(statusLog.length>300)statusLog.shift();persist()}
+function formatHm(ts){if(!ts)return '';const d=new Date(ts);if(isNaN(d))return '';return d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false})}
+function findStatusSince(person){
+ if(person.statusSince)return formatHm(person.statusSince);
+ for(let i=statusLog.length-1;i>=0;i--){
+  const e=statusLog[i];
+  if(e&&e.n===person.name&&e.t===(person.status||'warehouse'))return formatHm(e.ts);
+ }
+ return '';
+}
+function logStatus(name,from,to,ts){statusLog.push({n:name,f:from||'warehouse',t:to,ts:ts||Date.now()});if(statusLog.length>300)statusLog.shift();persist()}
 // Старые записи без статуса считаем находящимися на складе.
 let migrated=false;queue.forEach(person=>{if(!person.status){person.status='warehouse';migrated=true}});
 function isInQueue(person){return !person.status||person.status==='warehouse'}
@@ -274,7 +316,7 @@ function add(){const input=document.getElementById('newName'),name=input.value.t
 function moveToEnd(id){const i=queue.findIndex(p=>p.id===id);if(i<0||i===queue.length-1)return;snapshot();const [person]=queue.splice(i,1);queue.push(person);save();render()}
 function closeStatusPicker(){const modal=document.getElementById('statusPicker');if(modal)modal.remove();pickerWorkerId=null}
 function openStatusPicker(id){pickerWorkerId=id;const person=queue.find(p=>p.id===id);if(!person)return;closeStatusPicker();pickerWorkerId=id;const modal=document.createElement('div');modal.id='statusPicker';modal.className='picker-backdrop';modal.innerHTML=`<div class="picker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle"><h2 id="pickerTitle">Состояние: ${escapeHtml(person.name)}</h2><div class="picker-options">${STATUSES.map(st=>`<button type="button" class="${st.id}" data-status="${st.id}">${st.label}</button>`).join('')}</div><button type="button" class="picker-cancel" data-cancel>Отмена</button></div>`;modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('[data-cancel]')){closeStatusPicker();return}const option=e.target.closest('[data-status]');if(option)setWorkerStatus(id,option.dataset.status)});document.body.appendChild(modal);modal.querySelector('button')?.focus()}
-function setWorkerStatus(id,status){const i=queue.findIndex(p=>p.id===id);if(i<0||!STATUSES.some(st=>st.id===status))return;const unchanged=queue[i].status===status;if(unchanged&&status!=='warehouse'){closeStatusPicker();return}snapshot();const [person]=queue.splice(i,1);const fromStatus=person.status;person.status=status;if(fromStatus!==status)logStatus(person.name,fromStatus,status);if(status==='warehouse'){queue.splice(activeCount(),0,person)}else{queue.push(person)}save();selectedId=null;closeStatusPicker();render()}
+function setWorkerStatus(id,status){const i=queue.findIndex(p=>p.id===id);if(i<0||!STATUSES.some(st=>st.id===status))return;const unchanged=queue[i].status===status;if(unchanged&&status!=='warehouse'){closeStatusPicker();return}snapshot();const [person]=queue.splice(i,1);const fromStatus=person.status;const now=Date.now();person.status=status;if(fromStatus!==status){person.statusSince=now;logStatus(person.name,fromStatus,status,now)}if(status==='warehouse'){queue.splice(activeCount(),0,person)}else{queue.push(person)}save();selectedId=null;closeStatusPicker();render()}
 function removeCard(id){if(!queue.some(p=>p.id===id))return;snapshot();queue=queue.filter(p=>p.id!==id);if(selectedId===id)selectedId=null;save();render()}
 function movePerson(a,b){const i=queue.findIndex(p=>p.id===a),j=queue.findIndex(p=>p.id===b);if(i<0||j<0||i===j||isInQueue(queue[i])!==isInQueue(queue[j])){selectedId=null;render();return}snapshot();const [item]=queue.splice(i,1);queue.splice(j,0,item);save();selectedId=null;render()}
 function shuffle(){const count=activeCount();if(count<2)return;snapshot();for(let i=count-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}save();render()}
@@ -291,11 +333,41 @@ function cancelHold(){clearPress();pressedId=null}
 function render(){
  const list=document.getElementById('list');list.innerHTML='';
  if(!queue.length)list.innerHTML='<div class="empty">Список пуст</div>';
- const inQueue=activeCount();queue.forEach((p,i)=>{const el=document.createElement('div');const status=STATUSES.find(st=>st.id===p.status);el.className='person'+(p.id===selectedId?' selected':'')+(status&&status.id!=='warehouse'?' '+status.id:'');el.dataset.id=String(p.id);el.setAttribute('role','button');el.setAttribute('tabindex','0');el.setAttribute('aria-label',p.name);el.innerHTML=`<div class="num">${isInQueue(p)?queue.slice(0,i).filter(isInQueue).length+1:'—'}</div><div class="name">${escapeHtml(p.name)}${status?`<span class="status ${status.id}">${status.label}</span>`:''}</div><button type="button" class="del-card" aria-label="Убрать из очереди" title="Убрать из очереди">✕</button>`;el.onclick=()=>{if(!canEdit)return;
+ const inQueue=activeCount();queue.forEach((p)=>{
+  const el=document.createElement('div');
+  const status=STATUSES.find(st=>st.id===p.status)||STATUSES[3];
+  const stId=status.id;
+  el.className='person'+(p.id===selectedId?' selected':'')+(stId!=='warehouse'?' '+stId:'');
+  el.dataset.id=String(p.id);
+  el.setAttribute('role','button');
+  el.setAttribute('tabindex','0');
+  el.setAttribute('aria-label',p.name);
+
+  let ringInner='<span class="badge-dash" aria-hidden="true"></span>';
+  if(stId==='working')ringInner=ICONS.takeoff;
+  else if(stId==='rent')ringInner=ICONS.landing;
+
+  const sinceHm=findStatusSince(p);
+  const sinceText=sinceHm?`${status.label} с ${sinceHm}`:(stId==='warehouse'?'Ожидает очереди':status.label);
+
+  let rightIcon='';
+  if(stId==='working')rightIcon=`<span class="status-ico">${ICONS.takeoff}</span>`;
+  else if(stId==='rent')rightIcon=`<span class="status-ico">${ICONS.landing}</span>`;
+  else if(stId==='unavailable')rightIcon=`<span class="status-ico">${ICONS.warn}</span>`;
+
+  const subText=(stId==='working'||stId==='rent')?'<span class="status-sub">Задание выполняется</span>':'';
+
+  el.innerHTML=`<div class="badge-ring">${ringInner}</div><div class="card-sep" aria-hidden="true"></div><div class="card-main"><div class="name">${escapeHtml(p.name)}</div><div class="since-row"><span class="since-dot" aria-hidden="true"></span><span>${escapeHtml(sinceText)}</span></div></div><div class="card-right"><div class="status-head">${rightIcon}<span class="status ${stId}">${status.label}</span></div>${subText}</div><button type="button" class="del-card" aria-label="Убрать из очереди" title="Убрать из очереди">✕</button>`;
+
+  el.onclick=()=>{if(!canEdit)return;
    if(suppressNextClick){suppressNextClick=false;return}
    if(selectedId!==null){if(selectedId===p.id){selectedId=null;render();return}movePerson(selectedId,p.id);return}
    openStatusPicker(p.id);
- };el.onkeydown=e=>{if(!canEdit)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();openStatusPicker(p.id)}};{const d=el.querySelector('.del-card');['mousedown','touchstart'].forEach(ev=>d.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));d.onclick=e=>{e.stopPropagation();removeCard(p.id)}}list.appendChild(el)});
+  };
+  el.onkeydown=e=>{if(!canEdit)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();openStatusPicker(p.id)}};
+  {const d=el.querySelector('.del-card');['mousedown','touchstart'].forEach(ev=>d.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));d.onclick=e=>{e.stopPropagation();removeCard(p.id)}}
+  list.appendChild(el);
+ });
  document.getElementById('count').textContent=inQueue+' в очереди';
  document.getElementById('undo').disabled=!history.length;
  document.getElementById('shuffle').disabled=inQueue<2;
@@ -389,7 +461,7 @@ render();
  function makeCard(ids){
   const names=ids.map(id=>byId(id).name);
   snapshot();
-  queue.splice(activeCount(),0,{id:Date.now()+Math.random(),name:names.join(' / '),status:'warehouse',members:ids});
+  queue.splice(activeCount(),0,{id:Date.now()+Math.random(),name:names.join(' / '),status:'warehouse',statusSince:Date.now(),members:ids});
   save();render();notice='Добавлено: '+names.join(' / ');first=null}
  function pick(id){
   if(isUsed(id)&&String(id)!==String(first))return;
