@@ -49,7 +49,7 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 .topline{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
 .shuffle{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:11px;background:rgba(120,169,255,.85);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .shuffle svg{width:22px;height:22px;display:block}
-.person{display:flex;align-items:center;gap:11px;width:100%;background:rgba(16,28,46,.42);border:1px solid rgba(125,155,195,.32);border-radius:14px;padding:10px 12px;margin:8px 0;cursor:grab;min-height:58px;-webkit-tap-highlight-color:transparent;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .15s ease,background .2s ease,border-color .2s ease}
+.person{display:flex;align-items:center;gap:10px;width:100%;background:rgba(16,28,46,.42);border:1px solid rgba(125,155,195,.32);border-radius:14px;padding:10px 11px;margin:8px 0;cursor:grab;min-height:58px;-webkit-tap-highlight-color:transparent;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .15s ease,background .2s ease,border-color .2s ease}
 .person:active{background:rgba(52,74,103,.45);transform:scale(.99)}
 .person,.person *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
 .person.selected{outline:2px solid var(--accent);background:rgba(48,73,103,.55);box-shadow:0 0 0 3px rgba(120,169,255,.18)}
@@ -60,9 +60,9 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 @keyframes pulse-rent{0%,100%{box-shadow:0 0 10px rgba(255,176,60,.25),inset 0 0 12px rgba(255,176,60,.08);border-color:rgba(255,180,68,.65)}50%{box-shadow:0 0 18px rgba(255,176,60,.52),inset 0 0 16px rgba(255,176,60,.16);border-color:rgba(255,208,112,.95)}}
 @keyframes pulse-unavailable{0%,100%{box-shadow:0 0 10px rgba(255,61,85,.25),inset 0 0 12px rgba(255,61,85,.08);border-color:rgba(255,82,102,.65)}50%{box-shadow:0 0 18px rgba(255,61,85,.52),inset 0 0 16px rgba(255,61,85,.16);border-color:rgba(255,120,135,.95)}}
 
-.badge-ring{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:1.5px solid rgba(145,175,215,.35);background:rgba(16,28,46,.55);color:#cfe0f7;position:relative}
-.badge-ring svg{width:19px;height:19px;display:block}
-.badge-dash{width:11px;height:2.5px;border-radius:2px;background:currentColor;display:block}
+.badge-ring{flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1.5px solid rgba(145,175,215,.35);background:rgba(16,28,46,.55);color:#cfe0f7;position:relative}
+.badge-ring svg{width:18px;height:18px;display:block}
+.badge-dash{width:10px;height:2.5px;border-radius:2px;background:currentColor;display:block}
 .person.working .badge-ring{border-color:rgba(90,245,152,.85);color:#6dffb0;box-shadow:0 0 10px rgba(46,220,114,.35),inset 0 0 8px rgba(46,220,114,.18)}
 .person.rent .badge-ring{border-color:rgba(255,190,85,.85);color:#ffbe55;box-shadow:0 0 10px rgba(255,176,60,.35),inset 0 0 8px rgba(255,176,60,.18)}
 .person.unavailable .badge-ring{border-color:rgba(255,95,112,.85);color:#ff7888;box-shadow:0 0 10px rgba(255,61,85,.35),inset 0 0 8px rgba(255,61,85,.18)}
@@ -73,29 +73,26 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 .person.unavailable .card-sep{background:rgba(255,95,112,.28)}
 
 .card-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
-.name{white-space:nowrap;overflow-x:auto;overflow-y:hidden;text-overflow:clip;font-size:15.5px;font-weight:700;line-height:1.2;scrollbar-width:none}
+.name{white-space:nowrap;overflow-x:auto;overflow-y:hidden;text-overflow:clip;font-size:15.5px;font-weight:700;line-height:1.22;scrollbar-width:none}
 .name::-webkit-scrollbar{display:none}
-.since-row{display:flex;align-items:center;gap:5px;margin-top:4px;font-size:11px;line-height:1.2;color:#c5d3e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;font-size:11px;line-height:1.2;min-width:0}
+.since-part{display:flex;align-items:center;gap:5px;color:#c5d3e8;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .since-dot{width:6px;height:6px;border-radius:50%;flex:0 0 6px;background:#8ea7ca}
 .person.working .since-dot{background:#52f296;box-shadow:0 0 6px #52f296}
 .person.rent .since-dot{background:#ffb648;box-shadow:0 0 6px #ffb648}
 .person.unavailable .since-dot{background:#ff6678;box-shadow:0 0 6px #ff6678}
 
-.card-right{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;text-align:right;gap:2px}
-.status-head{display:flex;align-items:center;gap:5px}
-.status-ico{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px}
-.status-ico svg{width:16px;height:16px;display:block}
+.status-part{flex:0 0 auto;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.status-ico{display:inline-flex;align-items:center;justify-content:center;width:13px;height:13px;flex:0 0 13px}
+.status-ico svg{width:13px;height:13px;display:block}
 .person.working .status-ico{color:#6dffb0}
 .person.rent .status-ico{color:#ffbe55}
 .person.unavailable .status-ico{color:#ff7888}
-.status{font-size:12.5px;line-height:1.15;font-weight:750;letter-spacing:.01em;background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.status{font-size:11px;line-height:1.2;font-weight:700;letter-spacing:.01em;background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
 .status.unavailable{background-image:linear-gradient(90deg,#ffb0b8,#ff4d63,#ff8a95,#ff4d63,#ffb0b8);animation:status-shine 2.4s linear infinite}
 .status.rent{background-image:linear-gradient(90deg,#ffe0a0,#ffa424,#ffd070,#ffa424,#ffe0a0);animation:status-shine 2.4s linear infinite}
 .status.working{background-image:linear-gradient(90deg,#b8ffd8,#38e87e,#8dffc0,#38e87e,#b8ffd8);animation:status-shine 2.4s linear infinite}
 .status.warehouse{background-image:linear-gradient(90deg,#ffffff,#c8d6ea,#ffffff)}
-.status-sub{font-size:10px;line-height:1.15;font-weight:650;white-space:nowrap}
-.person.working .status-sub{color:#78f5ae}
-.person.rent .status-sub{color:#ffc46b}
 @keyframes status-shine{0%{background-position:100% 0}100%{background-position:-100% 0}}
 @media (prefers-reduced-motion:reduce){
   .person.working,.person.rent,.person.unavailable{animation:none}
@@ -348,16 +345,16 @@ function render(){
   else if(stId==='rent')ringInner=ICONS.landing;
 
   const sinceHm=findStatusSince(p);
-  const sinceText=sinceHm?`${status.label} с ${sinceHm}`:(stId==='warehouse'?'Ожидает очереди':status.label);
+  const sinceText=sinceHm?`с ${sinceHm}`:(stId==='warehouse'?'Ожидает очереди':'');
 
   let rightIcon='';
   if(stId==='working')rightIcon=`<span class="status-ico">${ICONS.takeoff}</span>`;
   else if(stId==='rent')rightIcon=`<span class="status-ico">${ICONS.landing}</span>`;
   else if(stId==='unavailable')rightIcon=`<span class="status-ico">${ICONS.warn}</span>`;
 
-  const subText=(stId==='working'||stId==='rent')?'<span class="status-sub">Задание выполняется</span>':'';
+  const leftMeta=sinceText?`<span class="since-part"><span class="since-dot" aria-hidden="true"></span><span>${escapeHtml(sinceText)}</span></span>`:'<span></span>';
 
-  el.innerHTML=`<div class="badge-ring">${ringInner}</div><div class="card-sep" aria-hidden="true"></div><div class="card-main"><div class="name">${escapeHtml(p.name)}</div><div class="since-row"><span class="since-dot" aria-hidden="true"></span><span>${escapeHtml(sinceText)}</span></div></div><div class="card-right"><div class="status-head">${rightIcon}<span class="status ${stId}">${status.label}</span></div>${subText}</div><button type="button" class="del-card" aria-label="Убрать из очереди" title="Убрать из очереди">✕</button>`;
+  el.innerHTML=`<div class="badge-ring">${ringInner}</div><div class="card-sep" aria-hidden="true"></div><div class="card-main"><div class="name">${escapeHtml(p.name)}</div><div class="meta-row">${leftMeta}<span class="status-part">${rightIcon}<span class="status ${stId}">${status.label}</span></span></div></div><button type="button" class="del-card" aria-label="Убрать из очереди" title="Убрать из очереди">✕</button>`;
 
   el.onclick=()=>{if(!canEdit)return;
    if(suppressNextClick){suppressNextClick=false;return}
