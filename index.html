@@ -5,27 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#172033">
 <title>Очередь экипажей</title>
- @media (max-width:899px){
-  .photo-btn{
-    width:30px;
-    height:30px;
-    padding:0;
-    border-radius:50%;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    background:transparent;
-    color:#cfe0f7;
-    font-size:17px;
-    line-height:1;
-    box-shadow:none;
-    border:0;
-    -webkit-tap-highlight-color:transparent;
-  }
-  .photo-btn:active{
-    transform:scale(.9);
-  }
-} 
 <style>
 :root{color-scheme:dark;--panel:#1b273a;--text:#f4f7fb;--muted:#aab7ca;--accent:#78a9ff}
 *{box-sizing:border-box}
@@ -195,6 +174,29 @@ body.viewer .person:active{background:rgba(16,28,46,.42);transform:none}
 .auth-btn.on{color:#6dffb0;border-color:rgba(109,255,176,.5)}
 body.local .auth-btn{display:none}
 .auth-err{color:#ff8f9b;font-size:13px;font-weight:700;margin:8px 0 0;min-height:16px}
+.photo-layer,.photo-input{display:none}
+@media (max-width:899px){
+.photo-btn{position:relative;width:30px;height:30px;padding:0;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:transparent;color:#cfe0f7;font-size:17px;line-height:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.photo-btn::after{content:"";position:absolute;inset:-7px}
+.photo-btn:active{transform:scale(.9)}
+.photo-btn.has-photo{background:rgba(120,169,255,.28);animation:photo-glow 2s ease-in-out infinite}
+.photo-btn.busy{font-size:0}
+.photo-btn.busy::before{content:"";width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;animation:photo-spin .8s linear infinite}
+@keyframes photo-glow{0%,100%{box-shadow:0 0 3px 0 rgba(120,169,255,.4)}50%{box-shadow:0 0 12px 4px rgba(120,169,255,.85)}}
+@keyframes photo-spin{to{transform:rotate(360deg)}}
+.photo-layer:not([hidden]){display:flex;position:fixed}
+.photo-view{inset:0;z-index:40;flex-direction:column;gap:10px;background:rgba(2,8,18,.95);padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+.photo-head{display:flex;align-items:center;gap:10px}
+.photo-head h2{flex:1;min-width:0;overflow-wrap:anywhere}
+.photo-head button{width:44px;height:44px;flex:0 0 44px;padding:0;font-size:20px}
+.photo-stage{flex:1;min-height:0;position:relative}
+.photo-stage img{position:absolute;width:100%;height:100%;object-fit:contain}
+.photo-view>button{min-height:48px}
+.photo-toast{left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:45;width:max-content;max-width:calc(100% - 24px);padding:12px 18px;border-radius:12px;background:#1b273a;border:1px solid #78a9ff;font-size:14px;font-weight:650;pointer-events:none}
+}
+@media (max-width:899px) and (prefers-reduced-motion:reduce){
+.photo-btn.has-photo{animation:none;box-shadow:0 0 10px 3px rgba(120,169,255,.8)}
+}
 </style>
 <script src="firebase-config.js"></script>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -253,6 +255,9 @@ body.local .auth-btn{display:none}
 <div class="hist-backdrop" id="histOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle"><div class="hist-head"><h2 id="histTitle">История</h2><div class="row"><button type="button" class="blue-btn sq" id="histClear" title="Очистить историю" aria-label="Очистить историю"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg></button><button type="button" class="hist-close" id="histClose" aria-label="Закрыть">✕</button></div></div><div class="hist-list" id="histList"></div></div></div>
 <div class="hist-backdrop" id="rosterOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="rosterTitle"><div class="hist-head"><h2 id="rosterTitle">Сотрудники</h2><div class="row"><button type="button" class="blue-btn sq" id="pairBtn" title="Собрать бригаду" aria-label="Собрать бригаду" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><path d="M16 3.5a3.5 3.5 0 0 1 0 7"/><path d="M21 20v-1a5 5 0 0 0-3.5-4.8"/></svg></button><button type="button" class="blue-btn sq plus" id="rosterAddBtn" title="Добавить сотрудника" aria-label="Добавить сотрудника">+</button><button type="button" class="blue-btn sq" id="rosterClose" aria-label="Закрыть">✕</button></div></div><div class="roster-add" id="rosterAddRow" hidden><input id="rosterName" placeholder="И. Фамилия" autocomplete="off"><button type="button" class="blue-btn" id="rosterSave">Добавить</button></div><div class="roster-hint" id="rosterHint" hidden></div><div class="hist-list" id="rosterList"></div></div></div>
 <button type="button" class="auth-btn" id="authBtn" aria-label="Вход" title="Вход"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
+<input type="file" id="photoInput" class="photo-input" accept="image/*">
+<div class="photo-layer photo-view" id="photoView" role="dialog" aria-modal="true" aria-labelledby="photoTitle" hidden><div class="photo-head"><h2 id="photoTitle"></h2><button type="button" class="secondary" id="photoClose" aria-label="Закрыть">✕</button></div><div class="photo-stage"><img id="photoImg" alt="Фото работы экипажа"></div><button type="button" id="photoReplace">Заменить фото</button></div>
+<div class="photo-layer photo-toast" id="photoBusy" role="status" hidden>Загружаем фото… Не закрывайте приложение</div>
 <script>
 const CACHE_KEY='queueState_cache';
 function readCache(){try{return localStorage.getItem(CACHE_KEY)}catch(e){return null}}
@@ -338,7 +343,7 @@ function setWorkerStatus(id,status){const i=queue.findIndex(p=>p.id===id);if(i<0
 function removeCard(id){if(!queue.some(p=>p.id===id))return;snapshot();queue=queue.filter(p=>p.id!==id);if(selectedId===id)selectedId=null;save();render()}
 function movePerson(a,b){const i=queue.findIndex(p=>p.id===a),j=queue.findIndex(p=>p.id===b);if(i<0||j<0||i===j||isInQueue(queue[i])!==isInQueue(queue[j])){selectedId=null;render();return}snapshot();const [item]=queue.splice(i,1);queue.splice(j,0,item);save();selectedId=null;render()}
 function shuffle(){const count=activeCount();if(count<2)return;snapshot();for(let i=count-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}save();render()}
-function undo(){if(!history.length)return;queue=JSON.parse(history.pop());save();render()}
+function undo(){if(!history.length)return;const photos=new Map(queue.map(p=>[p.id,p.workPhoto]));queue=JSON.parse(history.pop());queue.forEach(p=>{if(photos.get(p.id))p.workPhoto=photos.get(p.id)});save();render()}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let pressTimer=null,pressedId=null,selectedId=null,longPressFired=false,suppressNextClick=false,pressX=0,pressY=0;
 function clearPress(){if(pressTimer){clearTimeout(pressTimer);pressTimer=null}}
@@ -348,6 +353,89 @@ function startHold(id,x,y){
  pressTimer=setTimeout(()=>{selectedId=id;longPressFired=true;suppressNextClick=true;render();if(navigator.vibrate)navigator.vibrate(30)},500);
 }
 function cancelHold(){clearPress();pressedId=null}
+// ----- фото работы экипажа (только мобильная версия)
+const PHOTO_WORKER='https://crew-photo-upload.evgeny55komolov.workers.dev/';
+const PHOTO_CLOUD='msb9n6ya';
+const photoMedia=window.matchMedia('(max-width:899px)');
+let photoViewId=null,photoPickId=null,photoBusyId=null;
+function photoUrl(p){const u=p&&p.workPhoto;return typeof u==='string'&&u.startsWith('https://res.cloudinary.com/'+PHOTO_CLOUD+'/')?u:''}
+function pickPhoto(id){
+ if(!canEdit)return;
+ if(photoBusyId!==null){uiNotice('Дождитесь окончания предыдущей загрузки.');return}
+ const input=document.getElementById('photoInput');photoPickId=id;input.value='';input.click();
+}
+function tapPhoto(id){
+ const p=queue.find(x=>x.id===id);if(!p)return;
+ if(id===photoBusyId){uiNotice('Фото ещё загружается.');return}
+ if(photoUrl(p)){photoViewId=id;document.getElementById('photoView').hidden=false;document.body.style.overflow='hidden';syncPhotoView()}
+ else if(canEdit)pickPhoto(id);
+ else uiNotice('Фото этого экипажа пока не загружено.');
+}
+function closePhotoView(){photoViewId=null;document.getElementById('photoView').hidden=true;document.getElementById('photoImg').removeAttribute('src');document.body.style.overflow=''}
+function syncPhotoView(){
+ if(photoViewId===null)return;
+ const p=queue.find(x=>x.id===photoViewId),url=photoUrl(p);
+ if(!url){closePhotoView();return}
+ document.getElementById('photoTitle').textContent=p.name;
+ const img=document.getElementById('photoImg');if(img.getAttribute('src')!==url)img.src=url;
+ document.getElementById('photoReplace').hidden=!canEdit;
+}
+function compressPhoto(file){
+ return new Promise((resolve,reject)=>{
+  const src=URL.createObjectURL(file),img=new Image();
+  const fail=()=>{URL.revokeObjectURL(src);reject(new Error('Не удалось прочитать изображение. Выберите другое фото.'))};
+  img.onerror=fail;
+  img.onload=()=>{
+   const k=Math.min(1,1600/img.naturalWidth,2400/img.naturalHeight),c=document.createElement('canvas');
+   c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
+   c.toBlob(b=>{if(!b){fail();return}URL.revokeObjectURL(src);resolve(b)},'image/jpeg',0.85);
+  };
+  img.src=src;
+ });
+}
+async function fetchJson(url,options,what){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),90000);
+ try{
+  const res=await fetch(url,Object.assign({signal:ctrl.signal},options));
+  const data=await res.json().catch(()=>null);
+  if(!res.ok||!data){const d=data&&data.error;throw new Error(what+': ошибка '+res.status+(d?' — '+(d.message||d):''))}
+  return data;
+ }catch(e){
+  if(e.name==='AbortError'||e instanceof TypeError)throw new Error(what+': нет ответа. Проверьте интернет.');
+  throw e;
+ }finally{clearTimeout(timer)}
+}
+// Формат обмена с Worker собран здесь: при другом формате менять только эту функцию.
+async function getUploadSignature(){
+ if(!window.Store||!window.Store.getIdToken)throw new Error('Загрузка фото доступна только при подключённом Firebase.');
+ const token=await window.Store.getIdToken();
+ const d=await fetchJson(PHOTO_WORKER,{method:'POST',headers:{Authorization:'Bearer '+token}},'Сервер подписи');
+ const sig={signature:d.signature,timestamp:d.timestamp,api_key:d.apiKey||d.api_key||d.apikey,folder:d.folder||'crew_work_photos',upload_preset:d.uploadPreset||d.upload_preset||'crew_work_photos'};
+ if(!sig.signature||!sig.timestamp||!sig.api_key)throw new Error('Сервер подписи вернул неожиданный ответ.');
+ return sig;
+}
+async function uploadPhoto(id,file){
+ photoBusyId=id;document.getElementById('photoBusy').hidden=false;render();
+ try{
+  const blob=await compressPhoto(file),sig=await getUploadSignature(),form=new FormData();
+  form.append('file',blob,'work.jpg');
+  Object.keys(sig).forEach(k=>form.append(k,sig[k]));
+  const d=await fetchJson('https://api.cloudinary.com/v1_1/'+PHOTO_CLOUD+'/image/upload',{method:'POST',body:form},'Cloudinary');
+  // Ищем экипаж заново: пока шла загрузка, очередь могла измениться.
+  const p=queue.find(x=>x.id===id);
+  if(!p)throw new Error('Экипаж уже удалён из очереди, фото не сохранено.');
+  if(!canEdit)throw new Error('Вы вышли из аккаунта, фото не сохранено.');
+  if(!photoUrl({workPhoto:d.secure_url}))throw new Error('Cloudinary не вернул ссылку на фото.');
+  p.workPhoto=d.secure_url;save();
+ }catch(e){uiNotice('Фото не загружено. '+(e&&e.message||''))}
+ finally{photoBusyId=null;document.getElementById('photoBusy').hidden=true;render()}
+}
+document.getElementById('photoInput').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0],id=photoPickId;photoPickId=null;if(f&&id!==null&&canEdit&&photoBusyId===null)uploadPhoto(id,f)});
+document.getElementById('photoClose').onclick=closePhotoView;
+document.getElementById('photoReplace').onclick=()=>pickPhoto(photoViewId);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePhotoView()});
+photoMedia.addEventListener('change',()=>{if(!photoMedia.matches)closePhotoView();render()});
 function render(){
  const list=document.getElementById('list');list.innerHTML='';
  if(!queue.length)list.innerHTML='<div class="empty">Список пуст</div>';
@@ -362,7 +450,7 @@ function render(){
   el.setAttribute('aria-label',p.name);
 
   let ringInner='<span class="badge-dash" aria-hidden="true"></span>';
-if(stId==='warehouse')ringInner='<button type="button" class="photo-btn" aria-label="Фото работы">📷</button>';
+if(stId==='warehouse'&&photoMedia.matches){const extra=(photoUrl(p)?' has-photo':'')+(p.id===photoBusyId?' busy':'');ringInner=`<button type="button" class="photo-btn${extra}" aria-label="${photoUrl(p)?'Открыть фото работы':'Фото работы'}">📷</button>`}
   if(stId==='working')ringInner=ICONS.takeoff;
   else if(stId==='rent')ringInner=ICONS.landing;
 
@@ -379,9 +467,11 @@ if(stId==='warehouse')ringInner='<button type="button" class="photo-btn" aria-la
   el.innerHTML=`<div class="badge-ring">${ringInner}</div><div class="card-sep" aria-hidden="true"></div><div class="card-main"><div class="name">${escapeHtml(p.name)}</div><div class="meta-row">${leftMeta}<span class="status-part">${rightIcon}<span class="status ${stId}">${status.label}</span></span></div></div><button type="button" class="del-card" aria-label="Убрать из очереди" title="Убрать из очереди">✕</button>`;
      const photoButton=el.querySelector('.photo-btn');
   if(photoButton){
+    ['mousedown','touchstart','keydown'].forEach(ev=>photoButton.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));
     photoButton.addEventListener('click',e=>{
       e.preventDefault();
       e.stopPropagation();
+      tapPhoto(p.id);
     });
   }
 
@@ -397,6 +487,7 @@ if(stId==='warehouse')ringInner='<button type="button" class="photo-btn" aria-la
  document.getElementById('count').textContent=inQueue+' в очереди';
  document.getElementById('undo').disabled=!history.length;
  document.getElementById('shuffle').disabled=inQueue<2;
+ syncPhotoView();
 }
 // Long press selects a worker; tapping another worker swaps their positions.
 document.addEventListener('touchstart',e=>{const row=e.target.closest&&e.target.closest('.person');if(!row)return;const t=e.touches[0];startHold(Number(row.dataset.id),t.clientX,t.clientY)},{passive:true});
