@@ -341,6 +341,7 @@ function render(){
   el.setAttribute('aria-label',p.name);
 
   let ringInner='<span class="badge-dash" aria-hidden="true"></span>';
+if(stId==='warehouse')ringInner='<button type="button" class="photo-btn" aria-label="Фото работы">📷</button>';
   if(stId==='working')ringInner=ICONS.takeoff;
   else if(stId==='rent')ringInner=ICONS.landing;
 
@@ -355,6 +356,13 @@ function render(){
   const leftMeta=sinceText?`<span class="since-part"><span class="since-dot" aria-hidden="true"></span><span>${escapeHtml(sinceText)}</span></span>`:'<span></span>';
 
   el.innerHTML=`<div class="badge-ring">${ringInner}</div><div class="card-sep" aria-hidden="true"></div><div class="card-main"><div class="name">${escapeHtml(p.name)}</div><div class="meta-row">${leftMeta}<span class="status-part">${rightIcon}<span class="status ${stId}">${status.label}</span></span></div></div><button type="button" class="del-card" aria-label="Убрать из очереди" title="Убрать из очереди">✕</button>`;
+     const photoButton=el.querySelector('.photo-btn');
+  if(photoButton){
+    photoButton.addEventListener('click',e=>{
+      e.preventDefault();
+      e.stopPropagation();
+    });
+  }
 
   el.onclick=()=>{if(!canEdit)return;
    if(suppressNextClick){suppressNextClick=false;return}
