@@ -178,6 +178,8 @@ body.local .auth-btn{display:none}
 @media (max-width:899px){
 .photo-btn{position:relative;width:30px;height:30px;padding:0;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:transparent;color:#cfe0f7;font-size:17px;line-height:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .photo-btn::after{content:"";position:absolute;inset:-7px}
+.photo-btn svg{display:block;width:24px;height:24px;flex:none;pointer-events:none}
+.photo-btn.busy svg{display:none}
 .photo-btn:active{transform:scale(.9)}
 .photo-btn.has-photo{background:rgba(120,169,255,.28);animation:photo-glow 2s ease-in-out infinite}
 .photo-btn.busy{font-size:0}
@@ -410,9 +412,10 @@ async function fetchJson(url,options,what){
 async function getUploadSignature(){
  if(!window.Store||!window.Store.getIdToken)throw new Error('Загрузка фото доступна только при подключённом Firebase.');
  const token=await window.Store.getIdToken();
- const d=await fetchJson(PHOTO_WORKER,{method:'POST',headers:{Authorization:'Bearer '+token}},'Сервер подписи');
- const sig={signature:d.signature,timestamp:d.timestamp,api_key:d.apiKey||d.api_key||d.apikey,folder:d.folder||'crew_work_photos',upload_preset:d.uploadPreset||d.upload_preset||'crew_work_photos'};
- if(!sig.signature||!sig.timestamp||!sig.api_key)throw new Error('Сервер подписи вернул неожиданный ответ.');
+ const d=await fetchJson(PHOTO_WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token})},'Сервер подписи');
+ const sig={signature:d.signature,timestamp:d.timestamp,api_key:d.apiKey,upload_preset:d.uploadPreset};
+ if(!d.cloudName||!sig.signature||!sig.timestamp||!sig.api_key||!sig.upload_preset)throw new Error('Сервер подписи вернул неожиданный ответ.');
+ if(d.cloudName!==PHOTO_CLOUD)throw new Error('Cloud name сервера подписи не совпадает с настройкой приложения.');
  return sig;
 }
 async function uploadPhoto(id,file){
@@ -450,7 +453,7 @@ function render(){
   el.setAttribute('aria-label',p.name);
 
   let ringInner='<span class="badge-dash" aria-hidden="true"></span>';
-if(stId==='warehouse'&&photoMedia.matches){const extra=(photoUrl(p)?' has-photo':'')+(p.id===photoBusyId?' busy':'');ringInner=`<button type="button" class="photo-btn${extra}" aria-label="${photoUrl(p)?'Открыть фото работы':'Фото работы'}">📷</button>`}
+if(stId==='warehouse'&&photoMedia.matches){const extra=(photoUrl(p)?' has-photo':'')+(p.id===photoBusyId?' busy':'');ringInner=`<button type="button" class="photo-btn${extra}" aria-label="${photoUrl(p)?'Открыть фото работы':'Фото работы'}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 7h3.5L9 4.5h6L16.500 7H20a2 2 0 0 1 2 2v8.500a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><path stroke="#fff" stroke-width="1.800" stroke-linecap="round" d="M4.6 5.6h1.8"/><circle cx="12" cy="13" r="3.7" fill="none" stroke="#8cc4ff" stroke-width="1.8"/><circle cx="12" cy="13" r="1.5" fill="#8cc4ff"/><circle cx="18.6" cy="10.1" r="1" fill="#fff"/></svg></button>`}
   if(stId==='working')ringInner=ICONS.takeoff;
   else if(stId==='rent')ringInner=ICONS.landing;
 
