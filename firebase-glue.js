@@ -70,11 +70,9 @@ async function firebaseStore() {
     },
     addTask(id, task) { return db.set(db.ref(database, 'photoTasks/' + id), task); },
     acceptTask(id) {
-      const uid = auth.currentUser && auth.currentUser.uid;
-      if (!uid) return Promise.reject(new Error('Нет входа'));
       // Только первое подтверждение; на экране оно появляется после ответа сервера.
       return db.runTransaction(db.ref(database, 'photoAccepted/' + id),
-        cur => cur === null ? { uid, at: db.serverTimestamp() } : undefined,
+        cur => cur === null ? { at: db.serverTimestamp() } : undefined,
         { applyLocally: false });
     },
     onAuth(cb) { au.onAuthStateChanged(auth, u => cb(u ? { email: u.email || '' } : null)); },

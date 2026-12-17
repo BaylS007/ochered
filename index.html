@@ -204,10 +204,10 @@ body.local .auth-btn{display:none}
 @keyframes photo-alarm{0%,100%{box-shadow:0 0 4px 0 rgba(255,61,85,.5);transform:scale(1)}45%{box-shadow:0 0 18px 7px rgba(255,61,85,.9);transform:scale(1.12)}55%{background:rgba(255,120,135,.75)}}
 .photo-actions{display:flex;gap:10px}
 .photo-actions button{min-height:52px;flex:1}
-.photo-actions #photoAccept{flex:2;background:#2edc72;color:#06210f;font-size:18px;font-weight:800}
+.photo-actions #photoAccept{flex:2;border-radius:14px;background:linear-gradient(135deg,rgba(61,255,143,.38),rgba(46,220,114,.1));border:1px solid rgba(76,242,140,.65);color:#eafff2;box-shadow:0 0 14px rgba(46,220,114,.3),inset 0 1px 0 rgba(255,255,255,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-size:18px;font-weight:800}
 .photo-actions #photoDelete{flex:0 0 52px;display:flex;align-items:center;justify-content:center}
 .photo-actions button[hidden]{display:none}
-.photo-badge{position:absolute;top:8px;right:8px;padding:8px 14px;border-radius:10px;background:#2edc72;color:#06210f;font-weight:800}
+.photo-badge{position:absolute;top:8px;right:8px;padding:8px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(61,255,143,.38),rgba(46,220,114,.1));border:1px solid rgba(76,242,140,.65);color:#eafff2;box-shadow:0 0 14px rgba(46,220,114,.3),inset 0 1px 0 rgba(255,255,255,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .photo-badge[hidden]{display:none}
 .hist-photos{display:block;min-height:44px;margin-bottom:8px}
 .photo-row{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;padding:8px;text-align:left}
@@ -404,7 +404,6 @@ function drawPhotos(list){
  });
 }
 function acceptPhoto(){
- if(!authUser){openAuth();return}
  const src=document.getElementById('photoImg').getAttribute('src');
  if(!src||acceptBusy||!window.Store.acceptTask)return;
  acceptBusy=true;syncPhotoView();
@@ -734,7 +733,7 @@ function openAuth(){
   out.onclick=()=>{S.logout();m.remove()};cl.onclick=()=>m.remove();
   opts.appendChild(out);opts.appendChild(cl);box.appendChild(opts);
  }else{
-  h.textContent=photoMedia.matches?'Вход':'Вход для диспетчера';
+  h.textContent='Вход для диспетчера';
   const em=document.createElement('input');em.type='email';em.placeholder='Почта';em.autocomplete='username';em.style.marginBottom='8px';
   const pw=document.createElement('input');pw.type='password';pw.placeholder='Пароль';pw.autocomplete='current-password';
   const err=document.createElement('div');err.className='auth-err';
