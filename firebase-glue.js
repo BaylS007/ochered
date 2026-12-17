@@ -22,8 +22,8 @@ function localStore() {
     isEditor() { return true; },
     onPhotoData(cb) {
       this.emit = () => {
-        cb('tasks', JSON.parse(localStorage.getItem('photoTasks') || '{}'));
-        cb('accepted', JSON.parse(localStorage.getItem('photoAccepted') || '{}'));
+        cb('tasks', JSON.parse(localStorage.getItem('crewTasks_local') || '{}'));
+        cb('accepted', JSON.parse(localStorage.getItem('crewAccepted_local') || '{}'));
       };
       this.emit();
     },
@@ -34,8 +34,15 @@ function localStore() {
       if (this.emit) this.emit();
       return Promise.resolve();
     },
-    addTask(id, task) { return this.put('photoTasks', id, task); },
-    acceptTask(id) { return this.put('photoAccepted', id, { at: Date.now() }); },
+    addTask(id, task) { return this.put('crewTasks_local', id, task); },
+    addTasks(tasks) {
+      const all = JSON.parse(localStorage.getItem('crewTasks_local') || '{}');
+      tasks.forEach(task => { all[task.id] = task; });
+      localStorage.setItem('crewTasks_local', JSON.stringify(all));
+      if (this.emit) this.emit();
+      return Promise.resolve();
+    },
+    acceptTask(id) { return this.put('crewAccepted_local', id, { at: Date.now() }); },
     login() { return Promise.reject(new Error('local')); },
     logout() { return Promise.resolve(); }
   };
@@ -51,7 +58,7 @@ async function firebaseStore() {
   const database = db.getDatabase(app);
   const auth = au.getAuth(app);
   const stateRef = db.ref(database, 'queueState');
-  let authCb, photoCb, session = null, offs = [], photoOffs = [], timer;
+  let authCb, photoCb, stateCb, stateOff = null, session = null, offs = [], photoOffs = [], timer;
   return {
     mode: 'firebase',
         getIdToken() {
@@ -60,14 +67,19 @@ async function firebaseStore() {
       return user.getIdToken();
     },
     onState(cb) {
-      db.onValue(stateRef, snap => {
-        const v = snap.val();
-        cb(typeof v === 'string' ? v : null);
-      }, () => {});
+      stateCb = cb;
+      watchState();
     },
     saveState(json) { return db.set(stateRef, json); },
     onPhotoData(cb) { photoCb = cb; watchPhotos(); },
     addTask(id, task) { return db.set(at('crewTasks/' + task.crewId + '/' + id), task); },
+    addTasks(tasks) {
+      const updates = {};
+      tasks.forEach(task => {
+        updates['crewTasks/' + task.crewId + '/' + task.id] = task;
+      });
+      return db.update(db.ref(database), updates);
+    },
     acceptTask(id, crewId) {
       return db.runTransaction(at('crewAccepted/' + crewId + '/' + id),
         cur => cur === null ? { at: db.serverTimestamp() } : undefined,
@@ -104,8 +116,22 @@ async function firebaseStore() {
   };
 
   function at(path) { return db.ref(database, path); }
-  function stop() { offs.forEach(f => f()); offs = []; clearTimeout(timer); }
-  function emit(u) { session = u; authCb(u); watchPhotos(); }
+  function stop() {
+    offs.forEach(f => f()); offs = [];
+    if (stateOff) stateOff();
+    stateOff = null;
+    clearTimeout(timer);
+  }
+  function watchState() {
+    if (stateOff) stateOff();
+    stateOff = null;
+    if (!stateCb || !session || !['dispatcher', 'director'].includes(session.role)) return;
+    stateOff = db.onValue(stateRef, snap => {
+      const v = snap.val();
+      stateCb(typeof v === 'string' ? v : null);
+    }, error => console.warn('Не удалось прочитать очередь', error));
+  }
+  function emit(u) { session = u; authCb(u); watchState(); watchPhotos(); }
   async function resolve(user) {
     stop();
     if (!user) return emit(null);
