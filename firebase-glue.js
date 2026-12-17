@@ -35,6 +35,11 @@ async function firebaseStore() {
   const stateRef = db.ref(database, 'queueState');
   return {
     mode: 'firebase',
+        getIdToken() {
+      const user = auth.currentUser;
+      if (!user) return Promise.reject(new Error('Сначала войдите в аккаунт'));
+      return user.getIdToken();
+    },
     onState(cb) {
       db.onValue(stateRef, snap => {
         const v = snap.val();
