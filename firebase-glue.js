@@ -2,6 +2,8 @@
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
 const cfg = window.FIREBASE_CONFIG || {};
 const owner = String(window.OWNER_EMAIL || '').trim().toLowerCase();
+const owners = [owner, 'cargogtp@queue.local'];
+const DIRECTOR = 'ruckspog@queue.local';
 const configured = cfg.apiKey && !String(cfg.apiKey).startsWith('ВСТАВЬТЕ') &&
                    cfg.databaseURL && !String(cfg.databaseURL).startsWith('ВСТАВЬТЕ');
 
@@ -49,6 +51,7 @@ async function firebaseStore() {
   const database = db.getDatabase(app);
   const auth = au.getAuth(app);
   const stateRef = db.ref(database, 'queueState');
+  let authCb, photoCb, session = null, offs = [], photoOffs = [], timer;
   return {
     mode: 'firebase',
         getIdToken() {
@@ -63,23 +66,92 @@ async function firebaseStore() {
       }, () => {});
     },
     saveState(json) { return db.set(stateRef, json); },
-    onPhotoData(cb) {
-      for (const [kind, path] of [['tasks', 'photoTasks'], ['accepted', 'photoAccepted']]) {
-        db.onValue(db.ref(database, path), snap => cb(kind, snap.val() || {}), () => cb(kind, null));
-      }
-    },
-    addTask(id, task) { return db.set(db.ref(database, 'photoTasks/' + id), task); },
-    acceptTask(id) {
-      // Только первое подтверждение; на экране оно появляется после ответа сервера.
-      return db.runTransaction(db.ref(database, 'photoAccepted/' + id),
+    onPhotoData(cb) { photoCb = cb; watchPhotos(); },
+    addTask(id, task) { return db.set(at('crewTasks/' + task.crewId + '/' + id), task); },
+    acceptTask(id, crewId) {
+      return db.runTransaction(at('crewAccepted/' + crewId + '/' + id),
         cur => cur === null ? { at: db.serverTimestamp() } : undefined,
         { applyLocally: false });
     },
-    onAuth(cb) { au.onAuthStateChanged(auth, u => cb(u ? { email: u.email || '' } : null)); },
-    isEditor(u) { return !!u && (!owner || String(u.email).toLowerCase() === owner); },
-    login(email, pass) { return au.signInWithEmailAndPassword(auth, email, pass); },
+    async generateCode(crewId) {
+      await this.revokeCode(crewId);
+      const all = (await db.get(at('crewCodes'))).val() || {};
+      let code;
+      do { code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 100000).padStart(5, '0'); } while (all[code]);
+      await db.set(at('crewCodes/' + code), { crewId, expires: Date.now() + 13 * 3600000 });
+      return code;
+    },
+    async revokeCode(crewId) {
+      const all = (await db.get(at('crewCodes'))).val() || {};
+      await Promise.all(Object.keys(all)
+        .filter(c => all[c].crewId === crewId || all[c].expires < Date.now())
+        .map(c => db.remove(at('crewCodes/' + c))));
+    },
+    onAuth(cb) { authCb = cb; au.onAuthStateChanged(auth, resolve); },
+    isEditor(u) { return !!u && u.role === 'dispatcher'; },
+    login(name, pass) {
+      const email = name.includes('@') ? name : name.toLowerCase() + '@queue.local';
+      return au.signInWithEmailAndPassword(auth, email, pass);
+    },
+    async loginCode(code) {
+      if (!/^\d{5}$/.test(code)) throw new Error('code');
+      const { user } = await au.signInAnonymously(auth);
+      try { await db.set(at('sessions/' + user.uid), { code }); }
+      catch (e) { await au.signOut(auth); throw e; }
+      await resolve(user);
+    },
     logout() { return au.signOut(auth); }
   };
+
+  function at(path) { return db.ref(database, path); }
+  function stop() { offs.forEach(f => f()); offs = []; clearTimeout(timer); }
+  function emit(u) { session = u; authCb(u); watchPhotos(); }
+  async function resolve(user) {
+    stop();
+    if (!user) return emit(null);
+    if (!user.isAnonymous) {
+      const email = String(user.email).toLowerCase();
+      const role = owners.includes(email) ? 'dispatcher' : email === DIRECTOR ? 'director' : '';
+      if (role === 'dispatcher') copyOld();
+      return emit({ email, role, name: email.split('@')[0] });
+    }
+    try {
+      const code = (await db.get(at('sessions/' + user.uid + '/code'))).val();
+      if (!code) return;   // код ещё записывается
+      const data = (await db.get(at('crewCodes/' + code))).val();
+      if (!data || data.expires <= Date.now()) return au.signOut(auth);
+      stop();
+      emit({ email: '', role: 'crew', crewId: data.crewId, name: 'экипаж' });
+      offs.push(db.onValue(at('crewCodes/' + code), s => { if (!s.exists()) au.signOut(auth); }, () => au.signOut(auth)));
+      timer = setTimeout(() => au.signOut(auth), data.expires - Date.now());
+    } catch (e) { au.signOut(auth); }
+  }
+  // Диспетчер и руководитель видят все задания, экипаж только свои.
+  function watchPhotos() {
+    photoOffs.forEach(f => f()); photoOffs = [];
+    if (!photoCb) return;
+    const role = session && session.role;
+    for (const [kind, root] of [['tasks', 'crewTasks'], ['accepted', 'crewAccepted']]) {
+      photoCb(kind, {});
+      if (!role) continue;
+      const own = role === 'crew';
+      photoOffs.push(db.onValue(at(own ? root + '/' + session.crewId : root), snap => {
+        const v = snap.val() || {};
+        photoCb(kind, own ? v : Object.assign({}, ...Object.values(v)));
+      }, () => photoCb(kind, null)));
+    }
+  }
+  // Перенос записей из предыдущей версии; существующие правила не дают перезаписать.
+  async function copyOld() {
+    try {
+      const tasks = (await db.get(at('photoTasks'))).val() || {};
+      const done = (await db.get(at('photoAccepted'))).val() || {};
+      for (const [id, t] of Object.entries(tasks)) {
+        await db.set(at('crewTasks/' + t.crewId + '/' + id), t).catch(() => {});
+        if (done[id]) await db.set(at('crewAccepted/' + t.crewId + '/' + id), done[id]).catch(() => {});
+      }
+    } catch (e) { console.warn(e); }
+  }
 }
 
 (async () => {

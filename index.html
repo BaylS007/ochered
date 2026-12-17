@@ -321,7 +321,7 @@ function applyRemote(json){
  if(pubTimer||pubBusy)return;
  let o=null;try{o=JSON.parse(json)}catch(e){}
  if(!o||typeof o!=='object')return;
- queue=Array.isArray(o.queue)?o.queue:[];history=Array.isArray(o.undo)?o.undo:[];statusLog=Array.isArray(o.log)?o.log:[];
+ stateLoaded=true;queue=Array.isArray(o.queue)?o.queue:[];history=Array.isArray(o.undo)?o.undo:[];statusLog=Array.isArray(o.log)?o.log:[];
  if(window.__setRoster)window.__setRoster(Array.isArray(o.roster)?o.roster:[]);
  if(selectedId!==null&&!queue.some(p=>p.id===selectedId))selectedId=null;
  try{localStorage.setItem(CACHE_KEY,json)}catch(e){}
@@ -364,7 +364,7 @@ function setWorkerStatus(id,status){const i=queue.findIndex(p=>p.id===id);if(i<0
 function removeCard(id){if(!queue.some(p=>p.id===id))return;snapshot();queue=queue.filter(p=>p.id!==id);if(selectedId===id)selectedId=null;save();render()}
 function movePerson(a,b){const i=queue.findIndex(p=>p.id===a),j=queue.findIndex(p=>p.id===b);if(i<0||j<0||i===j||isInQueue(queue[i])!==isInQueue(queue[j])){selectedId=null;render();return}snapshot();const [item]=queue.splice(i,1);queue.splice(j,0,item);save();selectedId=null;render()}
 function shuffle(){const count=activeCount();if(count<2)return;snapshot();for(let i=count-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}save();render()}
-function undo(){if(!history.length)return;const photos=new Map(queue.map(p=>[p.id,p.workPhoto]));queue=JSON.parse(history.pop());queue.forEach(p=>{if(photos.get(p.id))p.workPhoto=photos.get(p.id)});save();render()}
+function undo(){if(!history.length)return;const photos=new Map(queue.map(p=>[p.id,[p.workPhoto,p.taskId]]));queue=JSON.parse(history.pop());queue.forEach(p=>{const[u,t]=photos.get(p.id)||[];if(u||t){p.workPhoto=u;p.taskId=t}});save();render()}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let pressTimer=null,pressedId=null,selectedId=null,longPressFired=false,suppressNextClick=false,pressX=0,pressY=0;
 function clearPress(){if(pressTimer){clearTimeout(pressTimer);pressTimer=null}}
@@ -379,20 +379,41 @@ const PHOTO_WORKER='https://crew-photo-upload.evgeny55komolov.workers.dev/';
 const PHOTO_CLOUD='msb9n6ya';
 const photoMedia=window.matchMedia('(max-width:899px)');
 let photoViewId=null,photoPickId=null,photoBusyId=null;
-function photoUrl(p){const u=p&&p.workPhoto;return typeof u==='string'&&u.startsWith('https://res.cloudinary.com/'+PHOTO_CLOUD+'/')?u:''}
+function photoUrl(p){const u=p&&(p.workPhoto||(p.taskId&&taskData&&taskData[p.taskId]&&taskData[p.taskId].url));return typeof u==='string'&&u.startsWith('https://res.cloudinary.com/'+PHOTO_CLOUD+'/')?u:''}
 // taskData и acceptData живут в отдельных ветках базы, queueState они не меняют
 let taskData=null,acceptData={},photoViewTask=null,photoMode=false,acceptBusy=false;
 const taskPending=new Set();
+var stateLoaded;
+function stripPhoto(id){history=history.map(s=>{const q=JSON.parse(s);q.forEach(x=>{if(x.id===id){delete x.workPhoto;delete x.taskId}});return JSON.stringify(q)})}
 function taskKey(url){return url.split('/').slice(-2).join('_').replace(/[^A-Za-z0-9_-]/g,'_')}
 function ensureTasks(){
- if(!canEdit||!taskData||!window.Store||!window.Store.addTask)return;
- queue.forEach(p=>{const url=photoUrl(p);if(!url)return;const key=taskKey(url);
-  if(taskData[key]||taskPending.has(key))return;taskPending.add(key);
+ const S=window.Store;if(!canEdit||!stateLoaded||!taskData||!S||!S.addTask)return;
+ queue.forEach(p=>{const url=p.workPhoto&&photoUrl(p);if(!url)return;const key=taskKey(url);
+  if(taskPending.has(key))return;taskPending.add(key);
   const v=url.match(/\/v(\d+)\//);
-  window.Store.addTask(key,{crewId:String(p.id),crewName:p.name,url:url,createdAt:v?v[1]*1000:Date.now()})
-   .catch(()=>uiNotice('Задание не записано в историю. Проверьте правила Firebase и обновите страницу.'));
+  (taskData[key]?Promise.resolve():S.addTask(key,{crewId:String(p.id),crewName:p.name,url:url,createdAt:v?v[1]*1000:Date.now()}))
+   .then(()=>{const c=queue.find(x=>x.id===p.id);if(!c||c.workPhoto!==url)return;stripPhoto(c.id);delete c.workPhoto;c.taskId=key;save();render()})
+   .catch(()=>uiNotice('Задание не сохранено. Проверьте правила Firebase и обновите страницу.'))
+   .finally(()=>taskPending.delete(key));
  });
+ // принятая работа переводит экипаж «В работу» (один раз на задание)
+ const p=queue.find(x=>x.taskId&&!x.workPhoto&&acceptData[x.taskId]&&x.movedTask!==x.taskId);
+ if(!p)return;
+ p.movedTask=p.taskId;
+ if(isInQueue(p)){snapshot();queue=queue.filter(x=>x!==p);const from=p.status,ts=acceptData[p.taskId].at;p.status='working';p.statusSince=ts;queue.push(p);logStatus(p.name,from,'working',ts)}
+ save();render();
 }
+function issueCode(id){
+ window.Store.generateCode(String(id)).then(c=>uiNotice('Код экипажа: '+c+'. Действует 13 часов.')).catch(()=>uiNotice('Код не выдан. Проверьте интернет и правила Firebase.'));
+}
+const basePicker=openStatusPicker;
+openStatusPicker=function(id){
+ basePicker(id);const box=document.querySelector('#statusPicker .picker-options');
+ if(!box||!canEdit||!photoMedia.matches||!window.Store||!window.Store.generateCode)return;
+ [['Выдать код',()=>issueCode(id)],['Отозвать код',()=>window.Store.revokeCode(String(id)).then(()=>uiNotice('Код отозван.')).catch(()=>uiNotice('Не удалось отозвать код.'))]].forEach(([text,run])=>{
+  const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=text;b.onclick=()=>{closeStatusPicker();run()};box.appendChild(b);
+ });
+};
 function openPhotoView(){document.getElementById('photoView').hidden=false;document.body.style.overflow='hidden';syncPhotoView()}
 function drawPhotos(list){
  const rows=Object.entries(taskData||{}).sort((a,b)=>b[1].createdAt-a[1].createdAt);
@@ -405,9 +426,11 @@ function drawPhotos(list){
 }
 function acceptPhoto(){
  const src=document.getElementById('photoImg').getAttribute('src');
+ if(!authUser)return;
  if(!src||acceptBusy||!window.Store.acceptTask)return;
  acceptBusy=true;syncPhotoView();
- window.Store.acceptTask(taskKey(src))
+ const key=taskKey(src);
+ window.Store.acceptTask(key,taskData&&taskData[key]&&taskData[key].crewId)
   .catch(()=>uiNotice('Не удалось принять работу. Проверьте интернет; если фото старое, диспетчер должен один раз открыть приложение.'))
   .finally(()=>{acceptBusy=false;syncPhotoView()});
 }
@@ -415,9 +438,9 @@ function deletePhoto(){
  const id=photoViewId;if(!canEdit||id===null)return;
  uiConfirm('Удалить фотографию из карточки экипажа?','Удалить',()=>{
   const p=queue.find(x=>x.id===id);if(!canEdit||!p)return;
-  delete p.workPhoto;
+  delete p.workPhoto;delete p.taskId;
   // чтобы кнопка отмены не вернула удалённое фото
-  history=history.map(s=>{const q=JSON.parse(s);q.forEach(x=>{if(x.id===id)delete x.workPhoto});return JSON.stringify(q)});
+  stripPhoto(id);
   closePhotoView();save();render();
  });
 }
@@ -443,7 +466,7 @@ function syncPhotoView(){
  const img=document.getElementById('photoImg');if(img.getAttribute('src')!==url)img.src=url;
  const done=!!acceptData[taskKey(url)],accept=document.getElementById('photoAccept');
  document.getElementById('photoBadge').hidden=!done;
- accept.hidden=done;accept.disabled=acceptBusy;accept.textContent=acceptBusy?'Сохраняю…':'Принять работу';
+ accept.hidden=done||!authUser||!(authUser.role==='crew'||authUser.email==='local');accept.disabled=acceptBusy;accept.textContent=acceptBusy?'Сохраняю…':'Принять работу';
  document.getElementById('photoReplace').hidden=document.getElementById('photoDelete').hidden=!canEdit||!!t;
 }
 function compressPhoto(file){
@@ -519,7 +542,7 @@ function render(){
   el.setAttribute('aria-label',p.name);
 
   let ringInner='<span class="badge-dash" aria-hidden="true"></span>';
-if(stId==='warehouse'&&photoMedia.matches){const extra=(photoUrl(p)?' has-photo':'')+(photoUrl(p)&&acceptData[taskKey(photoUrl(p))]?' accepted':'')+(p.id===photoBusyId?' busy':'');ringInner=`<button type="button" class="photo-btn${extra}" aria-label="${photoUrl(p)?'Открыть фото работы':'Фото работы'}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 7h3.5L9 4.5h6L16.500 7H20a2 2 0 0 1 2 2v8.500a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><path stroke="#fff" stroke-width="1.800" stroke-linecap="round" d="M4.6 5.6h1.8"/><circle cx="12" cy="13" r="3.7" fill="none" stroke="#8cc4ff" stroke-width="1.8"/><circle cx="12" cy="13" r="1.5" fill="#8cc4ff"/><circle cx="18.6" cy="10.1" r="1" fill="#fff"/></svg></button>`}
+if((stId==='warehouse'||(stId==='working'&&p.taskId))&&photoMedia.matches){const extra=(photoUrl(p)?' has-photo':'')+(photoUrl(p)&&acceptData[taskKey(photoUrl(p))]?' accepted':'')+(p.id===photoBusyId?' busy':'');ringInner=`<button type="button" class="photo-btn${extra}" aria-label="${photoUrl(p)?'Открыть фото работы':'Фото работы'}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 7h3.5L9 4.5h6L16.500 7H20a2 2 0 0 1 2 2v8.500a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><path stroke="#fff" stroke-width="1.800" stroke-linecap="round" d="M4.6 5.6h1.8"/><circle cx="12" cy="13" r="3.7" fill="none" stroke="#8cc4ff" stroke-width="1.8"/><circle cx="12" cy="13" r="1.5" fill="#8cc4ff"/><circle cx="18.6" cy="10.1" r="1" fill="#fff"/></svg></button>`}
   if(stId==='working')ringInner=ICONS.takeoff;
   else if(stId==='rent')ringInner=ICONS.landing;
 
@@ -718,7 +741,7 @@ render();
 })();
 
 // ----- вход и роли
-function updateAuthBtn(){const b=document.getElementById('authBtn');if(!b)return;b.classList.toggle('on',canEdit);b.title=canEdit?'Вы вошли':'Вход';b.setAttribute('aria-label',b.title)}
+function updateAuthBtn(){const b=document.getElementById('authBtn');if(!b)return;b.classList.toggle('on',!!authUser);b.title=authUser?'Вы вошли':'Вход';b.setAttribute('aria-label',b.title)}
 function openAuth(){
  const S=window.Store;if(!S||S.mode==='local')return;
  const old=document.getElementById('authDlg');if(old)old.remove();
@@ -728,17 +751,21 @@ function openAuth(){
  const mk=(label,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;return b};
  const opts=document.createElement('div');opts.className='picker-options';
  if(authUser){
-  h.textContent='Вы вошли: '+authUser.email;
+  h.textContent='Вы вошли: '+(authUser.name||authUser.email);
   const out=mk('Выйти','secondary'),cl=mk('Закрыть','secondary');
   out.onclick=()=>{S.logout();m.remove()};cl.onclick=()=>m.remove();
   opts.appendChild(out);opts.appendChild(cl);box.appendChild(opts);
  }else{
-  h.textContent='Вход для диспетчера';
-  const em=document.createElement('input');em.type='email';em.placeholder='Почта';em.autocomplete='username';em.style.marginBottom='8px';
+  h.textContent='Вход';
+  const code=document.createElement('input');code.inputMode='numeric';code.maxLength=5;code.placeholder='Код экипажа (5 цифр)';code.autocomplete='off';
+  const byCode=mk('Войти по коду'),codeErr=document.createElement('div');codeErr.className='auth-err';byCode.style.margin='8px 0 16px';
+  byCode.onclick=()=>{codeErr.textContent='';S.loginCode(code.value.trim()).then(()=>m.remove()).catch(()=>{codeErr.textContent='Код неверный или истёк'})};
+  box.appendChild(code);box.appendChild(codeErr);box.appendChild(byCode);
+  const em=document.createElement('input');em.type='text';em.placeholder='Логин';em.autocapitalize='off';em.autocomplete='username';em.style.marginBottom='8px';
   const pw=document.createElement('input');pw.type='password';pw.placeholder='Пароль';pw.autocomplete='current-password';
   const err=document.createElement('div');err.className='auth-err';
   const go=mk('Войти'),cl=mk('Отмена','secondary');
-  const doLogin=()=>{err.textContent='';S.login(em.value.trim(),pw.value).then(()=>m.remove()).catch(()=>{err.textContent='Неверная почта или пароль'})};
+  const doLogin=()=>{err.textContent='';S.login(em.value.trim(),pw.value).then(()=>m.remove()).catch(()=>{err.textContent='Неверный логин или пароль'})};
   go.onclick=doLogin;cl.onclick=()=>m.remove();
   pw.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
   box.appendChild(em);box.appendChild(pw);box.appendChild(err);
