@@ -174,7 +174,7 @@ body.viewer .person:active{background:rgba(16,28,46,.42);transform:none}
 .auth-btn.on{color:#6dffb0;border-color:rgba(109,255,176,.5)}
 body.local .auth-btn{display:none}
 .auth-err{color:#ff8f9b;font-size:13px;font-weight:700;margin:8px 0 0;min-height:16px}
-.photo-layer,.photo-input{display:none}
+.photo-layer,.photo-input,.hist-photos{display:none}
 @media (max-width:899px){
 .photo-btn{position:relative;width:30px;height:30px;padding:0;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:transparent;color:#cfe0f7;font-size:17px;line-height:1;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .photo-btn::after{content:"";position:absolute;inset:-7px}
@@ -195,9 +195,28 @@ body.local .auth-btn{display:none}
 .photo-stage img{position:absolute;width:100%;height:100%;object-fit:contain}
 .photo-view>button{min-height:48px}
 .photo-toast{left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:45;width:max-content;max-width:calc(100% - 24px);padding:12px 18px;border-radius:12px;background:#1b273a;border:1px solid #78a9ff;font-size:14px;font-weight:650;pointer-events:none}
+.photo-btn{color:#78a9ff}
+.photo-btn svg *{stroke:currentColor}
+.photo-btn svg circle[fill="#8cc4ff"]{fill:currentColor}
+.photo-btn.has-photo{color:#ff3d55;background:rgba(255,61,85,.22);animation:photo-alarm 1.4s ease-in-out infinite}
+.photo-btn.has-photo svg{filter:drop-shadow(0 0 4px currentColor)}
+.photo-btn.has-photo.accepted{color:#3dff8f;background:rgba(46,220,114,.18);animation:none;box-shadow:0 0 12px 3px rgba(46,220,114,.7)}
+@keyframes photo-alarm{0%,100%{box-shadow:0 0 4px 0 rgba(255,61,85,.5);transform:scale(1)}45%{box-shadow:0 0 18px 7px rgba(255,61,85,.9);transform:scale(1.12)}55%{background:rgba(255,120,135,.75)}}
+.photo-actions{display:flex;gap:10px}
+.photo-actions button{min-height:52px;flex:1}
+.photo-actions #photoAccept{flex:2;background:#2edc72;color:#06210f;font-size:18px;font-weight:800}
+.photo-actions #photoDelete{flex:0 0 52px;display:flex;align-items:center;justify-content:center}
+.photo-actions button[hidden]{display:none}
+.photo-badge{position:absolute;top:8px;right:8px;padding:8px 14px;border-radius:10px;background:#2edc72;color:#06210f;font-weight:800}
+.photo-badge[hidden]{display:none}
+.hist-photos{display:block;min-height:44px;margin-bottom:8px}
+.photo-row{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;padding:8px;text-align:left}
+.photo-row img{width:56px;height:56px;border-radius:8px;object-fit:cover}
+.photo-row span{flex:1;min-width:0;overflow-wrap:anywhere}
+.photo-row small{display:block}
 }
 @media (max-width:899px) and (prefers-reduced-motion:reduce){
-.photo-btn.has-photo{animation:none;box-shadow:0 0 10px 3px rgba(120,169,255,.8)}
+.photo-btn.has-photo{animation:none;box-shadow:0 0 12px 4px rgba(255,61,85,.85)}
 }
 </style>
 <script src="firebase-config.js"></script>
@@ -254,11 +273,11 @@ body.local .auth-btn{display:none}
 </section>
 </main>
 <button type="button" class="history-btn" id="historyBtn">История</button>
-<div class="hist-backdrop" id="histOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle"><div class="hist-head"><h2 id="histTitle">История</h2><div class="row"><button type="button" class="blue-btn sq" id="histClear" title="Очистить историю" aria-label="Очистить историю"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg></button><button type="button" class="hist-close" id="histClose" aria-label="Закрыть">✕</button></div></div><div class="hist-list" id="histList"></div></div></div>
+<div class="hist-backdrop" id="histOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle"><div class="hist-head"><h2 id="histTitle">История</h2><div class="row"><button type="button" class="blue-btn sq" id="histClear" title="Очистить историю" aria-label="Очистить историю"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg></button><button type="button" class="hist-close" id="histClose" aria-label="Закрыть">✕</button></div></div><button type="button" class="blue-btn hist-photos" id="histPhotos">Фото заданий</button><div class="hist-list" id="histList"></div></div></div>
 <div class="hist-backdrop" id="rosterOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="rosterTitle"><div class="hist-head"><h2 id="rosterTitle">Сотрудники</h2><div class="row"><button type="button" class="blue-btn sq" id="pairBtn" title="Собрать бригаду" aria-label="Собрать бригаду" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><path d="M16 3.5a3.5 3.5 0 0 1 0 7"/><path d="M21 20v-1a5 5 0 0 0-3.5-4.8"/></svg></button><button type="button" class="blue-btn sq plus" id="rosterAddBtn" title="Добавить сотрудника" aria-label="Добавить сотрудника">+</button><button type="button" class="blue-btn sq" id="rosterClose" aria-label="Закрыть">✕</button></div></div><div class="roster-add" id="rosterAddRow" hidden><input id="rosterName" placeholder="И. Фамилия" autocomplete="off"><button type="button" class="blue-btn" id="rosterSave">Добавить</button></div><div class="roster-hint" id="rosterHint" hidden></div><div class="hist-list" id="rosterList"></div></div></div>
 <button type="button" class="auth-btn" id="authBtn" aria-label="Вход" title="Вход"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
 <input type="file" id="photoInput" class="photo-input" accept="image/*">
-<div class="photo-layer photo-view" id="photoView" role="dialog" aria-modal="true" aria-labelledby="photoTitle" hidden><div class="photo-head"><h2 id="photoTitle"></h2><button type="button" class="secondary" id="photoClose" aria-label="Закрыть">✕</button></div><div class="photo-stage"><img id="photoImg" alt="Фото работы экипажа"></div><button type="button" id="photoReplace">Заменить фото</button></div>
+<div class="photo-layer photo-view" id="photoView" role="dialog" aria-modal="true" aria-labelledby="photoTitle" hidden><div class="photo-head"><h2 id="photoTitle"></h2><button type="button" class="secondary" id="photoClose" aria-label="Закрыть">✕</button></div><div class="photo-stage"><img id="photoImg" alt="Фото работы экипажа"><div class="photo-badge" id="photoBadge" hidden>✓ Принято</div></div><div class="photo-actions"><button type="button" id="photoAccept">Принять работу</button><button type="button" id="photoReplace">Заменить фото</button><button type="button" class="danger" id="photoDelete" aria-label="Удалить фотографию"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div></div>
 <div class="photo-layer photo-toast" id="photoBusy" role="status" hidden>Загружаем фото… Не закрывайте приложение</div>
 <script>
 const CACHE_KEY='queueState_cache';
@@ -361,6 +380,48 @@ const PHOTO_CLOUD='msb9n6ya';
 const photoMedia=window.matchMedia('(max-width:899px)');
 let photoViewId=null,photoPickId=null,photoBusyId=null;
 function photoUrl(p){const u=p&&p.workPhoto;return typeof u==='string'&&u.startsWith('https://res.cloudinary.com/'+PHOTO_CLOUD+'/')?u:''}
+// taskData и acceptData живут в отдельных ветках базы, queueState они не меняют
+let taskData=null,acceptData={},photoViewTask=null,photoMode=false,acceptBusy=false;
+const taskPending=new Set();
+function taskKey(url){return url.split('/').slice(-2).join('_').replace(/[^A-Za-z0-9_-]/g,'_')}
+function ensureTasks(){
+ if(!canEdit||!taskData||!window.Store||!window.Store.addTask)return;
+ queue.forEach(p=>{const url=photoUrl(p);if(!url)return;const key=taskKey(url);
+  if(taskData[key]||taskPending.has(key))return;taskPending.add(key);
+  const v=url.match(/\/v(\d+)\//);
+  window.Store.addTask(key,{crewId:String(p.id),crewName:p.name,url:url,createdAt:v?v[1]*1000:Date.now()})
+   .catch(()=>uiNotice('Задание не записано в историю. Проверьте правила Firebase и обновите страницу.'));
+ });
+}
+function openPhotoView(){document.getElementById('photoView').hidden=false;document.body.style.overflow='hidden';syncPhotoView()}
+function drawPhotos(list){
+ const rows=Object.entries(taskData||{}).sort((a,b)=>b[1].createdAt-a[1].createdAt);
+ list.innerHTML=rows.length?'':'<div class="empty">'+(taskData?'Заданий с фото пока нет':'История фото не загружена')+'</div>';
+ rows.forEach(([key,t])=>{const url=photoUrl({workPhoto:t.url});if(!url)return;
+  const b=document.createElement('button');b.type='button';b.className='secondary photo-row';
+  b.innerHTML='<img loading="lazy" alt="" src="'+escapeHtml(url.replace('/upload/','/upload/c_fill,w_160,h_160/'))+'"><span>'+escapeHtml(t.crewName)+'<small>'+new Date(t.createdAt).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})+'</small></span><b>'+(acceptData[key]?'✓ Принято':'Ожидает')+'</b>';
+  b.onclick=()=>{photoViewTask=key;photoViewId=null;openPhotoView()};list.appendChild(b);
+ });
+}
+function acceptPhoto(){
+ if(!authUser){openAuth();return}
+ const src=document.getElementById('photoImg').getAttribute('src');
+ if(!src||acceptBusy||!window.Store.acceptTask)return;
+ acceptBusy=true;syncPhotoView();
+ window.Store.acceptTask(taskKey(src))
+  .catch(()=>uiNotice('Не удалось принять работу. Проверьте интернет; если фото старое, диспетчер должен один раз открыть приложение.'))
+  .finally(()=>{acceptBusy=false;syncPhotoView()});
+}
+function deletePhoto(){
+ const id=photoViewId;if(!canEdit||id===null)return;
+ uiConfirm('Удалить фотографию из карточки экипажа?','Удалить',()=>{
+  const p=queue.find(x=>x.id===id);if(!canEdit||!p)return;
+  delete p.workPhoto;
+  // чтобы кнопка отмены не вернула удалённое фото
+  history=history.map(s=>{const q=JSON.parse(s);q.forEach(x=>{if(x.id===id)delete x.workPhoto});return JSON.stringify(q)});
+  closePhotoView();save();render();
+ });
+}
 function pickPhoto(id){
  if(!canEdit)return;
  if(photoBusyId!==null){uiNotice('Дождитесь окончания предыдущей загрузки.');return}
@@ -369,18 +430,22 @@ function pickPhoto(id){
 function tapPhoto(id){
  const p=queue.find(x=>x.id===id);if(!p)return;
  if(id===photoBusyId){uiNotice('Фото ещё загружается.');return}
- if(photoUrl(p)){photoViewId=id;document.getElementById('photoView').hidden=false;document.body.style.overflow='hidden';syncPhotoView()}
+ if(photoUrl(p)){photoViewId=id;photoViewTask=null;openPhotoView()}
  else if(canEdit)pickPhoto(id);
  else uiNotice('Фото этого экипажа пока не загружено.');
 }
-function closePhotoView(){photoViewId=null;document.getElementById('photoView').hidden=true;document.getElementById('photoImg').removeAttribute('src');document.body.style.overflow=''}
+function closePhotoView(){photoViewId=null;photoViewTask=null;document.getElementById('photoView').hidden=true;document.getElementById('photoImg').removeAttribute('src');document.body.style.overflow=''}
 function syncPhotoView(){
- if(photoViewId===null)return;
- const p=queue.find(x=>x.id===photoViewId),url=photoUrl(p);
+ if(photoViewId===null&&photoViewTask===null)return;
+ const p=photoViewTask===null?queue.find(x=>x.id===photoViewId):null,t=photoViewTask!==null&&taskData?taskData[photoViewTask]:null;
+ const url=photoUrl(t?{workPhoto:t.url}:p);
  if(!url){closePhotoView();return}
- document.getElementById('photoTitle').textContent=p.name;
+ document.getElementById('photoTitle').textContent=t?t.crewName:p.name;
  const img=document.getElementById('photoImg');if(img.getAttribute('src')!==url)img.src=url;
- document.getElementById('photoReplace').hidden=!canEdit;
+ const done=!!acceptData[taskKey(url)],accept=document.getElementById('photoAccept');
+ document.getElementById('photoBadge').hidden=!done;
+ accept.hidden=done;accept.disabled=acceptBusy;accept.textContent=acceptBusy?'Сохраняю…':'Принять работу';
+ document.getElementById('photoReplace').hidden=document.getElementById('photoDelete').hidden=!canEdit||!!t;
 }
 function compressPhoto(file){
  return new Promise((resolve,reject)=>{
@@ -436,6 +501,8 @@ async function uploadPhoto(id,file){
 }
 document.getElementById('photoInput').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0],id=photoPickId;photoPickId=null;if(f&&id!==null&&canEdit&&photoBusyId===null)uploadPhoto(id,f)});
 document.getElementById('photoClose').onclick=closePhotoView;
+document.getElementById('photoAccept').onclick=acceptPhoto;
+document.getElementById('photoDelete').onclick=deletePhoto;
 document.getElementById('photoReplace').onclick=()=>pickPhoto(photoViewId);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePhotoView()});
 photoMedia.addEventListener('change',()=>{if(!photoMedia.matches)closePhotoView();render()});
@@ -453,7 +520,7 @@ function render(){
   el.setAttribute('aria-label',p.name);
 
   let ringInner='<span class="badge-dash" aria-hidden="true"></span>';
-if(stId==='warehouse'&&photoMedia.matches){const extra=(photoUrl(p)?' has-photo':'')+(p.id===photoBusyId?' busy':'');ringInner=`<button type="button" class="photo-btn${extra}" aria-label="${photoUrl(p)?'Открыть фото работы':'Фото работы'}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 7h3.5L9 4.5h6L16.500 7H20a2 2 0 0 1 2 2v8.500a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><path stroke="#fff" stroke-width="1.800" stroke-linecap="round" d="M4.6 5.6h1.8"/><circle cx="12" cy="13" r="3.7" fill="none" stroke="#8cc4ff" stroke-width="1.8"/><circle cx="12" cy="13" r="1.5" fill="#8cc4ff"/><circle cx="18.6" cy="10.1" r="1" fill="#fff"/></svg></button>`}
+if(stId==='warehouse'&&photoMedia.matches){const extra=(photoUrl(p)?' has-photo':'')+(photoUrl(p)&&acceptData[taskKey(photoUrl(p))]?' accepted':'')+(p.id===photoBusyId?' busy':'');ringInner=`<button type="button" class="photo-btn${extra}" aria-label="${photoUrl(p)?'Открыть фото работы':'Фото работы'}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 7h3.5L9 4.5h6L16.500 7H20a2 2 0 0 1 2 2v8.500a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><path stroke="#fff" stroke-width="1.800" stroke-linecap="round" d="M4.6 5.6h1.8"/><circle cx="12" cy="13" r="3.7" fill="none" stroke="#8cc4ff" stroke-width="1.8"/><circle cx="12" cy="13" r="1.5" fill="#8cc4ff"/><circle cx="18.6" cy="10.1" r="1" fill="#fff"/></svg></button>`}
   if(stId==='working')ringInner=ICONS.takeoff;
   else if(stId==='rent')ringInner=ICONS.landing;
 
@@ -491,6 +558,7 @@ if(stId==='warehouse'&&photoMedia.matches){const extra=(photoUrl(p)?' has-photo'
  document.getElementById('undo').disabled=!history.length;
  document.getElementById('shuffle').disabled=inQueue<2;
  syncPhotoView();
+ setTimeout(ensureTasks);
 }
 // Long press selects a worker; tapping another worker swaps their positions.
 document.addEventListener('touchstart',e=>{const row=e.target.closest&&e.target.closest('.person');if(!row)return;const t=e.touches[0];startHold(Number(row.dataset.id),t.clientX,t.clientY)},{passive:true});
@@ -539,6 +607,10 @@ render();
  const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
  function dayTitle(ts){const now=new Date(),k=dayKey(ts);if(k===dayKey(now))return 'Сегодня';if(k===dayKey(now.getTime()-864e5))return 'Вчера';return new Date(ts).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}
  function draw(){
+  const photos=photoMode&&photoMedia.matches;
+  document.getElementById('histPhotos').textContent=photos?'Показать переносы':'Фото заданий';
+  document.getElementById('histClear').hidden=photos;
+  if(photos){drawPhotos(list);return}
   if(!statusLog.length){list.innerHTML='<div class="empty">Пока нет переносов</div>';return}
   let html='',last='';
   for(let i=statusLog.length-1;i>=0;i--){const e=statusLog[i],k=dayKey(e.ts);
@@ -550,6 +622,8 @@ render();
  window.__redrawHist=()=>{if(!ov.hidden)draw()};
  function close(){ov.hidden=true}
  document.getElementById('historyBtn').onclick=open;
+ document.getElementById('histPhotos').onclick=()=>{photoMode=!photoMode;draw();list.scrollTop=0};
+ photoMedia.addEventListener('change',()=>{if(!ov.hidden)draw()});
  document.getElementById('histClose').onclick=close;
  document.getElementById('histClear').onclick=()=>{if(!statusLog.length)return;uiConfirm('Очистить историю?','Очистить',()=>{statusLog=[];persist();draw()})};
  ov.addEventListener('click',e=>{if(e.target===ov)close()});
@@ -660,7 +734,7 @@ function openAuth(){
   out.onclick=()=>{S.logout();m.remove()};cl.onclick=()=>m.remove();
   opts.appendChild(out);opts.appendChild(cl);box.appendChild(opts);
  }else{
-  h.textContent='Вход для диспетчера';
+  h.textContent=photoMedia.matches?'Вход':'Вход для диспетчера';
   const em=document.createElement('input');em.type='email';em.placeholder='Почта';em.autocomplete='username';em.style.marginBottom='8px';
   const pw=document.createElement('input');pw.type='password';pw.placeholder='Пароль';pw.autocomplete='current-password';
   const err=document.createElement('div');err.className='auth-err';
@@ -679,6 +753,10 @@ function initStore(){
  if(S.mode==='local')document.body.classList.add('local');
  document.getElementById('authBtn').onclick=openAuth;
  S.onState(json=>{if(json!=null)applyRemote(json)});
+ if(S.onPhotoData)S.onPhotoData((kind,val)=>{
+  if(kind==='tasks')taskData=val;else acceptData=val||{};
+  render();if(window.__redrawHist)window.__redrawHist();
+ });
  S.onAuth(user=>{
   authUser=user;canEdit=!!user&&S.isEditor(user);
   document.body.classList.toggle('viewer',!canEdit);

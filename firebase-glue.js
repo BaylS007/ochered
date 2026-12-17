@@ -18,6 +18,22 @@ function localStore() {
     saveState(json) { localStorage.setItem(KEY, json); return Promise.resolve(); },
     onAuth(cb) { cb(viewer ? null : { email: 'local' }); },
     isEditor() { return true; },
+    onPhotoData(cb) {
+      this.emit = () => {
+        cb('tasks', JSON.parse(localStorage.getItem('photoTasks') || '{}'));
+        cb('accepted', JSON.parse(localStorage.getItem('photoAccepted') || '{}'));
+      };
+      this.emit();
+    },
+    put(name, id, value) {
+      const all = JSON.parse(localStorage.getItem(name) || '{}');
+      all[id] = all[id] || value;
+      localStorage.setItem(name, JSON.stringify(all));
+      if (this.emit) this.emit();
+      return Promise.resolve();
+    },
+    addTask(id, task) { return this.put('photoTasks', id, task); },
+    acceptTask(id) { return this.put('photoAccepted', id, { at: Date.now() }); },
     login() { return Promise.reject(new Error('local')); },
     logout() { return Promise.resolve(); }
   };
@@ -47,6 +63,20 @@ async function firebaseStore() {
       }, () => {});
     },
     saveState(json) { return db.set(stateRef, json); },
+    onPhotoData(cb) {
+      for (const [kind, path] of [['tasks', 'photoTasks'], ['accepted', 'photoAccepted']]) {
+        db.onValue(db.ref(database, path), snap => cb(kind, snap.val() || {}), () => cb(kind, null));
+      }
+    },
+    addTask(id, task) { return db.set(db.ref(database, 'photoTasks/' + id), task); },
+    acceptTask(id) {
+      const uid = auth.currentUser && auth.currentUser.uid;
+      if (!uid) return Promise.reject(new Error('Нет входа'));
+      // Только первое подтверждение; на экране оно появляется после ответа сервера.
+      return db.runTransaction(db.ref(database, 'photoAccepted/' + id),
+        cur => cur === null ? { uid, at: db.serverTimestamp() } : undefined,
+        { applyLocally: false });
+    },
     onAuth(cb) { au.onAuthStateChanged(auth, u => cb(u ? { email: u.email || '' } : null)); },
     isEditor(u) { return !!u && (!owner || String(u.email).toLowerCase() === owner); },
     login(email, pass) { return au.signInWithEmailAndPassword(auth, email, pass); },
