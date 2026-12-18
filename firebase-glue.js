@@ -228,8 +228,9 @@ async function firebaseStore() {
     async addTask(id, task) {
       const crewId = safe(task.crewId);
       await db.set(at('crewTasks/' + crewId + '/' + id), { ...task, crewId });
+      // Уведомление уходит в фоне: медленный Worker не должен задерживать сохранение задания.
       if (auth.currentUser && !auth.currentUser.isAnonymous) {
-        await pushWorker('push-send', {
+        pushWorker('push-send', {
           crewId,
           title: 'Новое задание',
           body: 'Вам отправлено фото задания. Откройте приложение.',
@@ -253,10 +254,11 @@ async function firebaseStore() {
       }
       if (!Object.keys(updates).length) return;
       await db.update(db.ref(database), updates);
+      // Уведомления уходят в фоне: ошибка или задержка push не отменяет сохранённое задание.
       if (auth.currentUser && !auth.currentUser.isAnonymous) {
         const unique = new Map();
         for (const n of notices) unique.set(n.crewId, n);
-        await Promise.allSettled([...unique.values()].map(n => pushWorker('push-send', {
+        Promise.allSettled([...unique.values()].map(n => pushWorker('push-send', {
           crewId: n.crewId,
           title: 'Новое задание',
           body: n.body,
@@ -321,7 +323,10 @@ async function firebaseStore() {
       await resolve(user);
     },
     async logout() {
-      if (session && session.role === 'crew') await unregisterPush();
+      // Выход не должен зависеть от связи с Worker: ждём удаление push не дольше 2,5 секунды.
+      if (session && session.role === 'crew') {
+        await Promise.race([unregisterPush(), new Promise(r => setTimeout(r, 2500))]);
+      }
       return au.signOut(auth);
     }
   };
