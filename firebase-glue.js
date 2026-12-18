@@ -1,56 +1,29 @@
 // Связь приложения с общей базой данных (Firebase Realtime Database + вход по почте).
+// ВЕРСИЯ 3: настройки Firebase встроены (FALLBACK_CONFIG), красной полосы больше нет.
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
-let cfg = window.FIREBASE_CONFIG || {};
-let owner = String(window.OWNER_EMAIL || '').trim().toLowerCase();
-let owners = [owner, 'cargogtp@queue.local'].filter(Boolean);
+// Публичные настройки Firebase (не секрет: они и так открыты в firebase-config.js).
+// Запасной вариант на случай, если браузер или блокировщик не загрузил firebase-config.js.
+const FALLBACK_CONFIG = {
+  apiKey: 'AIzaSyBTmfY9ekMzdKB4akvXhV8oWnBQufAoY3k',
+  authDomain: 'ochered-cargo.firebaseapp.com',
+  databaseURL: 'https://ochered-cargo-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'ochered-cargo',
+  messagingSenderId: '987486741774',
+  appId: '1:987486741774:web:cc9d3170def286ff18a35f'
+};
+const FALLBACK_OWNER = 'evgeny55komolov@gmail.com';
+const isConfigured = c => !!(c && c.apiKey && !String(c.apiKey).startsWith('ВСТАВЬТЕ') &&
+                              c.databaseURL && !String(c.databaseURL).startsWith('ВСТАВЬТЕ'));
+const cfg = isConfigured(window.FIREBASE_CONFIG) ? window.FIREBASE_CONFIG : FALLBACK_CONFIG;
+const owner = String(window.OWNER_EMAIL || FALLBACK_OWNER).trim().toLowerCase();
+const owners = [owner, 'cargogtp@queue.local'].filter(Boolean);
 const DIRECTOR = 'ruckspog@queue.local';
 const PUSH_WORKER_URL = 'https://crew-photo-upload.evgeny55komolov.workers.dev/';
 const PUSH_VAPID_KEY = 'BBtvAg2lcFJunYjgZnMryf0IKo3L8-EKOqjv1I937dv-6HpEMjpfvfgzbR7QBJuoEQtX5sVKGnPv7NqDSbMvEsA';
 const PUSH_DEVICE_KEY = 'ochered_push_device_id';
 // В ключах Firebase нельзя использовать точку, а номера карточек дробные.
 const safe = id => String(id).replace(/[.#$\[\]\/]/g, '_');
-const isConfigured = c => !!(c && c.apiKey && !String(c.apiKey).startsWith('ВСТАВЬТЕ') &&
-                              c.databaseURL && !String(c.databaseURL).startsWith('ВСТАВЬТЕ'));
-let configured = isConfigured(cfg);
-// На опубликованном сайте локальный режим запрещён: он тихо отключает общую базу.
-const IS_PROD = /\.github\.io$/.test(location.hostname);
-
-function loadConfigScript() {
-  return new Promise((resolve, reject) => {
-    const el = document.createElement('script');
-    el.src = 'firebase-config.js?v=' + Date.now();
-    el.onload = resolve;
-    el.onerror = reject;
-    document.head.appendChild(el);
-  });
-}
-
-// Если файл настроек не успел загрузиться (плохая связь, кэш Safari), пробуем ещё раз.
-async function ensureConfig() {
-  for (let i = 0; i < 3 && !configured; i++) {
-    try { await loadConfigScript(); } catch (e) { /* повторим */ }
-    cfg = window.FIREBASE_CONFIG || {};
-    owner = String(window.OWNER_EMAIL || '').trim().toLowerCase();
-    owners = [owner, 'cargogtp@queue.local'].filter(Boolean);
-    configured = isConfigured(cfg);
-    if (!configured) await new Promise(r => setTimeout(r, 700));
-  }
-}
-
-function showConfigError() {
-  document.body.classList.add('viewer');
-  const box = document.createElement('div');
-  box.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));z-index:200;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:14px;background:rgba(120,20,36,.96);color:#fff;font:600 14px -apple-system,BlinkMacSystemFont,sans-serif';
-  const text = document.createElement('span');
-  text.textContent = 'Нет связи с сервером настроек. Обновите страницу.';
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.textContent = 'Обновить';
-  btn.style.cssText = 'flex:none;padding:8px 12px;border-radius:10px;border:0;background:#fff;color:#7a1424;font:700 14px -apple-system,sans-serif';
-  btn.onclick = () => location.reload();
-  box.append(text, btn);
-  document.body.appendChild(box);
-}
+const configured = isConfigured(cfg);
 
 function localStore() {
   // Локальный режим: всё хранится только в этом браузере (для проверки без Firebase).
@@ -431,12 +404,6 @@ async function firebaseStore() {
 
 (async () => {
   try {
-    if (!configured) await ensureConfig();
-    if (!configured && IS_PROD) {
-      console.error('firebase-config.js не загружен: локальный режим на опубликованном сайте отключён');
-      showConfigError();
-      return;
-    }
     window.Store = configured ? await firebaseStore() : localStore();
   } catch (e) {
     console.error('Не удалось подключить Firebase', e);
