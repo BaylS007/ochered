@@ -304,7 +304,7 @@ body.local .auth-btn{display:none}
 <button type="button" class="auth-btn" id="authBtn" aria-label="Вход" title="Вход"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
 
 <div class="task-overlay" id="taskEditor" hidden><div class="task-sheet" role="dialog" aria-modal="true" aria-labelledby="taskEditorTitle"><div class="task-head"><h2 id="taskEditorTitle">Новое задание</h2><button type="button" class="secondary" id="taskEditorClose">✕</button></div><div id="taskCrewChoices" class="task-crew-list"></div><div id="taskFlights"></div><div class="task-actions"><button type="button" class="secondary" id="taskAddFlight">+ Рейс</button><button type="button" class="secondary" id="taskAddCrew">+ Экипаж</button><button type="button" id="taskSave">Назначить</button></div></div></div>
-<div class="task-overlay" id="crewTaskOverlay" hidden><div class="task-sheet" role="dialog" aria-modal="true" aria-labelledby="crewTaskTitle"><div class="task-head"><h2 id="crewTaskTitle">Мои задания</h2><button type="button" class="secondary" id="crewTaskClose">✕</button></div><div id="crewTaskList"></div></div></div>
+<div class="task-overlay" id="crewTaskOverlay" hidden><div class="task-sheet" role="dialog" aria-modal="true" aria-labelledby="crewTaskTitle"><div class="task-head"><h2 id="crewTaskTitle">Мои задания</h2><button type="button" class="blue-btn sq" id="crewTaskClear" title="Очистить задания экипажа" aria-label="Очистить задания экипажа" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg></button><button type="button" class="secondary" id="crewTaskClose">✕</button></div><div id="crewTaskList"></div></div></div>
 <nav class="bottom-nav" aria-label="Навигация"><button type="button" class="crew-logout-btn" id="crewLogoutBtn" hidden>Выйти</button><button type="button" class="my-tasks-btn" id="myTasksBtn" hidden>Мои задания</button><button type="button" class="history-btn" id="historyBtn">История</button></nav>
 
 <input type="file" id="photoInput" class="photo-input" accept="image/*">
@@ -412,7 +412,7 @@ const photoMedia=window.matchMedia('(max-width:899px)');
 let photoViewId=null,photoPickId=null,photoBusyId=null;
 function photoUrl(p){const u=p&&(p.workPhoto||(p.taskId&&taskData&&taskData[p.taskId]&&taskData[p.taskId].url));return typeof u==='string'&&u.startsWith('https://res.cloudinary.com/'+PHOTO_CLOUD+'/')?u:''}
 // taskData и acceptData живут в отдельных ветках базы, queueState они не меняют
-let taskData=null,acceptData={},photoViewTask=null,photoMode=false,acceptBusy=false;
+let taskData=null,acceptData={},photoViewTask=null,photoMode=false,acceptBusy=false,crewTaskFilterId=null;
 const taskPending=new Set();
 var stateLoaded;
 function stripPhoto(id){history=history.map(s=>{const q=JSON.parse(s);q.forEach(x=>{if(x.id===id){delete x.workPhoto;delete x.taskId}});return JSON.stringify(q)})}
@@ -611,10 +611,28 @@ async function saveManualTask(){
  catch(e){uiNotice('Не удалось сохранить задание. Проверьте правила Firebase и интернет.');}
  finally{btn.disabled=false;btn.textContent='Назначить'}
 }
-function drawCrewTasks(){
+function drawCrewTasks(filterCrewId){
  const list=document.getElementById('crewTaskList');if(!list)return;list.innerHTML='';
- const entries=Object.entries(taskData||{}).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
- if(!entries.length){list.innerHTML='<div class="empty">Новых заданий нет</div>';return}
+ crewTaskFilterId=filterCrewId!=null&&filterCrewId!==''?String(filterCrewId):null;
+ // для сотрудника без явного фильтра — только его задания
+ if(crewTaskFilterId==null&&authUser&&authUser.role==='crew'){
+  const cid=authUser.crewId||authUser.queueId||authUser.uid||authUser.id;
+  if(cid!=null)crewTaskFilterId=String(cid);
+ }
+ const person=crewTaskFilterId?queue.find(p=>String(p.id)===crewTaskFilterId):null;
+ const title=document.getElementById('crewTaskTitle');
+ if(title)title.textContent=person?('Задания: '+person.name):'Мои задания';
+ const clearBtn=document.getElementById('crewTaskClear');
+ if(clearBtn)clearBtn.hidden=!(canEdit&&crewTaskFilterId);
+ let entries=Object.entries(taskData||{}).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
+ if(crewTaskFilterId){
+  entries=entries.filter(([id,t])=>{
+   if(String(t.crewId)===crewTaskFilterId)return true;
+   if(person&&t.crewName&&t.crewName===person.name)return true;
+   return false;
+  });
+ }
+ if(!entries.length){list.innerHTML='<div class="empty">'+(crewTaskFilterId?'Нет заданий у этого экипажа':'Новых заданий нет')+'</div>';return}
  entries.forEach(([id,t])=>{
   const box=document.createElement('div');box.className='task-entry';
   const head=document.createElement('div');head.className='task-entry-head';head.textContent=new Date(t.createdAt||Date.now()).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'});
@@ -640,7 +658,31 @@ document.getElementById('taskEditorClose').onclick=closeTaskEditor;
 document.getElementById('taskAddFlight').onclick=()=>addTaskFlight();
 document.getElementById('taskAddCrew').onclick=()=>{showExtraTaskCrews=!showExtraTaskCrews;renderCrewChoices(selectedTaskCrews())};
 document.getElementById('taskSave').onclick=saveManualTask;
-document.getElementById('crewTaskClose').onclick=()=>{document.getElementById('crewTaskOverlay').hidden=true;document.body.style.overflow=''};
+document.getElementById('crewTaskClose').onclick=()=>{document.getElementById('crewTaskOverlay').hidden=true;document.body.style.overflow='';crewTaskFilterId=null};
+document.getElementById('crewTaskClear').onclick=()=>{
+ if(!canEdit||!crewTaskFilterId)return;
+ const person=queue.find(p=>String(p.id)===String(crewTaskFilterId));
+ const name=person?person.name:'экипажа';
+ const ids=Object.entries(taskData||{}).filter(([id,t])=>String(t.crewId)===String(crewTaskFilterId)||(person&&t.crewName===person.name)).map(([id])=>id);
+ if(!ids.length){uiNotice('У этого экипажа нет заданий для очистки.');return}
+ uiConfirm('Удалить все задания экипажа «'+name+'»?','Очистить',async()=>{
+  const S=window.Store;
+  for(const id of ids){
+   try{
+    if(S&&typeof S.removeTask==='function')await S.removeTask(id);
+    else if(S&&typeof S.removeTaskPhoto==='function'){
+     const t=taskData[id];if(t)await S.removeTaskPhoto(id,t.crewId);
+    }
+   }catch(e){}
+   if(taskData)delete taskData[id];
+   if(acceptData)delete acceptData[id];
+  }
+  // снять taskId с карточек этого экипажа
+  queue.forEach(p=>{if(String(p.id)===String(crewTaskFilterId)||(person&&p.name===person.name)){delete p.taskId;delete p.workPhoto}});
+  save();render();drawCrewTasks(crewTaskFilterId);uiNotice('Задания экипажа очищены.');
+ });
+};
+
 document.getElementById('myTasksBtn').onclick=()=>{drawCrewTasks();document.getElementById('crewTaskOverlay').hidden=false;document.body.style.overflow='hidden'};
 
 function render(){
@@ -679,7 +721,7 @@ if(stId==='working')ringInner=ICONS.takeoff;
 
   el.innerHTML=`<div class="badge-ring">${ringInner}</div><div class="card-sep" aria-hidden="true"></div><div class="card-main"><div class="name">${escapeHtml(p.name)}</div><div class="meta-row">${leftMeta}<span class="status-part">${rightIcon}<span class="status ${stId}">${status.label}</span></span></div></div><button type="button" class="del-card" aria-label="Убрать из очереди" title="Убрать из очереди">✕</button>`;
      const photoButton=el.querySelector('.photo-btn');
-  if(photoButton){['mousedown','touchstart','keydown'].forEach(ev=>photoButton.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));photoButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(photoUrl(p))tapPhoto(p.id);else{drawCrewTasks();document.getElementById('crewTaskOverlay').hidden=false;document.body.style.overflow='hidden'}});}
+  if(photoButton){['mousedown','touchstart','keydown'].forEach(ev=>photoButton.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));photoButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(photoUrl(p))tapPhoto(p.id);else{drawCrewTasks(p.id);document.getElementById('crewTaskOverlay').hidden=false;document.body.style.overflow='hidden'}});}
   const taskButton=el.querySelector('.task-action-btn');
   if(taskButton){['mousedown','touchstart','keydown'].forEach(ev=>taskButton.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));taskButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showTaskAction(p.id)});}
 
@@ -924,7 +966,7 @@ function initStore(){
  S.onState(json=>{if(json!=null)applyRemote(json)});
  if(S.onPhotoData)S.onPhotoData((kind,val)=>{
   if(kind==='tasks')taskData=val;else acceptData=val||{};
-  render();drawCrewTasks();if(window.__redrawHist)window.__redrawHist();
+  render();if(!document.getElementById('crewTaskOverlay').hidden)drawCrewTasks(crewTaskFilterId);if(window.__redrawHist)window.__redrawHist();
  });
  S.onAuth(user=>{
   authUser=user;canEdit=!!user&&S.isEditor(user);
