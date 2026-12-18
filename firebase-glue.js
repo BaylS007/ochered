@@ -130,7 +130,7 @@ async function firebaseStore() {
     const scope=new URL('./',import.meta.url).pathname;
     const registration=await navigator.serviceWorker.register(swUrl.href,{scope});
     await navigator.serviceWorker.ready;
-    const token=await api.getToken(messagingInstance,{vapidKey:PUSH_VAPID_KEY,serviceWorkerRegistration:registration});
+    let token;try{token=await api.getToken(messagingInstance,{vapidKey:PUSH_VAPID_KEY,serviceWorkerRegistration:registration})}catch(e){throw new Error('ШАГ getToken: '+((e&&(e.code||e.name))||'')+' '+((e&&e.message)||e))}
     if(!token)throw new Error('Firebase не выдал push-токен для этого устройства.');
     const ua=navigator.userAgent;const platform=/iPhone|iPad|iPod/.test(ua)?'ios':/Android/i.test(ua)?'android':'web';
     await pushWorker('push-register',{pushToken:token,deviceId:deviceId(),platform});
