@@ -4,7 +4,7 @@ const cfg = window.FIREBASE_CONFIG || {};
 const owner = String(window.OWNER_EMAIL || '').trim().toLowerCase();
 const owners = [owner, 'cargogtp@queue.local'];
 const DIRECTOR = 'ruckspog@queue.local';
-const PUSH_WORKER_URL = 'https://crew-photo-upload.evgenyev55komolov.workers.dev/';
+const PUSH_WORKER_URL = 'https://crew-photo-upload.evgeny55komolov.workers.dev/';
 const PUSH_VAPID_KEY = 'BBtvAg2lcFJunYjgZnMryf0IKo3L8-EKOqjv1I937dv-6HpEMjpfvfgzbR7QBJuoEQtX5sVKGnPv7NqDSbMvEsA';
 const PUSH_DEVICE_KEY = 'ochered_push_device_id';
 // В ключах Firebase нельзя использовать точку, а номера карточек дробные.
