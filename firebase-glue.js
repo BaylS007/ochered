@@ -4,6 +4,8 @@ const cfg = window.FIREBASE_CONFIG || {};
 const owner = String(window.OWNER_EMAIL || '').trim().toLowerCase();
 const owners = [owner, 'cargogtp@queue.local'];
 const DIRECTOR = 'ruckspog@queue.local';
+// В ключах Firebase нельзя использовать точку, а номера карточек дробные.
+const safe = id => String(id).replace(/[.#$\[\]\/]/g, '_');
 const configured = cfg.apiKey && !String(cfg.apiKey).startsWith('ВСТАВЬТЕ') &&
                    cfg.databaseURL && !String(cfg.databaseURL).startsWith('ВСТАВЬТЕ');
 
@@ -88,24 +90,26 @@ async function firebaseStore() {
     },
     saveState(json) { return db.set(stateRef, json); },
     onPhotoData(cb) { photoCb = cb; watchPhotos(); },
-    addTask(id, task) { return db.set(at('crewTasks/' + task.crewId + '/' + id), task); },
+    addTask(id, task) { const crewId = safe(task.crewId); return db.set(at('crewTasks/' + crewId + '/' + id), { ...task, crewId }); },
     addTasks(items) {
       const updates = {};
       for (const item of items || []) {
         if (!item || !item.id || !item.task || !item.task.crewId) throw new Error('Некорректное задание');
-        updates['crewTasks/' + String(item.task.crewId) + '/' + String(item.id)] = item.task;
+        const crewId = safe(item.task.crewId);
+        updates['crewTasks/' + crewId + '/' + String(item.id)] = { ...item.task, crewId };
       }
       return Object.keys(updates).length ? db.update(db.ref(database), updates) : Promise.resolve();
     },
     removeTaskPhoto(id, crewId) {
-      return db.update(at('crewTasks/' + String(crewId) + '/' + String(id)), { url: null, photoDeletedAt: Date.now() });
+      return db.update(at('crewTasks/' + safe(crewId) + '/' + String(id)), { url: null, photoDeletedAt: Date.now() });
     },
     acceptTask(id, crewId) {
-      return db.runTransaction(at('crewAccepted/' + crewId + '/' + id),
+      return db.runTransaction(at('crewAccepted/' + safe(crewId) + '/' + id),
         cur => cur === null ? { at: db.serverTimestamp() } : undefined,
         { applyLocally: false });
     },
     async generateCode(crewId) {
+      crewId = safe(crewId);
       await this.revokeCode(crewId);
       const all = (await db.get(at('crewCodes'))).val() || {};
       let code;
@@ -114,9 +118,10 @@ async function firebaseStore() {
       return code;
     },
     async revokeCode(crewId) {
+      crewId = safe(crewId);
       const all = (await db.get(at('crewCodes'))).val() || {};
       await Promise.all(Object.keys(all)
-        .filter(c => all[c].crewId === crewId || all[c].expires < Date.now())
+        .filter(c => safe(all[c].crewId) === crewId || all[c].expires < Date.now())
         .map(c => db.remove(at('crewCodes/' + c))));
     },
     onAuth(cb) { authCb = cb; au.onAuthStateChanged(auth, resolve); },
@@ -189,8 +194,9 @@ async function firebaseStore() {
       const tasks = (await db.get(at('photoTasks'))).val() || {};
       const done = (await db.get(at('photoAccepted'))).val() || {};
       for (const [id, t] of Object.entries(tasks)) {
-        await db.set(at('crewTasks/' + t.crewId + '/' + id), t).catch(() => {});
-        if (done[id]) await db.set(at('crewAccepted/' + t.crewId + '/' + id), done[id]).catch(() => {});
+        const crewId = safe(t.crewId);
+        await db.set(at('crewTasks/' + crewId + '/' + id), { ...t, crewId }).catch(() => {});
+        if (done[id]) await db.set(at('crewAccepted/' + crewId + '/' + id), done[id]).catch(() => {});
       }
     } catch (e) { console.warn(e); }
   }
