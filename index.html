@@ -535,16 +535,32 @@ function syncPhotoView(){
  accept.hidden=done||!authUser||!(authUser.role==='crew'||authUser.email==='local');accept.disabled=acceptBusy;accept.textContent=acceptBusy?'Сохраняю…':'Принять работу';
  document.getElementById('photoReplace').hidden=!!t||!canEdit;document.getElementById('photoDelete').hidden=!canEdit;
 }
-function compressPhoto(file){
+async function compressPhoto(file){
+ const maxW=1280,maxH=1600;
+ if(typeof createImageBitmap==='function'){
+  try{
+   const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
+   const k=Math.min(1,maxW/bmp.width,maxH/bmp.height);
+   const c=document.createElement('canvas');
+   c.width=Math.max(1,Math.round(bmp.width*k));
+   c.height=Math.max(1,Math.round(bmp.height*k));
+   const ctx=c.getContext('2d',{alpha:false});
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+   ctx.drawImage(bmp,0,0,c.width,c.height);
+   if(typeof bmp.close==='function')bmp.close();
+   const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',0.78));
+   if(blob)return blob;
+  }catch(e){}
+ }
  return new Promise((resolve,reject)=>{
   const src=URL.createObjectURL(file),img=new Image();
   const fail=()=>{URL.revokeObjectURL(src);reject(new Error('Не удалось прочитать изображение. Выберите другое фото.'))};
   img.onerror=fail;
   img.onload=()=>{
-   const k=Math.min(1,1600/img.naturalWidth,2400/img.naturalHeight),c=document.createElement('canvas');
-   c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
-   const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
-   c.toBlob(b=>{if(!b){fail();return}URL.revokeObjectURL(src);resolve(b)},'image/jpeg',0.85);
+   const k=Math.min(1,maxW/img.naturalWidth,maxH/img.naturalHeight),c=document.createElement('canvas');
+   c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));
+   const ctx=c.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
+   c.toBlob(b=>{if(!b){fail();return}URL.revokeObjectURL(src);resolve(b)},'image/jpeg',0.78);
   };
   img.src=src;
  });
@@ -579,10 +595,16 @@ async function getUploadSignature(){
 async function uploadPhoto(id,file){
  photoBusyId=id;document.getElementById('photoBusy').hidden=false;render();
  try{
-  const blob=await compressPhoto(file),sig=await getUploadSignature(),form=new FormData();
-  form.append('file',blob,'work.jpg');
-  Object.keys(sig).forEach(k=>form.append(k,sig[k]));
-  const d=await fetchJson('https://api.cloudinary.com/v1_1/'+PHOTO_CLOUD+'/image/upload',{method:'POST',body:form},'Cloudinary');
+  const [blob,sig]=await Promise.all([compressPhoto(file),getUploadSignature()]);
+  let d,lastErr;
+  for(let attempt=0;attempt<3&&!d;attempt++){
+   const form=new FormData();
+   form.append('file',blob,'work.jpg');
+   Object.keys(sig).forEach(k=>form.append(k,sig[k]));
+   try{d=await fetchJson('https://api.cloudinary.com/v1_1/'+PHOTO_CLOUD+'/image/upload',{method:'POST',body:form},'Cloudinary',45000)}
+   catch(e){lastErr=e;if(attempt<2)await new Promise(r=>setTimeout(r,900*Math.pow(2,attempt)))}
+  }
+  if(!d)throw lastErr||new Error('Ошибка загрузки фото.');
   // Ищем экипаж заново: пока шла загрузка, очередь могла измениться.
   const p=queue.find(x=>x.id===id);
   if(!p)throw new Error('Экипаж уже удалён из очереди, фото не сохранено.');
@@ -643,7 +665,14 @@ async function saveManualTask(){
  for(const crewId of crews){const person=queue.find(p=>String(p.id)===crewId);if(!person)continue;const id='task_'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random().toString(36).slice(2));items.push({id,task:{crewId,crewName:person.name,createdAt:now,createdBy:authUser&&authUser.email||'',flights:sortedFlights(flights)}})}
  if(!items.length){uiNotice('Не удалось определить выбранные экипажи.');return}
  const btn=document.getElementById('taskSave');btn.disabled=true;btn.textContent='Сохраняем…';
- try{await window.Store.addTasks(items);items.forEach(i=>{const c=queue.find(x=>String(x.id)===i.task.crewId);if(c){stripPhoto(c.id);delete c.workPhoto;c.taskId=i.id}});save();render();closeTaskEditor();uiNotice('Задание назначено.');}
+ try{
+  await Promise.race([
+   window.Store.addTasks(items),
+   new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),25000))
+  ]);
+  items.forEach(i=>{const c=queue.find(x=>String(x.id)===i.task.crewId);if(c){stripPhoto(c.id);delete c.workPhoto;c.taskId=i.id}});
+  save();render();closeTaskEditor();uiNotice('Задание назначено.');
+ }
  catch(e){uiNotice('Не удалось сохранить задание. Проверьте правила Firebase и интернет.');}
  finally{btn.disabled=false;btn.textContent='Назначить'}
 }
@@ -670,7 +699,7 @@ function drawCrewTasks(filterCrewId,pendingOnly=false){
    return false;
   });
  }
- if(!entries.length){list.innerHTML='<div class="empty">'+(crewTaskPendingOnly?'Новых заданий нет':(crewTaskFilterId?'Нет заданий у этого экипажа':'Заданий пока нет'))+'</div>';return}
+ if(!entries.length){list.innerHTML='<div class="empty">'+(crewTaskPendingOnly?'У вас нет рейсов сейчас':(crewTaskFilterId?'У вас нет рейсов сейчас':'У вас нет рейсов сейчас'))+'</div>';return}
  entries.forEach(([id,t])=>{
   const box=document.createElement('div');box.className='task-entry';
   const head=document.createElement('div');head.className='task-entry-head';head.textContent=new Date(t.createdAt||Date.now()).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'});
