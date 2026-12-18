@@ -4,6 +4,9 @@ const cfg = window.FIREBASE_CONFIG || {};
 const owner = String(window.OWNER_EMAIL || '').trim().toLowerCase();
 const owners = [owner, 'cargogtp@queue.local'];
 const DIRECTOR = 'ruckspog@queue.local';
+const PUSH_WORKER_URL = 'https://crew-photo-upload.evgenyev55komolov.workers.dev/';
+const PUSH_VAPID_KEY = 'BBtvAg2lcFJunYjgZnMryf0IKo3L8-EKOqjv1I937dv-6HpEMjpfvfgzbR7QBJuoEQtX5sVKGnPv7NqDSbMvEsA';
+const PUSH_DEVICE_KEY = 'ochered_push_device_id';
 // В ключах Firebase нельзя использовать точку, а номера карточек дробные.
 const safe = id => String(id).replace(/[.#$\[\]\/]/g, '_');
 const configured = cfg.apiKey && !String(cfg.apiKey).startsWith('ВСТАВЬТЕ') &&
@@ -81,6 +84,7 @@ function localStore() {
       localStorage.setItem('crewCodes_local', JSON.stringify(all));
     },
     login() { return Promise.reject(new Error('local')); },
+    enablePush() { return Promise.reject(new Error('Для уведомлений требуется подключение к Firebase.')); },
     logout() { return Promise.resolve(); }
   };
 }
@@ -96,6 +100,50 @@ async function firebaseStore() {
   const auth = au.getAuth(app);
   const stateRef = db.ref(database, 'queueState');
   let authCb, photoCb, session = null, offs = [], photoOffs = [], timer;
+  let messagingModule = null, messagingInstance = null, foregroundListenerReady = false;
+  function deviceId(){let id=localStorage.getItem(PUSH_DEVICE_KEY);if(!id){id=crypto.randomUUID?crypto.randomUUID():String(Date.now())+'_'+Math.random().toString(36).slice(2);localStorage.setItem(PUSH_DEVICE_KEY,id)}return id}
+  async function pushWorker(action, payload={}){
+    const user=auth.currentUser;if(!user)throw new Error('Сначала войдите по коду экипажа.');
+    const idToken=await user.getIdToken();
+    const response=await fetch(PUSH_WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,idToken,...payload})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||data.error)throw new Error(data.error||'Сервер уведомлений не ответил.');
+    return data;
+  }
+  async function getMessagingApi(){
+    if(!messagingModule)messagingModule=await import(SDK+'firebase-messaging.js');
+    if(!await messagingModule.isSupported())throw new Error('Этот браузер не поддерживает push-уведомления.');
+    if(!messagingInstance)messagingInstance=messagingModule.getMessaging(app);
+    if(!foregroundListenerReady){messagingModule.onMessage(messagingInstance,payload=>window.dispatchEvent(new CustomEvent('crew-push-message',{detail:payload})));foregroundListenerReady=true}
+    return messagingModule;
+  }
+  async function registerPush(){
+    if(!session||session.role!=='crew'||!auth.currentUser||!auth.currentUser.isAnonymous)throw new Error('Включить уведомления может только экипаж, вошедший по коду.');
+    const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+    const standalone=!!navigator.standalone||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
+    if(ios&&!standalone)throw new Error('На iPhone сначала откройте сайт в Safari, нажмите «Поделиться» → «На экран Домой», затем запустите приложение с иконки и включите уведомления.');
+    if(!('Notification' in window)||!('serviceWorker' in navigator))throw new Error('Браузер не поддерживает уведомления. Обновите браузер или откройте приложение в Safari/Chrome.');
+    const api=await getMessagingApi();
+    let permission=Notification.permission;if(permission!=='granted')permission=await Notification.requestPermission();
+    if(permission!=='granted')throw new Error('Разрешение на уведомления не выдано. Разрешите уведомления в настройках браузера.');
+    const swUrl=new URL('./firebase-messaging-sw.js',import.meta.url);
+    const scope=new URL('./',import.meta.url).pathname;
+    const registration=await navigator.serviceWorker.register(swUrl.href,{scope});
+    await navigator.serviceWorker.ready;
+    const token=await api.getToken(messagingInstance,{vapidKey:PUSH_VAPID_KEY,serviceWorkerRegistration:registration});
+    if(!token)throw new Error('Firebase не выдал push-токен для этого устройства.');
+    const ua=navigator.userAgent;const platform=/iPhone|iPad|iPod/.test(ua)?'ios':/Android/i.test(ua)?'android':'web';
+    await pushWorker('push-register',{pushToken:token,deviceId:deviceId(),platform});
+    localStorage.setItem('crewPushEnabled','1');
+    return {ok:true};
+  }
+  async function unregisterPush(){
+    if(!auth.currentUser||!session||session.role!=='crew')return;
+    const id=deviceId();
+    try{await pushWorker('push-unregister',{deviceId:id})}catch(e){console.warn('Не удалось удалить регистрацию push-устройства',e)}
+    try{const api=await getMessagingApi();await api.deleteToken(messagingInstance)}catch(e){console.warn('Не удалось удалить локальный push-токен',e)}
+    localStorage.removeItem('crewPushEnabled');
+  }
   return {
     mode: 'firebase',
         getIdToken() {
@@ -111,15 +159,31 @@ async function firebaseStore() {
     },
     saveState(json) { return db.set(stateRef, json); },
     onPhotoData(cb) { photoCb = cb; watchPhotos(); },
-    addTask(id, task) { const crewId = safe(task.crewId); return db.set(at('crewTasks/' + crewId + '/' + id), { ...task, crewId }); },
-    addTasks(items) {
+    async addTask(id, task) {
+      const crewId = safe(task.crewId);
+      await db.set(at('crewTasks/' + crewId + '/' + id), { ...task, crewId });
+      // Фото задания тоже является назначением: уведомляем экипаж после успешной записи.
+      if(auth.currentUser&&!auth.currentUser.isAnonymous){
+        await pushWorker('push-send',{crewId,title:'Новое задание',body:'Вам отправлено фото задания. Откройте приложение.',taskId:String(id)}).catch(e=>console.warn('Задание сохранено, но push не отправлен',e));
+      }
+    },
+    async addTasks(items) {
       const updates = {};
+      const notices = [];
       for (const item of items || []) {
         if (!item || !item.id || !item.task || !item.task.crewId) throw new Error('Некорректное задание');
         const crewId = safe(item.task.crewId);
         updates['crewTasks/' + crewId + '/' + String(item.id)] = { ...item.task, crewId };
+        const flights=(item.task.flights||[]).map(f=>[f.flight,f.destination].filter(Boolean).join(' ')).filter(Boolean);
+        notices.push({crewId,taskId:String(item.id),body:flights.length?'Назначено задание: '+flights.join(', '):'Вам назначена новая работа'});
       }
-      return Object.keys(updates).length ? db.update(db.ref(database), updates) : Promise.resolve();
+      if(!Object.keys(updates).length)return;
+      await db.update(db.ref(database), updates);
+      // Ошибка push не отменяет уже сохранённое задание.
+      if(auth.currentUser&&!auth.currentUser.isAnonymous){
+        const unique=new Map();for(const n of notices)unique.set(n.crewId,n);
+        await Promise.allSettled([...unique.values()].map(n=>pushWorker('push-send',{crewId:n.crewId,title:'Новое задание',body:n.body,taskId:n.taskId})));
+      }
     },
     removeTaskPhoto(id, crewId) {
       return db.update(at('crewTasks/' + safe(crewId) + '/' + String(id)), { url: null, photoDeletedAt: Date.now() });
@@ -154,6 +218,7 @@ async function firebaseStore() {
         .map(c => db.remove(at('crewCodes/' + c))));
     },
     onAuth(cb) { authCb = cb; au.onAuthStateChanged(auth, resolve); },
+    enablePush() { return registerPush(); },
     isEditor(u) { return !!u && u.role === 'dispatcher'; },
     login(name, pass) {
       const email = name.includes('@') ? name : name.toLowerCase() + '@queue.local';
@@ -166,7 +231,7 @@ async function firebaseStore() {
       catch (e) { await au.signOut(auth); throw e; }
       await resolve(user);
     },
-    logout() { return au.signOut(auth); }
+    async logout() { if(session&&session.role==='crew')await unregisterPush(); return au.signOut(auth); }
   };
 
   function at(path) { return db.ref(database, path); }
@@ -188,6 +253,8 @@ async function firebaseStore() {
       if (!data || data.expires <= Date.now()) return au.signOut(auth);
       stop();
       emit({ email: '', role: 'crew', crewId: data.crewId, name: 'экипаж' });
+      // Если экипаж уже разрешал уведомления на этом устройстве, обновляем токен и foreground-обработчик.
+      if(localStorage.getItem('crewPushEnabled')==='1' && typeof Notification!=='undefined' && Notification.permission==='granted') registerPush().catch(e=>console.warn('Не удалось обновить push-регистрацию',e));
       offs.push(db.onValue(at('crewCodes/' + code), s => { if (!s.exists()) au.signOut(auth); }, () => au.signOut(auth)));
       timer = setTimeout(() => au.signOut(auth), data.expires - Date.now());
     } catch (e) { au.signOut(auth); }
