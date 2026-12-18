@@ -95,7 +95,7 @@ async function firebaseStore() {
     import(SDK + 'firebase-database.js'),
     import(SDK + 'firebase-auth.js')
   ]);
-  const app = initializeApp(cfg);
+  const app = initializeApp(cfg, 'ochered-main');
   const database = db.getDatabase(app);
   const auth = au.getAuth(app);
   const stateRef = db.ref(database, 'queueState');
