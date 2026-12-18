@@ -59,6 +59,27 @@ function localStore() {
       return Promise.resolve();
     },
     acceptTask(id) { return this.put('photoAccepted', id, { at: Date.now() }); },
+    async getActiveCode(crewId) {
+      const all = JSON.parse(localStorage.getItem('crewCodes_local') || '{}');
+      const now = Date.now();
+      const found = Object.entries(all).find(([, v]) => v && String(v.crewId) === String(crewId) && Number(v.expires) > now);
+      return found ? { code: found[0], expires: Number(found[1].expires) } : null;
+    },
+    async generateCode(crewId) {
+      const all = JSON.parse(localStorage.getItem('crewCodes_local') || '{}');
+      const now = Date.now();
+      for (const [code, v] of Object.entries(all)) if (!v || String(v.crewId) === String(crewId) || Number(v.expires) <= now) delete all[code];
+      let code;
+      do { code = String(Math.floor(Math.random() * 100000)).padStart(5, '0'); } while (all[code]);
+      all[code] = { crewId: String(crewId), expires: now + 13 * 3600000 };
+      localStorage.setItem('crewCodes_local', JSON.stringify(all));
+      return code;
+    },
+    async revokeCode(crewId) {
+      const all = JSON.parse(localStorage.getItem('crewCodes_local') || '{}');
+      for (const [code, v] of Object.entries(all)) if (!v || String(v.crewId) === String(crewId) || Number(v.expires) <= Date.now()) delete all[code];
+      localStorage.setItem('crewCodes_local', JSON.stringify(all));
+    },
     login() { return Promise.reject(new Error('local')); },
     logout() { return Promise.resolve(); }
   };
@@ -107,6 +128,14 @@ async function firebaseStore() {
       return db.runTransaction(at('crewAccepted/' + safe(crewId) + '/' + id),
         cur => cur === null ? { at: db.serverTimestamp() } : undefined,
         { applyLocally: false });
+    },
+    async getActiveCode(crewId) {
+      crewId = safe(crewId);
+      const all = (await db.get(at('crewCodes'))).val() || {};
+      const found = Object.entries(all)
+        .filter(([, data]) => data && safe(data.crewId) === crewId && Number(data.expires) > Date.now())
+        .sort((a, b) => Number(b[1].expires) - Number(a[1].expires))[0];
+      return found ? { code: found[0], expires: Number(found[1].expires) } : null;
     },
     async generateCode(crewId) {
       crewId = safe(crewId);

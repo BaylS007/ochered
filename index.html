@@ -437,13 +437,44 @@ function ensureTasks(){
 function issueCode(id){
  window.Store.generateCode(String(id)).then(c=>uiNotice('Код экипажа: '+c+'. Действует 13 часов.')).catch(()=>uiNotice('Код не выдан. Проверьте интернет и правила Firebase.'));
 }
+async function showCrewCode(id){
+ try{
+  const active=await window.Store.getActiveCode(String(id));
+  if(!active||active.expires<=Date.now()){
+   closeStatusPicker();
+   uiNotice('Срок действия кода истёк. Откройте меню экипажа и нажмите «Выдать код».');
+   return;
+  }
+  const until=new Date(active.expires).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false});
+  uiNotice('Код экипажа: '+active.code+'. Действует до '+until+'.');
+ }catch(e){uiNotice('Не удалось посмотреть код. Проверьте интернет и права Firebase.');}
+}
 const basePicker=openStatusPicker;
 openStatusPicker=function(id){
  basePicker(id);const box=document.querySelector('#statusPicker .picker-options');
- if(!box||!canEdit||!photoMedia.matches||!window.Store||!window.Store.generateCode)return;
- [['Выдать код',()=>issueCode(id)],['Отозвать код',()=>window.Store.revokeCode(String(id)).then(()=>uiNotice('Код отозван.')).catch(()=>uiNotice('Не удалось отозвать код.'))]].forEach(([text,run])=>{
-  const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=text;b.onclick=()=>{closeStatusPicker();run()};box.appendChild(b);
+ if(!box||!canEdit||!photoMedia.matches||!window.Store||!window.Store.generateCode||!window.Store.getActiveCode)return;
+ const codeBtn=document.createElement('button');
+ codeBtn.type='button';codeBtn.className='secondary';codeBtn.textContent='Проверяем код…';codeBtn.disabled=true;
+ box.appendChild(codeBtn);
+ window.Store.getActiveCode(String(id)).then(active=>{
+  if(!codeBtn.isConnected)return;
+  codeBtn.disabled=false;
+  if(active&&active.expires>Date.now()){
+   codeBtn.textContent='Посмотреть код';
+   codeBtn.onclick=()=>{closeStatusPicker();showCrewCode(id)};
+  }else{
+   codeBtn.textContent='Выдать код';
+   codeBtn.onclick=()=>{closeStatusPicker();issueCode(id)};
+  }
+ }).catch(()=>{
+  if(!codeBtn.isConnected)return;
+  codeBtn.textContent='Не удалось проверить код';
+  codeBtn.disabled=true;
+  uiNotice('Не удалось проверить, есть ли действующий код. Новый код пока не выдавался. Проверьте интернет и права Firebase.');
  });
+ const revokeBtn=document.createElement('button');revokeBtn.type='button';revokeBtn.className='secondary';revokeBtn.textContent='Отозвать код';
+ revokeBtn.onclick=()=>{closeStatusPicker();window.Store.revokeCode(String(id)).then(()=>uiNotice('Код отозван.')).catch(()=>uiNotice('Не удалось отозвать код.'))};
+ box.appendChild(revokeBtn);
 };
 function openPhotoView(){document.getElementById('photoView').hidden=false;document.body.style.overflow='hidden';syncPhotoView()}
 function drawPhotos(list){
