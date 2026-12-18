@@ -110,7 +110,7 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 .form-brigades{width:100%;margin-top:10px;background:rgba(48,65,90,.55);color:rgba(244,247,251,.95);border:1px solid rgba(125,155,195,.35);border-radius:12px;padding:12px 14px;font-weight:650;font-size:14px}
 .form-brigades:hover{background:rgba(55,75,110,.7)}
 .app-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 18px}
-.app-header h1{margin:0;font-size:25px}
+.app-header h1{margin:0;font-size:min(25px,calc((100vw - 196px)/7.8));white-space:nowrap} .app-header h1 small{display:block;margin-top:3px;font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;overflow:hidden;text-overflow:ellipsis} .app-header h1 small:empty{display:none}
 .app-header h1{flex:1;min-width:0}
 .app-header.compact{gap:8px}
 .app-header.compact h1{white-space:nowrap;font-size:min(25px,calc((100vw - 162px)/9.8))}
@@ -239,11 +239,11 @@ body.local .auth-btn{display:none}
 .task-flight textarea{margin-top:7px;min-height:54px;resize:vertical}
 .task-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.task-actions button{flex:1;min-height:44px}
 .task-entry{padding:12px;border:1px solid rgba(160,190,230,.2);border-radius:12px;margin:10px 0;background:rgba(255,255,255,.04)}
-.task-entry-head{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#a9bdd8;margin-bottom:8px}
-.task-flight-line{display:grid;grid-template-columns:1fr 1.5fr .8fr;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
+.task-entry-head{display:flex;justify-content:space-between;gap:8px;font-size:15px;color:#a9bdd8;margin-bottom:8px}
+.task-flight-line{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:17px}
 .task-flight-line span:nth-child(2){text-align:center;text-transform:uppercase;font-weight:700}.task-flight-line span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.task-entry-note{font-size:13px;color:#c4d2e6;margin-top:7px;white-space:pre-wrap}
-.task-entry button{margin-top:10px;min-height:42px;width:100%}
+.task-entry-note{font-size:15px;line-height:1.35;color:#c4d2e6;margin-top:8px;white-space:pre-wrap}
+.task-entry button{margin-top:10px;min-height:46px;width:100%;font-size:16px}
 .my-tasks-btn{position:static;z-index:auto;min-width:0;width:100%;height:48px;padding:0 8px;border-radius:14px;background:rgba(120,169,255,.9);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22);font-weight:750;white-space:nowrap}
 @media(max-width:520px){.task-flight-top{grid-template-columns:1fr 1.2fr .85fr}.task-flight-bottom{grid-template-columns:1fr 1fr 1fr}.task-flight input{padding:9px 6px;font-size:12px}.task-sheet{padding:12px}}
 
@@ -283,7 +283,7 @@ body.local .auth-btn{display:none}
 </div>
 <main>
 <div class="app-header">
- <h1>Очередь экипажей</h1>
+ <h1>CargoTerminal<small id="crewWho"></small></h1>
  <button type="button" class="push-enable-btn" id="pushEnableBtn" title="Включить уведомления" aria-label="Включить уведомления" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
  <button type="button" class="expand-add" id="expandAdd" title="Добавить работника" aria-label="Добавить работника" hidden>+</button>
  <div class="clock" aria-live="off"><div class="clock-time" id="clockTime">--:--</div><div class="clock-date" id="clockDate"></div></div>
@@ -522,8 +522,8 @@ function compressPhoto(file){
   img.src=src;
  });
 }
-async function fetchJson(url,options,what){
- const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),90000);
+async function fetchJson(url,options,what,ms){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),ms||90000);
  try{
   const res=await fetch(url,Object.assign({signal:ctrl.signal},options));
   const data=await res.json().catch(()=>null);
@@ -538,7 +538,12 @@ async function fetchJson(url,options,what){
 async function getUploadSignature(){
  if(!window.Store||!window.Store.getIdToken)throw new Error('Загрузка фото доступна только при подключённом Firebase.');
  const token=await window.Store.getIdToken();
- const d=await fetchJson(PHOTO_WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token})},'Сервер подписи');
+ let d,lastErr;
+ for(let n=0;n<3&&!d;n++){
+  try{d=await fetchJson(PHOTO_WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token})},'Сервер подписи',12000)}
+  catch(e){lastErr=e;if(!/нет ответа/.test(e.message))throw e;await new Promise(r=>setTimeout(r,800))}
+ }
+ if(!d)throw lastErr;
  const sig={signature:d.signature,timestamp:d.timestamp,api_key:d.apiKey,upload_preset:d.uploadPreset};
  if(!d.cloudName||!sig.signature||!sig.timestamp||!sig.api_key||!sig.upload_preset)throw new Error('Сервер подписи вернул неожиданный ответ.');
  if(d.cloudName!==PHOTO_CLOUD)throw new Error('Cloud name сервера подписи не совпадает с настройкой приложения.');
@@ -648,7 +653,7 @@ function drawCrewTasks(filterCrewId,pendingOnly=false){
   sortedFlights(t.flights).forEach(f=>{
    const line=document.createElement('div');line.className='task-flight-line';
    [f.flight||'',f.destination||'',f.time||''].forEach(v=>{const span=document.createElement('span');span.textContent=v;line.appendChild(span)});box.appendChild(line);
-   const details=document.createElement('div');details.className='task-entry-note';details.textContent='Почта: '+(f.mail||'—')+' кг · Груз: '+(f.cargo||'—')+' кг · Манифесты: '+(f.manifests||'—')+(f.note?'\nПримечание: '+f.note:'');box.appendChild(details);
+   const details=document.createElement('div');details.className='task-entry-note';details.textContent='Почта: '+(f.mail||'—')+' кг · Груз: '+(f.cargo||'—')+' кг · М-фесты: '+(f.manifests||'—')+(f.note?'\nПримечание: '+f.note:'');box.appendChild(details);
   });
   if(acceptData[id]){const ok=document.createElement('div');ok.className='task-entry-note';ok.textContent='✓ Принято';box.appendChild(ok)}
   else if(authUser&&authUser.role==='crew'){
@@ -692,6 +697,7 @@ document.getElementById('crewTaskClear').onclick=()=>{
 document.getElementById('myTasksBtn').onclick=()=>{drawCrewTasks(null,false);document.getElementById('crewTaskOverlay').hidden=false;document.body.style.overflow='hidden'};
 
 function render(){
+ updateWho();
  const list=document.getElementById('list');list.innerHTML='';
  if(!queue.length)list.innerHTML='<div class="empty">Список пуст</div>';
  const inQueue=activeCount();queue.forEach((p)=>{
@@ -931,7 +937,19 @@ render();
 })();
 
 // ----- вход и роли
-function updateAuthBtn(){const b=document.getElementById('authBtn');if(!b)return;b.classList.toggle('on',!!authUser);b.title=authUser?'Вы вошли':'Вход';b.setAttribute('aria-label',b.title)}
+function updateWho(){
+ try{
+  const el=document.getElementById('crewWho');if(!el)return;
+  let t='';
+  if(authUser&&authUser.role==='crew'){
+   const key=v=>String(v).replace(/[.#$\[\]\/]/g,'_');
+   const c=queue.find(p=>String(p.id)===String(authUser.crewId)||key(p.id)===key(authUser.crewId));
+   t=c?c.name:'';
+  }
+  if(el.textContent!==t)el.textContent=t;
+ }catch(e){}
+}
+function updateAuthBtn(){updateWho();const b=document.getElementById('authBtn');if(!b)return;b.classList.toggle('on',!!authUser);b.title=authUser?'Вы вошли':'Вход';b.setAttribute('aria-label',b.title)}
 function openAuth(){
  const S=window.Store;if(!S||S.mode==='local')return;
  const old=document.getElementById('authDlg');if(old)old.remove();
