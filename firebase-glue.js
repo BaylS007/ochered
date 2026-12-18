@@ -85,6 +85,7 @@ function localStore() {
     },
     login() { return Promise.reject(new Error('local')); },
     enablePush() { return Promise.reject(new Error('Для уведомлений требуется подключение к Firebase.')); },
+    disablePush() { return Promise.resolve(); },
     logout() { return Promise.resolve(); }
   };
 }
@@ -105,17 +106,33 @@ async function firebaseStore() {
   async function pushWorker(action, payload={}){
     const user=auth.currentUser;if(!user)throw new Error('Сначала войдите по коду экипажа.');
     const idToken=await user.getIdToken();
-    const response=await fetch(PUSH_WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,idToken,...payload})});
+    const ctrl=new AbortController();
+    const t=setTimeout(()=>ctrl.abort(),15000);
+    let response;
+    try{
+      response=await fetch(PUSH_WORKER_URL,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action,idToken,...payload}),
+        signal:ctrl.signal
+      });
+    }catch(e){
+      throw new Error('ШАГ push-fetch: '+((e&&(e.name||''))||'')+' '+((e&&(e.message||''))||e));
+    }finally{clearTimeout(t)}
     const data=await response.json().catch(()=>({}));
-    if(!response.ok||data.error)throw new Error(data.error||'Сервер уведомлений не ответил.');
+    if(!response.ok||data.error)throw new Error(data.error||('Сервер уведомлений: HTTP '+response.status));
     return data;
   }
   async function getMessagingApi(){
-    if(!messagingModule)messagingModule=await import(SDK+'firebase-messaging.js');
-    if(!await messagingModule.isSupported())throw new Error('Этот браузер не поддерживает push-уведомления.');
-    if(!messagingInstance)messagingInstance=messagingModule.getMessaging(app);
-    if(!foregroundListenerReady){messagingModule.onMessage(messagingInstance,payload=>window.dispatchEvent(new CustomEvent('crew-push-message',{detail:payload})));foregroundListenerReady=true}
-    return messagingModule;
+    try{
+      if(!messagingModule)messagingModule=await import(SDK+'firebase-messaging.js');
+      if(!await messagingModule.isSupported())throw new Error('Этот браузер не поддерживает push-уведомления.');
+      if(!messagingInstance)messagingInstance=messagingModule.getMessaging(app);
+      if(!foregroundListenerReady){messagingModule.onMessage(messagingInstance,payload=>window.dispatchEvent(new CustomEvent('crew-push-message',{detail:payload})));foregroundListenerReady=true}
+      return messagingModule;
+    }catch(e){
+      throw new Error('ШАГ messaging: '+((e&&(e.code||e.name))||'')+' '+((e&&(e.message||''))||e));
+    }
   }
   async function registerPush(){
     if(!session||session.role!=='crew'||!auth.currentUser||!auth.currentUser.isAnonymous)throw new Error('Включить уведомления может только экипаж, вошедший по коду.');
@@ -128,9 +145,19 @@ async function firebaseStore() {
     if(permission!=='granted')throw new Error('Разрешение на уведомления не выдано. Разрешите уведомления в настройках браузера.');
     const swUrl=new URL('./firebase-messaging-sw.js',import.meta.url);
     const scope=new URL('./',import.meta.url).pathname;
-    const registration=await navigator.serviceWorker.register(swUrl.href,{scope});
-    await navigator.serviceWorker.ready;
-    let token;try{token=await api.getToken(messagingInstance,{vapidKey:PUSH_VAPID_KEY,serviceWorkerRegistration:registration})}catch(e){throw new Error('ШАГ getToken: '+((e&&(e.code||e.name))||'')+' '+((e&&e.message)||e))}
+    let registration;
+    try{
+      registration=await navigator.serviceWorker.register(swUrl.href,{scope});
+      await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout ready')),15000))
+      ]);
+    }catch(e){
+      throw new Error('ШАГ sw: '+((e&&(e.code||e.name))||'')+' '+((e&&(e.message||''))||e));
+    }
+    let token;
+    try{token=await api.getToken(messagingInstance,{vapidKey:PUSH_VAPID_KEY,serviceWorkerRegistration:registration})}
+    catch(e){throw new Error('ШАГ getToken: '+((e&&(e.code||e.name))||'')+' '+((e&&(e.message||''))||e))}
     if(!token)throw new Error('Firebase не выдал push-токен для этого устройства.');
     const ua=navigator.userAgent;const platform=/iPhone|iPad|iPod/.test(ua)?'ios':/Android/i.test(ua)?'android':'web';
     await pushWorker('push-register',{pushToken:token,deviceId:deviceId(),platform});
@@ -219,6 +246,7 @@ async function firebaseStore() {
     },
     onAuth(cb) { authCb = cb; au.onAuthStateChanged(auth, resolve); },
     enablePush() { return registerPush(); },
+    disablePush() { return unregisterPush(); },
     isEditor(u) { return !!u && u.role === 'dispatcher'; },
     login(name, pass) {
       const email = name.includes('@') ? name : name.toLowerCase() + '@queue.local';
@@ -307,3 +335,4 @@ async function firebaseStore() {
   }
   if (window.Store) window.dispatchEvent(new Event('store-ready'));
 })();
+
