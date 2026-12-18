@@ -322,7 +322,7 @@ let canEdit=false,authUser=null;
 // ----- диалоги внутри страницы
 function uiDialog(text,buttons){
  const old=document.getElementById('uiDialog');if(old)old.remove();
- const m=document.createElement('div');m.id='uiDialog';m.className='picker-backdrop';m.style.zIndex='50';
+ const m=document.createElement('div');m.id='uiDialog';m.className='picker-backdrop';m.style.zIndex='80';
  m.innerHTML='<div class="picker" role="alertdialog" aria-modal="true"><h2 style="margin:0 0 16px;font-size:17px;line-height:1.35"></h2><div class="picker-options"></div></div>';
  m.querySelector('h2').textContent=text;
  const box=m.querySelector('.picker-options');
