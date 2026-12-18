@@ -1,12 +1,14 @@
-// Данные проекта Firebase и почта диспетчера.
-window.FIREBASE_CONFIG = {
-  apiKey: "AIzaSyBTmfY9ekMzdKB4akvXhV8oWnBQufAoY3k",
-  authDomain: "ochered-cargo.firebaseapp.com",
-  databaseURL: "https://ochered-cargo-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "ochered-cargo",
-  messagingSenderId: "987486741774",
-  appId: "1:987486741774:web:cc9d3170def286ff18a35f"
-};
+/* Firebase Cloud Messaging service worker */
+importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+importScripts('https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js');
 
-// Только этот аккаунт сможет менять очередь.
-window.OWNER_EMAIL = "evgeny55komolov@gmail.com";
+firebase.initializeApp({
+  apiKey: 'AIzaSyBTmfY9ekMzdKB4akvXhV8oWnBQufAoY3k',
+  authDomain: 'ochered-cargo.firebaseapp.com',
+  databaseURL: 'https://ochered-cargo-default-rtdb.europe-west1.firebasedatabase.app',
+  projectId: 'ochered-cargo',
+  messagingSenderId: '987486741774',
+  appId: '1:987486741774:web:cc9d3170def286ff18a35f'
+});
+
+const messaging = firebase.messaging();
