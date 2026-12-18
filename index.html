@@ -120,7 +120,7 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 .app-header.compact .expand-add{width:34px;height:34px;border-radius:10px;font-size:22px}
 .push-enable-btn{flex:0 0 38px;width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:11px;background:rgba(120,169,255,.82);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 5px 15px rgba(0,0,0,.2)}
 .push-enable-btn svg{width:20px;height:20px;display:block}
-.push-enable-btn.on{background:rgba(93,220,157,.9);border-color:rgba(150,255,200,.8);color:#09251a}
+.push-enable-btn.on{background:rgba(93,220,157,.9);border-color:rgba(150,255,200,.8);color:#09251a;box-shadow:0 0 14px rgba(93,220,157,.45)}.push-enable-btn.off{background:rgba(255,77,99,.88);border-color:rgba(255,140,155,.85);color:#fff;box-shadow:0 0 14px rgba(255,77,99,.5)}
 .push-enable-btn[hidden]{display:none!important}
 .add-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
 .blue-btn{height:36px;padding:0 14px;border-radius:11px;font-size:14px;font-weight:650;background:rgba(120,169,255,.85);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22);white-space:nowrap;flex:0 0 auto}
@@ -1071,12 +1071,34 @@ function openAuth(){
  document.body.appendChild(m);
 }
 const pushEnableBtn=document.getElementById('pushEnableBtn');
+function syncPushBtnState(enabled){
+ if(!pushEnableBtn)return;
+ const isOn=!!enabled;
+ pushEnableBtn.classList.toggle('on',isOn);
+ pushEnableBtn.classList.toggle('off',!isOn);
+ pushEnableBtn.setAttribute('aria-pressed',isOn?'true':'false');
+ pushEnableBtn.title=isOn?'Уведомления включены (нажмите, чтобы выключить)':'Уведомления выключены (нажмите, чтобы включить)';
+ pushEnableBtn.setAttribute('aria-label',pushEnableBtn.title);
+}
 if(pushEnableBtn){
  pushEnableBtn.onclick=async()=>{
   const S=window.Store;if(!S||typeof S.enablePush!=='function'){uiNotice('Уведомления пока недоступны.');return}
+  const currentlyOn=localStorage.getItem('crewPushEnabled')==='1';
   pushEnableBtn.disabled=true;
-  try{await S.enablePush();pushEnableBtn.classList.add('on');pushEnableBtn.title='Уведомления включены';pushEnableBtn.setAttribute('aria-label','Уведомления включены');uiNotice('Уведомления включены на этом устройстве.');}
-  catch(e){uiNotice(e&&e.message?e.message:'Не удалось включить уведомления. Проверьте разрешение браузера.');}
+  try{
+   if(currentlyOn){
+    if(typeof S.disablePush==='function'){await S.disablePush()}
+    localStorage.setItem('crewPushEnabled','0');
+    syncPushBtnState(false);
+    uiNotice('Уведомления выключены на этом устройстве.');
+   }else{
+    await S.enablePush();
+    localStorage.setItem('crewPushEnabled','1');
+    syncPushBtnState(true);
+    uiNotice('Уведомления включены на этом устройстве.');
+   }
+  }
+  catch(e){uiNotice(e&&e.message?e.message:'Не удалось изменить состояние уведомлений. Проверьте разрешение браузера.');}
   finally{pushEnableBtn.disabled=false}
  };
 }
@@ -1095,7 +1117,7 @@ function initStore(){
  S.onAuth(user=>{
   authUser=user;canEdit=!!user&&S.isEditor(user);
   document.getElementById('myTasksBtn').hidden=!(user&&user.role==='crew');
-  if(pushEnableBtn){const crew=!!(user&&user.role==='crew');pushEnableBtn.hidden=!crew;const enabled=crew&&localStorage.getItem('crewPushEnabled')==='1';pushEnableBtn.classList.toggle('on',enabled);pushEnableBtn.title=enabled?'Уведомления включены':'Включить уведомления';pushEnableBtn.setAttribute('aria-label',pushEnableBtn.title)}
+  if(pushEnableBtn){const crew=!!(user&&user.role==='crew');pushEnableBtn.hidden=!crew;const enabled=crew&&localStorage.getItem('crewPushEnabled')==='1';syncPushBtnState(enabled)}
   document.body.classList.toggle('viewer',!canEdit);
   if(!canEdit){selectedId=null;['rosterOverlay'].forEach(id=>{const o=document.getElementById(id);if(o)o.hidden=true})}
   updateAuthBtn();render();
