@@ -299,7 +299,7 @@ body.local .auth-btn{display:none}
 </section>
 </main>
 
-<div class="hist-backdrop" id="histOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle"><div class="hist-head"><h2 id="histTitle">История</h2><div class="row"><button type="button" class="blue-btn sq" id="histClear" title="Очистить историю" aria-label="Очистить историю"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg></button><button type="button" class="hist-close" id="histClose" aria-label="Закрыть">✕</button></div></div><button type="button" class="blue-btn hist-photos" id="histPhotos" hidden>Фото заданий</button><div class="hist-list" id="histList"></div></div></div>
+<div class="hist-backdrop" id="histOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle"><div class="hist-head"><h2 id="histTitle">История</h2><div class="row"><button type="button" class="blue-btn sq" id="histClear" title="Очистить историю" aria-label="Очистить историю"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg></button><button type="button" class="hist-close" id="histClose" aria-label="Закрыть">✕</button></div></div><div class="hist-list" id="histList"></div></div></div>
 <div class="hist-backdrop" id="rosterOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="rosterTitle"><div class="hist-head"><h2 id="rosterTitle">Сотрудники</h2><div class="row"><button type="button" class="blue-btn sq" id="pairBtn" title="Собрать бригаду" aria-label="Собрать бригаду" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><path d="M16 3.5a3.5 3.5 0 0 1 0 7"/><path d="M21 20v-1a5 5 0 0 0-3.5-4.8"/></svg></button><button type="button" class="blue-btn sq plus" id="rosterAddBtn" title="Добавить сотрудника" aria-label="Добавить сотрудника">+</button><button type="button" class="blue-btn sq" id="rosterClose" aria-label="Закрыть">✕</button></div></div><div class="roster-add" id="rosterAddRow" hidden><input id="rosterName" placeholder="И. Фамилия" autocomplete="off"><button type="button" class="blue-btn" id="rosterSave">Добавить</button></div><div class="roster-hint" id="rosterHint" hidden></div><div class="hist-list" id="rosterList"></div></div></div>
 <button type="button" class="auth-btn" id="authBtn" aria-label="Вход" title="Вход"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
 
@@ -412,7 +412,7 @@ const photoMedia=window.matchMedia('(max-width:899px)');
 let photoViewId=null,photoPickId=null,photoBusyId=null;
 function photoUrl(p){const u=p&&(p.workPhoto||(p.taskId&&taskData&&taskData[p.taskId]&&taskData[p.taskId].url));return typeof u==='string'&&u.startsWith('https://res.cloudinary.com/'+PHOTO_CLOUD+'/')?u:''}
 // taskData и acceptData живут в отдельных ветках базы, queueState они не меняют
-let taskData=null,acceptData={},photoViewTask=null,photoMode=false,acceptBusy=false,crewTaskFilterId=null;
+let taskData=null,acceptData={},photoViewTask=null,acceptBusy=false,crewTaskFilterId=null;
 const taskPending=new Set();
 var stateLoaded;
 function stripPhoto(id){history=history.map(s=>{const q=JSON.parse(s);q.forEach(x=>{if(x.id===id){delete x.workPhoto;delete x.taskId}});return JSON.stringify(q)})}
@@ -818,7 +818,7 @@ render();
  const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
  function dayTitle(ts){const now=new Date(),k=dayKey(ts);if(k===dayKey(now))return 'Сегодня';if(k===dayKey(now.getTime()-864e5))return 'Вчера';return new Date(ts).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}
  function draw(){
-  document.getElementById('histPhotos').hidden=true;document.getElementById('histClear').hidden=!canEdit;
+  document.getElementById('histClear').hidden=!canEdit;
   const events=[];
   statusLog.forEach(e=>events.push({kind:'status',ts:e.ts||0,data:e}));
   Object.entries(taskData||{}).forEach(([id,t])=>events.push({kind:'task',ts:t.createdAt||0,id,data:t}));
@@ -837,7 +837,6 @@ render();
  window.__redrawHist=()=>{if(!ov.hidden)draw()};
  function close(){ov.hidden=true}
  document.getElementById('historyBtn').onclick=open;
- document.getElementById('histPhotos').onclick=()=>{photoMode=!photoMode;draw();list.scrollTop=0};
  photoMedia.addEventListener('change',()=>{if(!ov.hidden)draw()});
  document.getElementById('histClose').onclick=close;
  document.getElementById('histClear').onclick=()=>{
