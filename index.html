@@ -115,6 +115,8 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 .app-header.compact{gap:8px}
 .app-header.compact h1{white-space:nowrap;font-size:min(25px,calc((100vw - 162px)/9.8))}
 .app-header.compact .expand-add{width:34px;height:34px;border-radius:10px;font-size:22px}
+.crew-logout-btn{flex:0 0 auto;padding:8px 11px;border-radius:10px;background:rgba(120,169,255,.88);color:#0d192b;border:1px solid rgba(160,200,255,.5);font-size:13px;font-weight:750;white-space:nowrap}
+.crew-logout-btn[hidden]{display:none!important}
 .add-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
 .blue-btn{height:36px;padding:0 14px;border-radius:11px;font-size:14px;font-weight:650;background:rgba(120,169,255,.85);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22);white-space:nowrap;flex:0 0 auto}
 .blue-btn.sq{width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
@@ -280,6 +282,7 @@ body.local .auth-btn{display:none}
 <div class="app-header">
  <h1>Очередь экипажей</h1>
  <button type="button" class="expand-add" id="expandAdd" title="Добавить работника" aria-label="Добавить работника" hidden>+</button>
+ <button type="button" class="crew-logout-btn" id="crewLogoutBtn" hidden>Выйти</button>
  <div class="clock" aria-live="off"><div class="clock-time" id="clockTime">--:--</div><div class="clock-date" id="clockDate"></div></div>
 </div>
 <section class="panel add-panel-wrap" id="addPanel">
@@ -565,7 +568,7 @@ photoMedia.addEventListener('change',()=>{if(!photoMedia.matches)closePhotoView(
 let taskEditorCrewId=null,showExtraTaskCrews=false;
 function makeFlightRow(data={}){
  const wrap=document.createElement('div');wrap.className='task-flight';
- wrap.innerHTML='<div class="task-flight-top"><input aria-label="Номер рейса" placeholder="Рейс" value="'+escapeHtml(data.flight||'')+'"><input aria-label="Направление" placeholder="Направление" value="'+escapeHtml(data.destination||'')+'"><input aria-label="Наше время" placeholder="Наше время" inputmode="numeric" value="'+escapeHtml(data.time||'')+'"></div><div class="task-flight-bottom"><input aria-label="Почта, кг" placeholder="Почта, кг" inputmode="decimal" value="'+escapeHtml(data.mail||'')+'"><input aria-label="Груз, кг" placeholder="Груз, кг" inputmode="decimal" value="'+escapeHtml(data.cargo||'')+'"><input aria-label="Манифесты" placeholder="Манифесты" inputmode="numeric" value="'+escapeHtml(data.manifests||'')+'"></div><textarea aria-label="Примечание" placeholder="Примечание">'+escapeHtml(data.note||'')+'</textarea><div class="task-actions"><button type="button" class="secondary remove-flight">Удалить рейс</button></div>';
+ wrap.innerHTML='<div class="task-flight-top"><input aria-label="Номер рейса" placeholder="Рейс" value="'+escapeHtml(data.flight||'')+'"><input aria-label="Направление" placeholder="Направление" value="'+escapeHtml(data.destination||'')+'"><input type="time" step="60" aria-label="Наше время" title="Наше время" value="'+escapeHtml(data.time||'')+'"></div><div class="task-flight-bottom"><input aria-label="Почта, кг" placeholder="Почта, кг" inputmode="decimal" value="'+escapeHtml(data.mail||'')+'"><input aria-label="Груз, кг" placeholder="Груз, кг" inputmode="decimal" value="'+escapeHtml(data.cargo||'')+'"><input aria-label="Манифесты" placeholder="Манифесты" inputmode="numeric" value="'+escapeHtml(data.manifests||'')+'"></div><textarea aria-label="Примечание" placeholder="Примечание">'+escapeHtml(data.note||'')+'</textarea><div class="task-actions"><button type="button" class="secondary remove-flight">Удалить рейс</button></div>';
  wrap.querySelector('.remove-flight').onclick=()=>{if(document.querySelectorAll('#taskFlights .task-flight').length>1)wrap.remove()};
  return wrap;
 }
@@ -600,7 +603,7 @@ async function saveManualTask(){
  if(!canEdit||!window.Store||!window.Store.addTasks)return;
  const crews=selectedTaskCrews();if(!crews.length){uiNotice('Выберите экипаж.');return}
  const flights=[...document.querySelectorAll('#taskFlights .task-flight')].map(row=>{const a=row.querySelectorAll('input');return {flight:a[0].value.trim(),destination:a[1].value.trim(),time:a[2].value.trim(),mail:a[3].value.trim(),cargo:a[4].value.trim(),manifests:a[5].value.trim(),note:row.querySelector('textarea').value.trim()}});
- if(!flights.length||flights.some(f=>!f.flight||!f.destination||!/^\d{1,2}:\d{2}$/.test(f.time))){uiNotice('Заполните номер рейса, направление и время в формате ЧЧ:ММ.');return}
+ if(!flights.length||flights.some(f=>!f.flight||!f.destination||!/^([01]\d|2[0-3]):[0-5]\d$/.test(f.time))){uiNotice('Заполните номер рейса, направление и выберите корректное время.');return}
  const now=Date.now(),items=[];
  for(const crewId of crews){const person=queue.find(p=>String(p.id)===crewId);if(!person)continue;const id='task_'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random().toString(36).slice(2));items.push({id,task:{crewId,crewName:person.name,createdAt:now,createdBy:authUser&&authUser.email||'',flights:sortedFlights(flights)}})}
  if(!items.length){uiNotice('Не удалось определить выбранные экипажи.');return}
@@ -896,6 +899,7 @@ function initStore(){
  const S=window.Store;
  if(S.mode==='local')document.body.classList.add('local');
  document.getElementById('authBtn').onclick=openAuth;
+ document.getElementById('crewLogoutBtn').onclick=async()=>{try{await S.logout()}catch(e){uiNotice('Не удалось выйти из аккаунта. Попробуйте ещё раз.')}};
  S.onState(json=>{if(json!=null)applyRemote(json)});
  if(S.onPhotoData)S.onPhotoData((kind,val)=>{
   if(kind==='tasks')taskData=val;else acceptData=val||{};
@@ -904,6 +908,7 @@ function initStore(){
  S.onAuth(user=>{
   authUser=user;canEdit=!!user&&S.isEditor(user);
   document.getElementById('myTasksBtn').hidden=!(user&&user.role==='crew');
+  document.getElementById('crewLogoutBtn').hidden=!(user&&user.role==='crew');
   document.body.classList.toggle('viewer',!canEdit);
   if(!canEdit){selectedId=null;['rosterOverlay'].forEach(id=>{const o=document.getElementById(id);if(o)o.hidden=true})}
   updateAuthBtn();render();
