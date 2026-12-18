@@ -22,8 +22,11 @@ function localStore() {
     isEditor() { return true; },
     onPhotoData(cb) {
       this.emit = () => {
-        cb('tasks', JSON.parse(localStorage.getItem('crewTasks_local') || '{}'));
-        cb('accepted', JSON.parse(localStorage.getItem('crewAccepted_local') || '{}'));
+        const tasks = JSON.parse(localStorage.getItem('crewTasks_local') || '{}');
+        const flat = {};
+        Object.values(tasks).forEach(group => Object.assign(flat, group || {}));
+        cb('tasks', Object.assign(flat, JSON.parse(localStorage.getItem('photoTasks') || '{}')));
+        cb('accepted', JSON.parse(localStorage.getItem('photoAccepted') || '{}'));
       };
       this.emit();
     },
@@ -34,15 +37,26 @@ function localStore() {
       if (this.emit) this.emit();
       return Promise.resolve();
     },
-    addTask(id, task) { return this.put('crewTasks_local', id, task); },
-    addTasks(tasks) {
+    addTask(id, task) { return this.put('photoTasks', id, task); },
+    addTasks(items) {
       const all = JSON.parse(localStorage.getItem('crewTasks_local') || '{}');
-      tasks.forEach(task => { all[task.id] = task; });
+      for (const item of items || []) {
+        if (!item || !item.id || !item.task || !item.task.crewId) throw new Error('Некорректное задание');
+        all[item.task.crewId] = all[item.task.crewId] || {};
+        all[item.task.crewId][item.id] = item.task;
+      }
       localStorage.setItem('crewTasks_local', JSON.stringify(all));
       if (this.emit) this.emit();
       return Promise.resolve();
     },
-    acceptTask(id) { return this.put('crewAccepted_local', id, { at: Date.now() }); },
+    removeTaskPhoto(id, crewId) {
+      const all = JSON.parse(localStorage.getItem('crewTasks_local') || '{}');
+      const task = all[String(crewId)] && all[String(crewId)][String(id)];
+      if (task) { task.url = null; task.photoDeletedAt = Date.now(); localStorage.setItem('crewTasks_local', JSON.stringify(all)); }
+      if (this.emit) this.emit();
+      return Promise.resolve();
+    },
+    acceptTask(id) { return this.put('photoAccepted', id, { at: Date.now() }); },
     login() { return Promise.reject(new Error('local')); },
     logout() { return Promise.resolve(); }
   };
@@ -58,7 +72,7 @@ async function firebaseStore() {
   const database = db.getDatabase(app);
   const auth = au.getAuth(app);
   const stateRef = db.ref(database, 'queueState');
-  let authCb, photoCb, stateCb, stateOff = null, session = null, offs = [], photoOffs = [], timer;
+  let authCb, photoCb, session = null, offs = [], photoOffs = [], timer;
   return {
     mode: 'firebase',
         getIdToken() {
@@ -67,18 +81,24 @@ async function firebaseStore() {
       return user.getIdToken();
     },
     onState(cb) {
-      stateCb = cb;
-      watchState();
+      db.onValue(stateRef, snap => {
+        const v = snap.val();
+        cb(typeof v === 'string' ? v : null);
+      }, () => {});
     },
     saveState(json) { return db.set(stateRef, json); },
     onPhotoData(cb) { photoCb = cb; watchPhotos(); },
     addTask(id, task) { return db.set(at('crewTasks/' + task.crewId + '/' + id), task); },
-    addTasks(tasks) {
+    addTasks(items) {
       const updates = {};
-      tasks.forEach(task => {
-        updates['crewTasks/' + task.crewId + '/' + task.id] = task;
-      });
-      return db.update(db.ref(database), updates);
+      for (const item of items || []) {
+        if (!item || !item.id || !item.task || !item.task.crewId) throw new Error('Некорректное задание');
+        updates['crewTasks/' + String(item.task.crewId) + '/' + String(item.id)] = item.task;
+      }
+      return Object.keys(updates).length ? db.update(db.ref(database), updates) : Promise.resolve();
+    },
+    removeTaskPhoto(id, crewId) {
+      return db.update(at('crewTasks/' + String(crewId) + '/' + String(id)), { url: null, photoDeletedAt: Date.now() });
     },
     acceptTask(id, crewId) {
       return db.runTransaction(at('crewAccepted/' + crewId + '/' + id),
@@ -116,22 +136,8 @@ async function firebaseStore() {
   };
 
   function at(path) { return db.ref(database, path); }
-  function stop() {
-    offs.forEach(f => f()); offs = [];
-    if (stateOff) stateOff();
-    stateOff = null;
-    clearTimeout(timer);
-  }
-  function watchState() {
-    if (stateOff) stateOff();
-    stateOff = null;
-    if (!stateCb || !session || !['dispatcher', 'director'].includes(session.role)) return;
-    stateOff = db.onValue(stateRef, snap => {
-      const v = snap.val();
-      stateCb(typeof v === 'string' ? v : null);
-    }, error => console.warn('Не удалось прочитать очередь', error));
-  }
-  function emit(u) { session = u; authCb(u); watchState(); watchPhotos(); }
+  function stop() { offs.forEach(f => f()); offs = []; clearTimeout(timer); }
+  function emit(u) { session = u; authCb(u); watchPhotos(); }
   async function resolve(user) {
     stop();
     if (!user) return emit(null);
@@ -163,7 +169,17 @@ async function firebaseStore() {
       const own = role === 'crew';
       photoOffs.push(db.onValue(at(own ? root + '/' + session.crewId : root), snap => {
         const v = snap.val() || {};
-        photoCb(kind, own ? v : Object.assign({}, ...Object.values(v)));
+        if (own) {
+          photoCb(kind, v);
+        } else {
+          const flat = {};
+          for (const [crewId, records] of Object.entries(v)) {
+            for (const [id, record] of Object.entries(records || {})) {
+              flat[id] = Object.assign({ crewId: String(crewId), id: String(id) }, record || {});
+            }
+          }
+          photoCb(kind, flat);
+        }
       }, () => photoCb(kind, null)));
     }
   }
