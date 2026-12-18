@@ -115,6 +115,10 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 .app-header.compact{gap:8px}
 .app-header.compact h1{white-space:nowrap;font-size:min(25px,calc((100vw - 162px)/9.8))}
 .app-header.compact .expand-add{width:34px;height:34px;border-radius:10px;font-size:22px}
+.push-enable-btn{flex:0 0 38px;width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:11px;background:rgba(120,169,255,.82);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 5px 15px rgba(0,0,0,.2)}
+.push-enable-btn svg{width:20px;height:20px;display:block}
+.push-enable-btn.on{background:rgba(93,220,157,.9);border-color:rgba(150,255,200,.8);color:#09251a}
+.push-enable-btn[hidden]{display:none!important}
 .add-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
 .blue-btn{height:36px;padding:0 14px;border-radius:11px;font-size:14px;font-weight:650;background:rgba(120,169,255,.85);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22);white-space:nowrap;flex:0 0 auto}
 .blue-btn.sq{width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
@@ -280,6 +284,7 @@ body.local .auth-btn{display:none}
 <main>
 <div class="app-header">
  <h1>Очередь экипажей</h1>
+ <button type="button" class="push-enable-btn" id="pushEnableBtn" title="Включить уведомления" aria-label="Включить уведомления" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
  <button type="button" class="expand-add" id="expandAdd" title="Добавить работника" aria-label="Добавить работника" hidden>+</button>
  <div class="clock" aria-live="off"><div class="clock-time" id="clockTime">--:--</div><div class="clock-date" id="clockDate"></div></div>
 </div>
@@ -960,6 +965,19 @@ function openAuth(){
  m.appendChild(box);m.addEventListener('click',e=>{if(e.target===m)m.remove()});
  document.body.appendChild(m);
 }
+const pushEnableBtn=document.getElementById('pushEnableBtn');
+if(pushEnableBtn){
+ pushEnableBtn.onclick=async()=>{
+  const S=window.Store;if(!S||typeof S.enablePush!=='function'){uiNotice('Уведомления пока недоступны.');return}
+  pushEnableBtn.disabled=true;
+  try{await S.enablePush();pushEnableBtn.classList.add('on');pushEnableBtn.title='Уведомления включены';pushEnableBtn.setAttribute('aria-label','Уведомления включены');uiNotice('Уведомления включены на этом устройстве.');}
+  catch(e){uiNotice(e&&e.message?e.message:'Не удалось включить уведомления. Проверьте разрешение браузера.');}
+  finally{pushEnableBtn.disabled=false}
+ };
+}
+window.addEventListener('crew-push-message',e=>{
+ const n=e.detail&&e.detail.notification;if(n)uiNotice([n.title,n.body].filter(Boolean).join(': '));
+});
 function initStore(){
  const S=window.Store;
  if(S.mode==='local')document.body.classList.add('local');
@@ -972,6 +990,7 @@ function initStore(){
  S.onAuth(user=>{
   authUser=user;canEdit=!!user&&S.isEditor(user);
   document.getElementById('myTasksBtn').hidden=!(user&&user.role==='crew');
+  if(pushEnableBtn){const crew=!!(user&&user.role==='crew');pushEnableBtn.hidden=!crew;const enabled=crew&&localStorage.getItem('crewPushEnabled')==='1';pushEnableBtn.classList.toggle('on',enabled);pushEnableBtn.title=enabled?'Уведомления включены':'Включить уведомления';pushEnableBtn.setAttribute('aria-label',pushEnableBtn.title)}
   document.body.classList.toggle('viewer',!canEdit);
   if(!canEdit){selectedId=null;['rosterOverlay'].forEach(id=>{const o=document.getElementById(id);if(o)o.hidden=true})}
   updateAuthBtn();render();
