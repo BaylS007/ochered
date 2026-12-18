@@ -237,12 +237,12 @@ body.local .auth-btn{display:none}
 .task-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.task-actions button{flex:1;min-height:44px}
 .task-entry{padding:12px;border:1px solid rgba(160,190,230,.2);border-radius:12px;margin:10px 0;background:rgba(255,255,255,.04)}
 .task-entry-head{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#a9bdd8;margin-bottom:8px}
-.task-flight-line{display:grid;grid-template-columns:1fr 1.5fr .8fr;align-items:center;gap:6px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:16px}
+.task-flight-line{display:grid;grid-template-columns:1fr 1.5fr .8fr;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
 .task-flight-line span:nth-child(2){text-align:center;text-transform:uppercase;font-weight:700}.task-flight-line span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.task-entry-note{font-size:15px;color:#c4d2e6;margin-top:8px;white-space:pre-wrap;line-height:1.4}
+.task-entry-note{font-size:13px;color:#c4d2e6;margin-top:7px;white-space:pre-wrap}
 .task-entry button{margin-top:10px;min-height:42px;width:100%}
 .my-tasks-btn{position:static;z-index:auto;min-width:0;width:100%;height:48px;padding:0 8px;border-radius:14px;background:rgba(120,169,255,.9);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22);font-weight:750;white-space:nowrap}
-@media(max-width:520px){.task-flight-top{grid-template-columns:1fr 1.2fr .85fr}.task-flight-bottom{grid-template-columns:1fr 1fr 1fr}.task-flight input{padding:9px 6px;font-size:12px}.task-sheet{padding:12px}.task-flight-line{font-size:18px;padding:10px 0;gap:5px}.task-entry-note{font-size:16px;line-height:1.4}}
+@media(max-width:520px){.task-flight-top{grid-template-columns:1fr 1.2fr .85fr}.task-flight-bottom{grid-template-columns:1fr 1fr 1fr}.task-flight input{padding:9px 6px;font-size:12px}.task-sheet{padding:12px}}
 
 </style>
 <script src="firebase-config.js"></script>
@@ -299,7 +299,7 @@ body.local .auth-btn{display:none}
 </section>
 </main>
 
-<div class="hist-backdrop" id="histOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle"><div class="hist-head"><h2 id="histTitle">История</h2><div class="row"><button type="button" class="blue-btn sq" id="histClear" title="Очистить историю" aria-label="Очистить историю"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg></button><button type="button" class="hist-close" id="histClose" aria-label="Закрыть">✕</button></div></div><div class="hist-list" id="histList"></div></div></div>
+<div class="hist-backdrop" id="histOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle"><div class="hist-head"><h2 id="histTitle">История</h2><div class="row"><button type="button" class="blue-btn sq" id="histClear" title="Очистить историю" aria-label="Очистить историю"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg></button><button type="button" class="hist-close" id="histClose" aria-label="Закрыть">✕</button></div></div><button type="button" class="blue-btn hist-photos" id="histPhotos" hidden>Фото заданий</button><div class="hist-list" id="histList"></div></div></div>
 <div class="hist-backdrop" id="rosterOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="rosterTitle"><div class="hist-head"><h2 id="rosterTitle">Сотрудники</h2><div class="row"><button type="button" class="blue-btn sq" id="pairBtn" title="Собрать бригаду" aria-label="Собрать бригаду" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><path d="M16 3.5a3.5 3.5 0 0 1 0 7"/><path d="M21 20v-1a5 5 0 0 0-3.5-4.8"/></svg></button><button type="button" class="blue-btn sq plus" id="rosterAddBtn" title="Добавить сотрудника" aria-label="Добавить сотрудника">+</button><button type="button" class="blue-btn sq" id="rosterClose" aria-label="Закрыть">✕</button></div></div><div class="roster-add" id="rosterAddRow" hidden><input id="rosterName" placeholder="И. Фамилия" autocomplete="off"><button type="button" class="blue-btn" id="rosterSave">Добавить</button></div><div class="roster-hint" id="rosterHint" hidden></div><div class="hist-list" id="rosterList"></div></div></div>
 <button type="button" class="auth-btn" id="authBtn" aria-label="Вход" title="Вход"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
 
@@ -412,7 +412,7 @@ const photoMedia=window.matchMedia('(max-width:899px)');
 let photoViewId=null,photoPickId=null,photoBusyId=null;
 function photoUrl(p){const u=p&&(p.workPhoto||(p.taskId&&taskData&&taskData[p.taskId]&&taskData[p.taskId].url));return typeof u==='string'&&u.startsWith('https://res.cloudinary.com/'+PHOTO_CLOUD+'/')?u:''}
 // taskData и acceptData живут в отдельных ветках базы, queueState они не меняют
-let taskData=null,acceptData={},photoViewTask=null,acceptBusy=false,crewTaskFilterId=null;
+let taskData=null,acceptData={},photoViewTask=null,photoMode=false,acceptBusy=false,crewTaskFilterId=null,crewTaskPendingOnly=false;
 const taskPending=new Set();
 var stateLoaded;
 function stripPhoto(id){history=history.map(s=>{const q=JSON.parse(s);q.forEach(x=>{if(x.id===id){delete x.workPhoto;delete x.taskId}});return JSON.stringify(q)})}
@@ -437,44 +437,13 @@ function ensureTasks(){
 function issueCode(id){
  window.Store.generateCode(String(id)).then(c=>uiNotice('Код экипажа: '+c+'. Действует 13 часов.')).catch(()=>uiNotice('Код не выдан. Проверьте интернет и правила Firebase.'));
 }
-async function showCrewCode(id){
- try{
-  const active=await window.Store.getActiveCode(String(id));
-  if(!active||active.expires<=Date.now()){
-   closeStatusPicker();
-   uiNotice('Срок действия кода истёк. Откройте меню экипажа и нажмите «Выдать код».');
-   return;
-  }
-  const until=new Date(active.expires).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false});
-  uiNotice('Код экипажа: '+active.code+'. Действует до '+until+'.');
- }catch(e){uiNotice('Не удалось посмотреть код. Проверьте интернет и права Firebase.');}
-}
 const basePicker=openStatusPicker;
 openStatusPicker=function(id){
  basePicker(id);const box=document.querySelector('#statusPicker .picker-options');
- if(!box||!canEdit||!photoMedia.matches||!window.Store||!window.Store.generateCode||!window.Store.getActiveCode)return;
- const codeBtn=document.createElement('button');
- codeBtn.type='button';codeBtn.className='secondary';codeBtn.textContent='Проверяем код…';codeBtn.disabled=true;
- box.appendChild(codeBtn);
- window.Store.getActiveCode(String(id)).then(active=>{
-  if(!codeBtn.isConnected)return;
-  codeBtn.disabled=false;
-  if(active&&active.expires>Date.now()){
-   codeBtn.textContent='Посмотреть код';
-   codeBtn.onclick=()=>{closeStatusPicker();showCrewCode(id)};
-  }else{
-   codeBtn.textContent='Выдать код';
-   codeBtn.onclick=()=>{closeStatusPicker();issueCode(id)};
-  }
- }).catch(()=>{
-  if(!codeBtn.isConnected)return;
-  codeBtn.textContent='Не удалось проверить код';
-  codeBtn.disabled=true;
-  uiNotice('Не удалось проверить, есть ли действующий код. Новый код пока не выдавался. Проверьте интернет и права Firebase.');
+ if(!box||!canEdit||!photoMedia.matches||!window.Store||!window.Store.generateCode)return;
+ [['Выдать код',()=>issueCode(id)],['Отозвать код',()=>window.Store.revokeCode(String(id)).then(()=>uiNotice('Код отозван.')).catch(()=>uiNotice('Не удалось отозвать код.'))]].forEach(([text,run])=>{
+  const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=text;b.onclick=()=>{closeStatusPicker();run()};box.appendChild(b);
  });
- const revokeBtn=document.createElement('button');revokeBtn.type='button';revokeBtn.className='secondary';revokeBtn.textContent='Отозвать код';
- revokeBtn.onclick=()=>{closeStatusPicker();window.Store.revokeCode(String(id)).then(()=>uiNotice('Код отозван.')).catch(()=>uiNotice('Не удалось отозвать код.'))};
- box.appendChild(revokeBtn);
 };
 function openPhotoView(){document.getElementById('photoView').hidden=false;document.body.style.overflow='hidden';syncPhotoView()}
 function drawPhotos(list){
@@ -642,8 +611,9 @@ async function saveManualTask(){
  catch(e){uiNotice('Не удалось сохранить задание. Проверьте правила Firebase и интернет.');}
  finally{btn.disabled=false;btn.textContent='Назначить'}
 }
-function drawCrewTasks(filterCrewId){
+function drawCrewTasks(filterCrewId,pendingOnly=false){
  const list=document.getElementById('crewTaskList');if(!list)return;list.innerHTML='';
+ crewTaskPendingOnly=!!pendingOnly;
  crewTaskFilterId=filterCrewId!=null&&filterCrewId!==''?String(filterCrewId):null;
  // для сотрудника без явного фильтра — только его задания
  if(crewTaskFilterId==null&&authUser&&authUser.role==='crew'){
@@ -652,10 +622,11 @@ function drawCrewTasks(filterCrewId){
  }
  const person=crewTaskFilterId?queue.find(p=>String(p.id)===crewTaskFilterId):null;
  const title=document.getElementById('crewTaskTitle');
- if(title)title.textContent=person?('Задания: '+person.name):'Мои задания';
+ if(title)title.textContent=crewTaskPendingOnly?'Новые задания':(person?('Задания: '+person.name):'Мои задания');
  const clearBtn=document.getElementById('crewTaskClear');
  if(clearBtn)clearBtn.hidden=!(canEdit&&crewTaskFilterId);
  let entries=Object.entries(taskData||{}).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
+ if(crewTaskPendingOnly)entries=entries.filter(([id])=>!acceptData[id]);
  if(crewTaskFilterId){
   entries=entries.filter(([id,t])=>{
    if(String(t.crewId)===crewTaskFilterId)return true;
@@ -663,7 +634,7 @@ function drawCrewTasks(filterCrewId){
    return false;
   });
  }
- if(!entries.length){list.innerHTML='<div class="empty">'+(crewTaskFilterId?'Нет заданий у этого экипажа':'Новых заданий нет')+'</div>';return}
+ if(!entries.length){list.innerHTML='<div class="empty">'+(crewTaskPendingOnly?'Новых заданий нет':(crewTaskFilterId?'Нет заданий у этого экипажа':'Заданий пока нет'))+'</div>';return}
  entries.forEach(([id,t])=>{
   const box=document.createElement('div');box.className='task-entry';
   const head=document.createElement('div');head.className='task-entry-head';head.textContent=new Date(t.createdAt||Date.now()).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'});
@@ -680,7 +651,7 @@ function drawCrewTasks(filterCrewId){
   sortedFlights(t.flights).forEach(f=>{
    const line=document.createElement('div');line.className='task-flight-line';
    [f.flight||'',f.destination||'',f.time||''].forEach(v=>{const span=document.createElement('span');span.textContent=v;line.appendChild(span)});box.appendChild(line);
-   const details=document.createElement('div');details.className='task-entry-note';details.textContent='Почта: '+(f.mail||'—')+' кг · Груз: '+(f.cargo||'—')+' кг · М-фесты: '+(f.manifests||'—')+(f.note?'\nПримечание: '+f.note:'');box.appendChild(details);
+   const details=document.createElement('div');details.className='task-entry-note';details.textContent='Почта: '+(f.mail||'—')+' кг · Груз: '+(f.cargo||'—')+' кг · Манифесты: '+(f.manifests||'—')+(f.note?'\nПримечание: '+f.note:'');box.appendChild(details);
   });
   list.appendChild(box);
  });
@@ -689,7 +660,7 @@ document.getElementById('taskEditorClose').onclick=closeTaskEditor;
 document.getElementById('taskAddFlight').onclick=()=>addTaskFlight();
 document.getElementById('taskAddCrew').onclick=()=>{showExtraTaskCrews=!showExtraTaskCrews;renderCrewChoices(selectedTaskCrews())};
 document.getElementById('taskSave').onclick=saveManualTask;
-document.getElementById('crewTaskClose').onclick=()=>{document.getElementById('crewTaskOverlay').hidden=true;document.body.style.overflow='';crewTaskFilterId=null};
+document.getElementById('crewTaskClose').onclick=()=>{document.getElementById('crewTaskOverlay').hidden=true;document.body.style.overflow='';crewTaskFilterId=null;crewTaskPendingOnly=false};
 document.getElementById('crewTaskClear').onclick=()=>{
  if(!canEdit||!crewTaskFilterId)return;
  const person=queue.find(p=>String(p.id)===String(crewTaskFilterId));
@@ -714,7 +685,7 @@ document.getElementById('crewTaskClear').onclick=()=>{
  });
 };
 
-document.getElementById('myTasksBtn').onclick=()=>{drawCrewTasks();document.getElementById('crewTaskOverlay').hidden=false;document.body.style.overflow='hidden'};
+document.getElementById('myTasksBtn').onclick=()=>{drawCrewTasks(null,false);document.getElementById('crewTaskOverlay').hidden=false;document.body.style.overflow='hidden'};
 
 function render(){
  const list=document.getElementById('list');list.innerHTML='';
@@ -752,7 +723,7 @@ if(stId==='working')ringInner=ICONS.takeoff;
 
   el.innerHTML=`<div class="badge-ring">${ringInner}</div><div class="card-sep" aria-hidden="true"></div><div class="card-main"><div class="name">${escapeHtml(p.name)}</div><div class="meta-row">${leftMeta}<span class="status-part">${rightIcon}<span class="status ${stId}">${status.label}</span></span></div></div><button type="button" class="del-card" aria-label="Убрать из очереди" title="Убрать из очереди">✕</button>`;
      const photoButton=el.querySelector('.photo-btn');
-  if(photoButton){['mousedown','touchstart','keydown'].forEach(ev=>photoButton.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));photoButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(photoUrl(p))tapPhoto(p.id);else{drawCrewTasks(p.id);document.getElementById('crewTaskOverlay').hidden=false;document.body.style.overflow='hidden'}});}
+  if(photoButton){['mousedown','touchstart','keydown'].forEach(ev=>photoButton.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));photoButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(p.taskId&&taskData&&taskData[p.taskId]){drawCrewTasks(p.id,true);document.getElementById('crewTaskOverlay').hidden=false;document.body.style.overflow='hidden'}else if(photoUrl(p))tapPhoto(p.id);else{drawCrewTasks(p.id,true);document.getElementById('crewTaskOverlay').hidden=false;document.body.style.overflow='hidden'}});}
   const taskButton=el.querySelector('.task-action-btn');
   if(taskButton){['mousedown','touchstart','keydown'].forEach(ev=>taskButton.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));taskButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showTaskAction(p.id)});}
 
@@ -818,7 +789,7 @@ render();
  const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
  function dayTitle(ts){const now=new Date(),k=dayKey(ts);if(k===dayKey(now))return 'Сегодня';if(k===dayKey(now.getTime()-864e5))return 'Вчера';return new Date(ts).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}
  function draw(){
-  document.getElementById('histClear').hidden=!canEdit;
+  document.getElementById('histPhotos').hidden=true;document.getElementById('histClear').hidden=!canEdit;
   const events=[];
   statusLog.forEach(e=>events.push({kind:'status',ts:e.ts||0,data:e}));
   Object.entries(taskData||{}).forEach(([id,t])=>events.push({kind:'task',ts:t.createdAt||0,id,data:t}));
@@ -837,6 +808,7 @@ render();
  window.__redrawHist=()=>{if(!ov.hidden)draw()};
  function close(){ov.hidden=true}
  document.getElementById('historyBtn').onclick=open;
+ document.getElementById('histPhotos').onclick=()=>{photoMode=!photoMode;draw();list.scrollTop=0};
  photoMedia.addEventListener('change',()=>{if(!ov.hidden)draw()});
  document.getElementById('histClose').onclick=close;
  document.getElementById('histClear').onclick=()=>{
@@ -965,7 +937,8 @@ function openAuth(){
  const mk=(label,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;return b};
  const opts=document.createElement('div');opts.className='picker-options';
  if(authUser){
-  h.textContent='Вы вошли: '+(authUser.name||authUser.email);
+  const crewCard=authUser.role==='crew'?queue.find(p=>String(p.id)===String(authUser.crewId)):null;
+  h.textContent='Вы вошли: '+(crewCard?crewCard.name:(authUser.name||authUser.email));
   const out=mk('Выйти','secondary'),cl=mk('Закрыть','secondary');
   out.onclick=()=>{S.logout();m.remove()};cl.onclick=()=>m.remove();
   opts.appendChild(out);opts.appendChild(cl);box.appendChild(opts);
@@ -996,7 +969,7 @@ function initStore(){
  S.onState(json=>{if(json!=null)applyRemote(json)});
  if(S.onPhotoData)S.onPhotoData((kind,val)=>{
   if(kind==='tasks')taskData=val;else acceptData=val||{};
-  render();if(!document.getElementById('crewTaskOverlay').hidden)drawCrewTasks(crewTaskFilterId);if(window.__redrawHist)window.__redrawHist();
+  render();if(!document.getElementById('crewTaskOverlay').hidden)drawCrewTasks(crewTaskFilterId,crewTaskPendingOnly);if(window.__redrawHist)window.__redrawHist();
  });
  S.onAuth(user=>{
   authUser=user;canEdit=!!user&&S.isEditor(user);
