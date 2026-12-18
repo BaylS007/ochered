@@ -645,6 +645,11 @@ function drawCrewTasks(filterCrewId,pendingOnly=false){
   box.appendChild(head);
   const url=photoUrl({workPhoto:t.url});
   if(url){const img=document.createElement('img');img.src=url;img.alt='Фото задания';img.style.cssText='width:100%;border-radius:10px';box.appendChild(img)}
+  sortedFlights(t.flights).forEach(f=>{
+   const line=document.createElement('div');line.className='task-flight-line';
+   [f.flight||'',f.destination||'',f.time||''].forEach(v=>{const span=document.createElement('span');span.textContent=v;line.appendChild(span)});box.appendChild(line);
+   const details=document.createElement('div');details.className='task-entry-note';details.textContent='Почта: '+(f.mail||'—')+' кг · Груз: '+(f.cargo||'—')+' кг · Манифесты: '+(f.manifests||'—')+(f.note?'\nПримечание: '+f.note:'');box.appendChild(details);
+  });
   if(acceptData[id]){const ok=document.createElement('div');ok.className='task-entry-note';ok.textContent='✓ Принято';box.appendChild(ok)}
   else if(authUser&&authUser.role==='crew'){
    const btn=document.createElement('button');btn.type='button';btn.textContent='Принять работу';
@@ -652,11 +657,6 @@ function drawCrewTasks(filterCrewId,pendingOnly=false){
    btn.onclick=()=>{btn.disabled=true;window.Store.acceptTask(id,t.crewId).catch(()=>{btn.disabled=false;uiNotice('Не удалось принять работу. Проверьте интернет.')})};
    box.appendChild(btn);
   }
-  sortedFlights(t.flights).forEach(f=>{
-   const line=document.createElement('div');line.className='task-flight-line';
-   [f.flight||'',f.destination||'',f.time||''].forEach(v=>{const span=document.createElement('span');span.textContent=v;line.appendChild(span)});box.appendChild(line);
-   const details=document.createElement('div');details.className='task-entry-note';details.textContent='Почта: '+(f.mail||'—')+' кг · Груз: '+(f.cargo||'—')+' кг · Манифесты: '+(f.manifests||'—')+(f.note?'\nПримечание: '+f.note:'');box.appendChild(details);
-  });
   list.appendChild(box);
  });
 }
@@ -941,8 +941,9 @@ function openAuth(){
  const mk=(label,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;return b};
  const opts=document.createElement('div');opts.className='picker-options';
  if(authUser){
-  const crewCard=authUser.role==='crew'?queue.find(p=>String(p.id)===String(authUser.crewId)):null;
-  h.textContent='Вы вошли: '+(crewCard?crewCard.name:(authUser.name||authUser.email));
+  const crewKey=v=>String(v).replace(/[.#$\[\]\/]/g,'_');
+  const crewCard=authUser.role==='crew'?queue.find(p=>String(p.id)===String(authUser.crewId)||crewKey(p.id)===crewKey(authUser.crewId)):null;
+  h.textContent=authUser.role==='crew'?'Вы вошли как: '+(crewCard?crewCard.name:'экипаж'):'Вы вошли: '+(authUser.name||authUser.email);
   const out=mk('Выйти','secondary'),cl=mk('Закрыть','secondary');
   out.onclick=()=>{S.logout();m.remove()};cl.onclick=()=>m.remove();
   opts.appendChild(out);opts.appendChild(cl);box.appendChild(opts);
