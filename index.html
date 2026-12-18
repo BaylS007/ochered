@@ -113,7 +113,7 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 .app-header h1{margin:0;font-size:min(25px,calc((100vw - 196px)/7.8));white-space:nowrap} .app-header h1 small{display:block;margin-top:3px;font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:0;overflow:hidden;text-overflow:ellipsis} .app-header h1 small:empty{display:none}
 .app-header h1{flex:1;min-width:0}
 .app-brand{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px}
-.brand-logo{display:block;height:42px;width:auto;max-width:100%;object-fit:contain}
+.brand-logo{display:block;height:60px;width:auto;max-width:100%;object-fit:contain}
 .app-header.compact{gap:8px}
 .app-header.compact h1{white-space:nowrap;font-size:min(25px,calc((100vw - 162px)/9.8))}
 .app-header.compact .brand-logo{height:60px}
@@ -217,7 +217,7 @@ body.local .auth-btn{display:none}
 .photo-actions button[hidden]{display:none}
 .photo-badge{position:absolute;top:8px;right:8px;padding:8px 14px;border-radius:12px;background:linear-gradient(135deg,rgba(61,255,143,.38),rgba(46,220,114,.1));border:1px solid rgba(76,242,140,.65);color:#eafff2;box-shadow:0 0 14px rgba(46,220,114,.3),inset 0 1px 0 rgba(255,255,255,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.8)}
 .photo-badge[hidden]{display:none}
-.hist-photos{display:block;min-height:44px;margin-bottom:8px}
+.hist-photos{display:none!important}
 .photo-row{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;margin:6px 0 2px;padding:2px;border-radius:9px;vertical-align:middle;background:rgba(120,169,255,.12);border:1px solid rgba(135,165,205,.28);box-shadow:none}
 .photo-row img{display:block;width:36px;height:36px;border-radius:6px;object-fit:cover}
 .photo-row span{display:none}
@@ -306,7 +306,7 @@ body.local .auth-btn{display:none}
 </section>
 </main>
 
-<div class="hist-backdrop" id="histOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle"><div class="hist-head"><h2 id="histTitle">История</h2><div class="row"><button type="button" class="blue-btn sq" id="histClear" title="Очистить историю" aria-label="Очистить историю"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg></button><button type="button" class="hist-close" id="histClose" aria-label="Закрыть">✕</button></div></div><button type="button" class="blue-btn hist-photos" id="histPhotos" hidden>Фото заданий</button><div class="hist-list" id="histList"></div></div></div>
+<div class="hist-backdrop" id="histOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle"><div class="hist-head"><h2 id="histTitle">История</h2><div class="row"><button type="button" class="blue-btn sq" id="histClear" title="Очистить историю" aria-label="Очистить историю"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg></button><button type="button" class="hist-close" id="histClose" aria-label="Закрыть">✕</button></div></div><div class="hist-list" id="histList"></div></div></div>
 <div class="hist-backdrop" id="rosterOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="rosterTitle"><div class="hist-head"><h2 id="rosterTitle">Сотрудники</h2><div class="row"><button type="button" class="blue-btn sq" id="pairBtn" title="Собрать бригаду" aria-label="Собрать бригаду" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><path d="M16 3.5a3.5 3.5 0 0 1 0 7"/><path d="M21 20v-1a5 5 0 0 0-3.5-4.8"/></svg></button><button type="button" class="blue-btn sq plus" id="rosterAddBtn" title="Добавить сотрудника" aria-label="Добавить сотрудника">+</button><button type="button" class="blue-btn sq" id="rosterClose" aria-label="Закрыть">✕</button></div></div><div class="roster-add" id="rosterAddRow" hidden><input id="rosterName" placeholder="И. Фамилия" autocomplete="off"><button type="button" class="blue-btn" id="rosterSave">Добавить</button></div><div class="roster-hint" id="rosterHint" hidden></div><div class="hist-list" id="rosterList"></div></div></div>
 
 <div class="task-overlay" id="taskEditor" hidden><div class="task-sheet" role="dialog" aria-modal="true" aria-labelledby="taskEditorTitle"><div class="task-head"><h2 id="taskEditorTitle">Новое задание</h2><button type="button" class="secondary" id="taskEditorClose">✕</button></div><div id="taskCrewChoices" class="task-crew-list"></div><div id="taskFlights"></div><div class="task-actions"><button type="button" class="secondary" id="taskAddFlight">+ Рейс</button><button type="button" class="secondary" id="taskAddCrew">+ Экипаж</button><button type="button" id="taskSave">Назначить</button></div></div></div>
@@ -440,14 +440,39 @@ function ensureTasks(){
  if(isInQueue(p)){snapshot();queue=queue.filter(x=>x!==p);const from=p.status,ts=acceptData[p.taskId].at;p.status='working';p.statusSince=ts;queue.push(p);logStatus(p.name,from,'working',ts)}
  save();render();
 }
+const CREW_CODES_KEY='workerQueueApp_crewCodes';
+const CODE_TTL_MS=13*60*60*1000;
+function loadCrewCodes(){try{const o=JSON.parse(localStorage.getItem(CREW_CODES_KEY));return o&&typeof o==='object'?o:{}}catch(e){return {}}}
+function saveCrewCodes(m){try{localStorage.setItem(CREW_CODES_KEY,JSON.stringify(m))}catch(e){}}
+function getActiveCrewCode(id){
+ const m=loadCrewCodes(),entry=m[String(id)];
+ if(!entry||!entry.code)return null;
+ if(entry.exp&&Date.now()>entry.exp){delete m[String(id)];saveCrewCodes(m);return null}
+ return entry;
+}
 function issueCode(id){
- window.Store.generateCode(String(id)).then(c=>uiNotice('Код экипажа: '+c+'. Действует 13 часов.')).catch(()=>uiNotice('Код не выдан. Проверьте интернет и правила Firebase.'));
+ window.Store.generateCode(String(id)).then(c=>{
+  const m=loadCrewCodes();m[String(id)]={code:String(c),exp:Date.now()+CODE_TTL_MS};saveCrewCodes(m);
+  uiNotice('Код экипажа: '+c+'. Действует 13 часов.');
+ }).catch(()=>uiNotice('Код не выдан. Проверьте интернет и правила Firebase.'));
+}
+function showCrewCode(id){
+ const entry=getActiveCrewCode(id);
+ if(!entry){issueCode(id);return}
+ const leftMin=Math.max(1,Math.round((entry.exp-Date.now())/60000));
+ const h=Math.floor(leftMin/60),min=leftMin%60;
+ const leftTxt=h>0?(h+' ч '+min+' мин'):(min+' мин');
+ uiNotice('Код экипажа: '+entry.code+' (осталось примерно '+leftTxt+').');
 }
 const basePicker=openStatusPicker;
 openStatusPicker=function(id){
  basePicker(id);const box=document.querySelector('#statusPicker .picker-options');
  if(!box||!canEdit||!photoMedia.matches||!window.Store||!window.Store.generateCode)return;
- [['Выдать код',()=>issueCode(id)],['Отозвать код',()=>window.Store.revokeCode(String(id)).then(()=>uiNotice('Код отозван.')).catch(()=>uiNotice('Не удалось отозвать код.'))]].forEach(([text,run])=>{
+ const active=getActiveCrewCode(id);
+ const btns=active
+  ? [['Посмотреть код',()=>showCrewCode(id)],['Отозвать код',()=>window.Store.revokeCode(String(id)).then(()=>{const m=loadCrewCodes();delete m[String(id)];saveCrewCodes(m);uiNotice('Код отозван.')}).catch(()=>uiNotice('Не удалось отозвать код.'))]]
+  : [['Выдать код',()=>issueCode(id)]];
+ btns.forEach(([text,run])=>{
   const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=text;b.onclick=()=>{closeStatusPicker();run()};box.appendChild(b);
  });
 };
@@ -831,7 +856,7 @@ render();
  const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
  function dayTitle(ts){const now=new Date(),k=dayKey(ts);if(k===dayKey(now))return 'Сегодня';if(k===dayKey(now.getTime()-864e5))return 'Вчера';return new Date(ts).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}
  function draw(){
-  document.getElementById('histPhotos').hidden=true;document.getElementById('histClear').hidden=!canEdit;
+  document.getElementById('histClear').hidden=!canEdit;
   const events=[];
   statusLog.forEach(e=>events.push({kind:'status',ts:e.ts||0,data:e}));
   Object.entries(taskData||{}).forEach(([id,t])=>events.push({kind:'task',ts:t.createdAt||0,id,data:t}));
@@ -850,7 +875,7 @@ render();
  window.__redrawHist=()=>{if(!ov.hidden)draw()};
  function close(){ov.hidden=true}
  document.getElementById('historyBtn').onclick=open;
- document.getElementById('histPhotos').onclick=()=>{photoMode=!photoMode;draw();list.scrollTop=0};
+ 
  photoMedia.addEventListener('change',()=>{if(!ov.hidden)draw()});
  document.getElementById('histClose').onclick=close;
  document.getElementById('histClear').onclick=()=>{
