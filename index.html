@@ -116,7 +116,7 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 .brand-logo{display:block;height:42px;width:auto;max-width:100%;object-fit:contain}
 .app-header.compact{gap:8px}
 .app-header.compact h1{white-space:nowrap;font-size:min(25px,calc((100vw - 162px)/9.8))}
-.app-header.compact .brand-logo{height:55px}
+.app-header.compact .brand-logo{height:34px}
 .app-header.compact .expand-add{width:34px;height:34px;border-radius:10px;font-size:22px}
 .push-enable-btn{flex:0 0 38px;width:38px;height:38px;min-height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:11px;background:rgba(120,169,255,.82);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 5px 15px rgba(0,0,0,.2)}
 .push-enable-btn svg{width:20px;height:20px;display:block}
@@ -676,23 +676,53 @@ document.getElementById('crewTaskClear').onclick=()=>{
  if(!canEdit||!crewTaskFilterId)return;
  const person=queue.find(p=>String(p.id)===String(crewTaskFilterId));
  const name=person?person.name:'экипажа';
- const ids=Object.entries(taskData||{}).filter(([id,t])=>String(t.crewId)===String(crewTaskFilterId)||(person&&t.crewName===person.name)).map(([id])=>id);
+ const normName=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
+ const targetName=person?normName(person.name):'';
+ const ids=Object.entries(taskData||{}).filter(([id,t])=>{
+  if(String(t.crewId)===String(crewTaskFilterId))return true;
+  if(targetName&&t.crewName&&normName(t.crewName)===targetName)return true;
+  return false;
+ }).map(([id])=>id);
  if(!ids.length){uiNotice('У этого экипажа нет заданий для очистки.');return}
  uiConfirm('Удалить все задания экипажа «'+name+'»?','Очистить',async()=>{
   const S=window.Store;
+  const crewIds=new Set([String(crewTaskFilterId)]);
+  queue.forEach(p=>{if(String(p.id)===String(crewTaskFilterId)||(targetName&&normName(p.name)===targetName))crewIds.add(String(p.id))});
   for(const id of ids){
+   const t=taskData&&taskData[id];
+   if(t&&t.crewId)crewIds.add(String(t.crewId));
+   let removed=false;
    try{
-    if(S&&typeof S.removeTask==='function')await S.removeTask(id);
-    else if(S&&typeof S.removeTaskPhoto==='function'){
-     const t=taskData[id];if(t)await S.removeTaskPhoto(id,t.crewId);
-    }
+    if(S&&typeof S.removeTask==='function'){await S.removeTask(id);removed=true}
    }catch(e){}
+   if(!removed){
+    try{
+     if(S&&typeof S.removeTaskPhoto==='function'&&t)await S.removeTaskPhoto(id,t.crewId);
+    }catch(e){}
+   }
    if(taskData)delete taskData[id];
    if(acceptData)delete acceptData[id];
   }
-  // снять taskId с карточек этого экипажа
-  queue.forEach(p=>{if(String(p.id)===String(crewTaskFilterId)||(person&&p.name===person.name)){delete p.taskId;delete p.workPhoto}});
-  save();render();drawCrewTasks(crewTaskFilterId);uiNotice('Задания экипажа очищены.');
+  // На случай если в taskData остались записи под другими ключами/идентификаторами экипажа
+  if(taskData){
+   Object.entries(taskData).forEach(([id,t])=>{
+    const matchCrew=t&&(crewIds.has(String(t.crewId))||(targetName&&t.crewName&&normName(t.crewName)===targetName));
+    if(matchCrew){
+     if(S&&typeof S.removeTask==='function')S.removeTask(id).catch(()=>{});
+     delete taskData[id];
+     if(acceptData)delete acceptData[id];
+    }
+   });
+  }
+  // снять taskId и workPhoto с карточек этого экипажа и из истории undo
+  queue.forEach(p=>{if(crewIds.has(String(p.id))||(targetName&&normName(p.name)===targetName)){delete p.taskId;delete p.workPhoto;delete p.movedTask}});
+  history=history.map(s=>{
+   try{const q=JSON.parse(s);q.forEach(x=>{if(crewIds.has(String(x.id))||(targetName&&normName(x.name)===targetName)){delete x.taskId;delete x.workPhoto;delete x.movedTask}});return JSON.stringify(q)}catch(e){return s}
+  });
+  save();render();
+  if(window.__redrawHist)window.__redrawHist();
+  drawCrewTasks(crewTaskFilterId);
+  uiNotice('Задания экипажа очищены.');
  });
 };
 
