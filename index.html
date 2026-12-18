@@ -673,7 +673,7 @@ async function saveManualTask(){
   items.forEach(i=>{const c=queue.find(x=>String(x.id)===i.task.crewId);if(c){stripPhoto(c.id);delete c.workPhoto;c.taskId=i.id}});
   save();render();closeTaskEditor();uiNotice('Задание назначено.');
  }
- catch(e){uiNotice('Не удалось сохранить задание. Проверьте правила Firebase и интернет.');}
+ catch(e){console.warn('saveManualTask',e);const r=String((e&&(e.code||e.message))||'ошибка').slice(0,80);uiNotice(r==='timeout'?'Нет подтверждения от сервера: связь слабая. Проверьте, появилось ли задание у экипажа, прежде чем отправлять снова.':'Не удалось сохранить задание ['+r+']. Проверьте правила Firebase и интернет.')}
  finally{btn.disabled=false;btn.textContent='Назначить'}
 }
 function drawCrewTasks(filterCrewId,pendingOnly=false){
