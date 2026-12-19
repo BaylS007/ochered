@@ -40,7 +40,7 @@ body{margin:0;background:#0b1424;color:var(--text);font:16px -apple-system,Blink
 main{position:relative;z-index:1}
 
 
-main{max-width:620px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 14px calc(148px + env(safe-area-inset-bottom))}
+main{max-width:620px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 14px calc(92px + env(safe-area-inset-bottom))}
 h1{font-size:25px;margin:0}.panel{background:rgba(18,30,49,.16);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);border:1px solid rgba(115,145,185,.28);border-radius:18px;padding:15px;margin:13px 0}
 h2{font-size:17px;margin:0}.row{display:flex;gap:8px;align-items:center}
 input{min-width:0;flex:1;background:#101a2a;border:1px solid #40516b;color:var(--text);padding:13px 12px;border-radius:12px;font-size:16px}
@@ -142,7 +142,7 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 .roster-sec{font-size:12px;font-weight:700;color:var(--muted);margin:14px 0 6px}
 .del-card{margin-left:2px;flex:0 0 auto;width:26px;height:26px;min-width:26px;padding:0;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;color:#ffb3bb;background:rgba(255,90,105,.16);border:1px solid rgba(255,140,150,.4);box-shadow:none}
 .history-btn{position:static;z-index:auto;min-width:0;width:100%;height:48px;padding:0 8px;border-radius:14px;font-size:14px;font-weight:750;background:rgba(120,169,255,.85);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22);white-space:nowrap}
-.bottom-nav{position:fixed;z-index:60;pointer-events:auto;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));bottom:calc(56px + env(safe-area-inset-bottom));padding:8px 8px 8px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;align-items:stretch;max-width:620px;margin:0 auto;background:linear-gradient(180deg,rgba(13,25,44,.78),rgba(7,15,29,.94));border:1px solid rgba(135,175,225,.24);border-bottom:0;border-radius:20px 20px 0 0;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 -8px 30px rgba(0,0,0,.24)}
+.bottom-nav{position:fixed;z-index:60;pointer-events:auto;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;align-items:stretch;max-width:620px;margin:0 auto;background:linear-gradient(180deg,rgba(13,25,44,.78),rgba(7,15,29,.94));border:1px solid rgba(135,175,225,.24);border-bottom:0;border-radius:20px 20px 0 0;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 -8px 30px rgba(0,0,0,.24)}
 .nav-tab{position:relative;min-width:0;min-height:54px;padding:5px 2px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid transparent;border-radius:13px;background:transparent;color:rgba(197,213,236,.68);font-size:11px;font-weight:650;letter-spacing:.01em;box-shadow:none;transition:color .22s ease,background .22s ease,border-color .22s ease,transform .22s ease}
 .nav-tab .nav-icon{width:24px;height:24px;display:grid;place-items:center}
 .nav-tab svg{width:22px;height:22px;display:block}
@@ -164,7 +164,7 @@ body[data-tab="queue"] .bg-photo::after{background-image:url("bg-queue.png");opa
 body[data-tab="tasks"] .bg-photo::after{background-image:url("bg-tasks.png");opacity:1}
 body[data-tab="history"] .bg-photo::after{background-image:url("bg-history.png");opacity:1}
 body[data-tab="profile"] .bg-photo::after{background-image:url("bg-profile.png");opacity:1}
-@media(min-width:900px){.bottom-nav{bottom:calc(68px + 12px);border-bottom:1px solid rgba(135,175,225,.24);border-radius:18px;padding-bottom:8px}.tab-placeholder{min-height:420px}.pulkovo-board-btn{bottom:12px;border-radius:14px;padding-bottom:0;height:52px}}
+@media(min-width:900px){.bottom-nav{bottom:12px;border-bottom:1px solid rgba(135,175,225,.24);border-radius:18px;padding-bottom:8px}.tab-placeholder{min-height:420px}}
 @media(prefers-reduced-motion:reduce){.nav-tab,.nav-tab.active .nav-icon,.bg-photo::after{animation:none!important;transition:none!important}}.hist-backdrop{position:fixed;inset:0;z-index:30;display:flex;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));background:rgba(2,8,18,.35);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .hist-backdrop[hidden]{display:none}
 .hist-sheet{flex:1;min-height:0;width:100%;max-width:620px;margin:0 auto;display:flex;flex-direction:column;background:rgba(16,29,49,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(135,165,205,.38);border-radius:20px;padding:16px;box-shadow:0 18px 60px rgba(0,0,0,.4)}
@@ -270,4 +270,934 @@ body.local .auth-btn{display:none}
 .task-flight-line span:nth-child(2){text-align:center;text-transform:uppercase;font-weight:700}.task-flight-line span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .task-entry-note{font-size:15.5px;line-height:1.35;color:#c4d2e6;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 .task-entry button{margin-top:10px;min-height:46px;width:100%;font-size:16px}
-.my-tasks-btn{position:static;z-index:auto;min-width:0;width:100%;height:48px;padding:0 8px;border-radius:14px;background:rgba(120,169,255,.9
+.my-tasks-btn{position:static;z-index:auto;min-width:0;width:100%;height:48px;padding:0 8px;border-radius:14px;background:rgba(120,169,255,.9);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22);font-weight:750;white-space:nowrap}
+@media(max-width:520px){.task-flight-top{grid-template-columns:1fr 1.2fr .85fr}.task-flight-bottom{grid-template-columns:1fr 1fr 1fr}.task-flight input{padding:9px 6px;font-size:12px}.task-sheet{padding:12px}}
+
+</style>
+<script src="firebase-config.js"></script>
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="app-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Очередь экипажей">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body class="viewer" data-tab="queue">
+<div class="bg" aria-hidden="true">
+  <div class="bg-photo"></div>
+  <div class="clouds">
+    <div class="cloud c1"><svg viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <ellipse cx="60" cy="48" rx="42" ry="22" fill="rgba(255,255,255,.85)"/>
+  <ellipse cx="100" cy="38" rx="48" ry="28" fill="rgba(255,255,255,.9)"/>
+  <ellipse cx="140" cy="48" rx="40" ry="20" fill="rgba(255,255,255,.8)"/>
+  <ellipse cx="85" cy="52" rx="55" ry="18" fill="rgba(240,248,255,.75)"/>
+</svg></div>
+    <div class="cloud c3"><svg viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <ellipse cx="60" cy="48" rx="42" ry="22" fill="rgba(255,255,255,.85)"/>
+  <ellipse cx="100" cy="38" rx="48" ry="28" fill="rgba(255,255,255,.9)"/>
+  <ellipse cx="140" cy="48" rx="40" ry="20" fill="rgba(255,255,255,.8)"/>
+  <ellipse cx="85" cy="52" rx="55" ry="18" fill="rgba(240,248,255,.75)"/>
+</svg></div>
+    <div class="cloud c5"><svg viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <ellipse cx="60" cy="48" rx="42" ry="22" fill="rgba(255,255,255,.85)"/>
+  <ellipse cx="100" cy="38" rx="48" ry="28" fill="rgba(255,255,255,.9)"/>
+  <ellipse cx="140" cy="48" rx="40" ry="20" fill="rgba(255,255,255,.8)"/>
+  <ellipse cx="85" cy="52" rx="55" ry="18" fill="rgba(240,248,255,.75)"/>
+</svg></div>
+  </div>
+  <div class="bg-shade"></div>
+</div>
+<main>
+<div class="app-header">
+ <h1 class="app-brand"><img src="pulkovo-logo.png" alt="Pulkovo Cargo Terminal" class="brand-logo"><small id="crewWho"></small></h1>
+ <button type="button" class="push-enable-btn" id="pushEnableBtn" title="Включить уведомления" aria-label="Включить уведомления" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
+ <button type="button" class="expand-add" id="expandAdd" title="Добавить работника" aria-label="Добавить работника" hidden>+</button>
+ <div class="clock" aria-live="off"><div class="clock-time" id="clockTime">--:--</div><div class="clock-date" id="clockDate"></div></div>
+</div>
+<div id="queueContent" class="tab-content">
+<section class="panel add-panel-wrap" id="addPanel">
+ <div class="add-panel-body">
+  <div class="add-head"><h2>Добавить работника</h2><button type="button" class="blue-btn" id="rosterBtn">Сотрудники</button></div>
+  <div class="row"><input id="newName" placeholder="Имя и фамилия" autocomplete="off"><button id="add" type="button">Добавить</button></div>
+  <button type="button" class="form-brigades" id="formBrigades">Бригады сформированы ✓</button>
+ </div>
+ 
+</section>
+<section class="panel">
+ <div class="topline"><h2>Очередь</h2><div class="row"><span id="count" class="counter">0</span><button id="shuffle" class="shuffle" title="Перемешать очередь" aria-label="Перемешать очередь"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 4l3 3-3 3"/><path d="M18 20l3-3-3-3"/><path d="M3 7h3a5 5 0 0 1 4 2l4 6a5 5 0 0 0 4 2h3"/><path d="M3 17h3a5 5 0 0 0 4-2l.5-.8"/><path d="M13.5 8.8l.5-.8a5 5 0 0 1 4-2h3"/></svg></button></div></div>
+ <div id="list"></div>
+ <div class="actions"><button id="undo" class="secondary" disabled>↶ Отменить</button><button id="reset" class="danger">Очистить</button></div>
+</section>
+</div>
+<section id="tabPlaceholder" class="tab-placeholder" hidden aria-live="polite">
+  <div class="tab-placeholder-icon" id="tabPlaceholderIcon" aria-hidden="true"></div>
+  <h2 id="tabPlaceholderTitle"></h2>
+  <p id="tabPlaceholderText"></p>
+  <button type="button" class="secondary" id="tabPlaceholderAction" hidden></button>
+</section>
+</main>
+
+<div class="hist-backdrop" id="histOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle"><div class="hist-head"><h2 id="histTitle">История</h2><div class="row"><button type="button" class="blue-btn sq" id="histClear" title="Очистить историю" aria-label="Очистить историю"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg></button><button type="button" class="hist-close" id="histClose" aria-label="Закрыть">✕</button></div></div><div class="hist-list" id="histList"></div></div></div>
+<div class="hist-backdrop" id="rosterOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="rosterTitle"><div class="hist-head"><h2 id="rosterTitle">Сотрудники</h2><div class="row"><button type="button" class="blue-btn sq" id="pairBtn" title="Собрать бригаду" aria-label="Собрать бригаду" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><path d="M16 3.5a3.5 3.5 0 0 1 0 7"/><path d="M21 20v-1a5 5 0 0 0-3.5-4.8"/></svg></button><button type="button" class="blue-btn sq plus" id="rosterAddBtn" title="Добавить сотрудника" aria-label="Добавить сотрудника">+</button><button type="button" class="blue-btn sq" id="rosterClose" aria-label="Закрыть">✕</button></div></div><div class="roster-add" id="rosterAddRow" hidden><input id="rosterName" placeholder="И. Фамилия" autocomplete="off"><button type="button" class="blue-btn" id="rosterSave">Добавить</button></div><div class="roster-hint" id="rosterHint" hidden></div><div class="hist-list" id="rosterList"></div></div></div>
+
+<div class="task-overlay" id="taskEditor" hidden><div class="task-sheet" role="dialog" aria-modal="true" aria-labelledby="taskEditorTitle"><div class="task-head"><h2 id="taskEditorTitle">Новое задание</h2><button type="button" class="secondary" id="taskEditorClose">✕</button></div><div id="taskCrewChoices" class="task-crew-list"></div><div id="taskFlights"></div><div class="task-actions"><button type="button" class="secondary" id="taskAddFlight">+ Рейс</button><button type="button" class="secondary" id="taskAddCrew">+ Экипаж</button><button type="button" id="taskSave">Назначить</button></div></div></div>
+<div class="task-overlay" id="crewTaskOverlay" hidden><div class="task-sheet" role="dialog" aria-modal="true" aria-labelledby="crewTaskTitle"><div class="task-head"><h2 id="crewTaskTitle">Мои задания</h2><button type="button" class="blue-btn sq" id="crewTaskClear" title="Очистить задания экипажа" aria-label="Очистить задания экипажа" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg></button><button type="button" class="secondary" id="crewTaskClose">✕</button></div><div id="crewTaskList"></div></div></div>
+<button type="button" class="auth-btn" id="authBtn" aria-label="Вход" title="Вход" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
+<button type="button" class="my-tasks-btn" id="myTasksBtn" hidden>Мои задания</button>
+<button type="button" class="history-btn" id="historyBtn" hidden>История</button>
+<nav class="bottom-nav" aria-label="Основная навигация">
+ <button type="button" class="nav-tab active" data-tab="queue" aria-current="page"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="2.5" cy="6" r=".5" fill="currentColor"/><circle cx="2.5" cy="12" r=".5" fill="currentColor"/><circle cx="2.5" cy="18" r=".5" fill="currentColor"/></svg></span><span>Очередь</span></button>
+ <button type="button" class="nav-tab" data-tab="tasks"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h10M9 12h10M9 19h10"/><path d="M4 5l1.5 1.5L7.5 4M4 12l1.5 1.5L7.5 11M4 19l1.5 1.5L7.5 18"/></svg></span><span>Задания</span></button>
+ <button type="button" class="nav-tab" data-tab="history"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><span>История</span></button>
+ <button type="button" class="nav-tab" data-tab="profile"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span><span>Профиль</span></button>
+</nav>
+
+<input type="file" id="photoInput" class="photo-input" accept="image/*">
+<div class="photo-layer photo-view" id="photoView" role="dialog" aria-modal="true" aria-labelledby="photoTitle" hidden><div class="photo-head"><h2 id="photoTitle"></h2><button type="button" class="secondary" id="photoClose" aria-label="Закрыть">✕</button></div><div class="photo-stage"><img id="photoImg" alt="Фото работы экипажа"><div class="photo-badge" id="photoBadge" hidden>✓ Принято</div></div><div class="photo-actions"><button type="button" id="photoAccept">Принять работу</button><button type="button" id="photoReplace">Заменить фото</button><button type="button" class="danger" id="photoDelete" aria-label="Удалить фотографию"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div></div>
+<div class="photo-layer photo-toast" id="photoBusy" role="status" hidden>Загружаем фото… Не закрывайте приложение</div>
+<script>
+const CACHE_KEY='queueState_cache';
+function readCache(){try{return localStorage.getItem(CACHE_KEY)}catch(e){return null}}
+const STATE=(function(){try{const o=JSON.parse(readCache());return o&&typeof o==='object'?o:{}}catch(e){return {}}})();
+let queue=Array.isArray(STATE.queue)?STATE.queue:[],history=Array.isArray(STATE.undo)?STATE.undo:[];
+let canEdit=false,authUser=null;
+// ----- диалоги внутри страницы
+function uiDialog(text,buttons){
+ const old=document.getElementById('uiDialog');if(old)old.remove();
+ const m=document.createElement('div');m.id='uiDialog';m.className='picker-backdrop';m.style.zIndex='80';
+ m.innerHTML='<div class="picker" role="alertdialog" aria-modal="true"><h2 style="margin:0 0 16px;font-size:17px;line-height:1.35"></h2><div class="picker-options"></div></div>';
+ m.querySelector('h2').textContent=text;
+ const box=m.querySelector('.picker-options');
+ buttons.forEach(b=>{const el=document.createElement('button');el.type='button';el.textContent=b.label;if(b.cls)el.className=b.cls;el.onclick=()=>{m.remove();if(b.fn)b.fn()};box.appendChild(el)});
+ m.addEventListener('click',e=>{if(e.target===m)m.remove()});
+ document.body.appendChild(m);
+}
+function uiConfirm(text,okLabel,onOk){uiDialog(text,[{label:okLabel||'Да',cls:'danger',fn:onOk},{label:'Отмена',cls:'secondary'}])}
+function uiNotice(text){uiDialog(text,[{label:'Понятно',cls:'secondary'}])}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){['uiDialog','authDlg'].forEach(id=>{const d=document.getElementById(id);if(d)d.remove()})}});
+// ----- общее хранилище
+let pubTimer=null,pubBusy=false,pubAgain=false;
+function stateJson(){return JSON.stringify({queue:queue,roster:(window.__getRoster?window.__getRoster():[]),log:statusLog,undo:history})}
+function persist(){if(!canEdit||!window.Store)return;clearTimeout(pubTimer);pubTimer=setTimeout(doSave,300)}
+async function doSave(){
+ pubTimer=null;
+ if(pubBusy){pubAgain=true;return}
+ pubBusy=true;
+ const json=stateJson();
+ try{try{localStorage.setItem(CACHE_KEY,json)}catch(e){}await window.Store.saveState(json)}
+ catch(e){
+  const c=String(e&&(e.code||e.message)||'');
+  if(/permission/i.test(c))uiNotice('Нет прав на изменение. Войдите заново через замок слева внизу.');
+  else uiNotice('Не удалось сохранить изменения. Проверьте интернет и повторите.');
+ }
+ pubBusy=false;
+ if(pubAgain){pubAgain=false;persist()}
+}
+function applyRemote(json){
+ if(pubTimer||pubBusy)return;
+ let o=null;try{o=JSON.parse(json)}catch(e){}
+ if(!o||typeof o!=='object')return;
+ stateLoaded=true;queue=Array.isArray(o.queue)?o.queue:[];history=Array.isArray(o.undo)?o.undo:[];statusLog=Array.isArray(o.log)?o.log:[];
+ if(window.__setRoster)window.__setRoster(Array.isArray(o.roster)?o.roster:[]);
+ if(selectedId!==null&&!queue.some(p=>p.id===selectedId))selectedId=null;
+ try{localStorage.setItem(CACHE_KEY,json)}catch(e){}
+ render();
+ if(window.__redrawHist)window.__redrawHist();
+ if(window.__redrawRoster)window.__redrawRoster();
+}
+const STATUSES=[{id:'unavailable',label:'Временно недоступен'},{id:'rent',label:'На съёме'},{id:'working',label:'В работе'},{id:'warehouse',label:'На складе'}];
+const ICONS={
+ takeoff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20"/><path d="M3.5 14.5l3.2 1.1 12.8-5.2a1.7 1.7 0 0 0 .9-2.2 1.7 1.7 0 0 0-2.2-.9l-4.5 1.8-5.6-3.2-2 .8 3.6 4-3.7 1.5-2.1-1.3-1.4.6 1 3z"/></svg>',
+ landing:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h20"/><path d="M4.5 6.5l1.6 3 12.2 5.4a1.7 1.7 0 0 0 2.2-.9 1.7 1.7 0 0 0-.9-2.2l-4.4-1.9-1.7-6.2-2-.9.6 5.3-3.6-1.6-.6-2.4-1.4-.6-1 3z"/></svg>',
+ warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>'
+};
+let pickerWorkerId=null;
+const LOG_KEY='workerQueueApp_statusLog';
+let statusLog=Array.isArray(STATE.log)?STATE.log:[];
+function formatHm(ts){if(!ts)return '';const d=new Date(ts);if(isNaN(d))return '';return d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false})}
+function findStatusSince(person){
+ if(person.statusSince)return formatHm(person.statusSince);
+ for(let i=statusLog.length-1;i>=0;i--){
+  const e=statusLog[i];
+  if(e&&e.n===person.name&&e.t===(person.status||'warehouse'))return formatHm(e.ts);
+ }
+ return '';
+}
+function logStatus(name,from,to,ts){statusLog.push({n:name,f:from||'warehouse',t:to,ts:ts||Date.now()});if(statusLog.length>300)statusLog.shift();persist()}
+// Старые записи без статуса считаем находящимися на складе.
+let migrated=false;queue.forEach(person=>{if(!person.status){person.status='warehouse';migrated=true}});
+function isInQueue(person){return !person.status||person.status==='warehouse'}
+function activeCount(){return queue.filter(isInQueue).length}
+const orderedQueue=[...queue.filter(isInQueue),...queue.filter(person=>!isInQueue(person))];
+if(orderedQueue.some((person,index)=>person!==queue[index])){queue=orderedQueue;migrated=true}
+function save(){persist()}
+function snapshot(){history.push(JSON.stringify(queue));if(history.length>20)history.shift()}
+function add(){const input=document.getElementById('newName'),name=input.value.trim();if(!name)return;window.rosterApi.askPartner(name,()=>{input.value='';input.focus()})}
+function moveToEnd(id){const i=queue.findIndex(p=>p.id===id);if(i<0||i===queue.length-1)return;snapshot();const [person]=queue.splice(i,1);queue.push(person);save();render()}
+function closeStatusPicker(){const modal=document.getElementById('statusPicker');if(modal)modal.remove();pickerWorkerId=null}
+function openStatusPicker(id){pickerWorkerId=id;const person=queue.find(p=>p.id===id);if(!person)return;closeStatusPicker();pickerWorkerId=id;const modal=document.createElement('div');modal.id='statusPicker';modal.className='picker-backdrop';modal.innerHTML=`<div class="picker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle"><h2 id="pickerTitle">Состояние: ${escapeHtml(person.name)}</h2><div class="picker-options">${STATUSES.map(st=>`<button type="button" class="${st.id}" data-status="${st.id}">${st.label}</button>`).join('')}</div><button type="button" class="picker-cancel" data-cancel>Отмена</button></div>`;modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('[data-cancel]')){closeStatusPicker();return}const option=e.target.closest('[data-status]');if(option)setWorkerStatus(id,option.dataset.status)});document.body.appendChild(modal);modal.querySelector('button')?.focus()}
+function setWorkerStatus(id,status){const i=queue.findIndex(p=>p.id===id);if(i<0||!STATUSES.some(st=>st.id===status))return;const unchanged=queue[i].status===status;if(unchanged&&status!=='warehouse'){closeStatusPicker();return}snapshot();const [person]=queue.splice(i,1);const fromStatus=person.status;const now=Date.now();person.status=status;if(fromStatus!==status){person.statusSince=now;logStatus(person.name,fromStatus,status,now)}if(status==='warehouse'){queue.splice(activeCount(),0,person)}else{queue.push(person)}save();selectedId=null;closeStatusPicker();render()}
+function removeCard(id){if(!queue.some(p=>p.id===id))return;snapshot();queue=queue.filter(p=>p.id!==id);if(selectedId===id)selectedId=null;save();render()}
+function movePerson(a,b){const i=queue.findIndex(p=>p.id===a),j=queue.findIndex(p=>p.id===b);if(i<0||j<0||i===j||isInQueue(queue[i])!==isInQueue(queue[j])){selectedId=null;render();return}snapshot();const [item]=queue.splice(i,1);queue.splice(j,0,item);save();selectedId=null;render()}
+function shuffle(){const count=activeCount();if(count<2)return;snapshot();for(let i=count-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]]}save();render()}
+function undo(){if(!history.length)return;const photos=new Map(queue.map(p=>[p.id,[p.workPhoto,p.taskId]]));queue=JSON.parse(history.pop());queue.forEach(p=>{const[u,t]=photos.get(p.id)||[];if(u||t){p.workPhoto=u;p.taskId=t}});save();render()}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let pressTimer=null,pressedId=null,selectedId=null,longPressFired=false,suppressNextClick=false,pressX=0,pressY=0;
+function clearPress(){if(pressTimer){clearTimeout(pressTimer);pressTimer=null}}
+function startHold(id,x,y){
+ if(!canEdit)return;
+ clearPress();pressedId=id;pressX=x;pressY=y;longPressFired=false;
+ pressTimer=setTimeout(()=>{selectedId=id;longPressFired=true;suppressNextClick=true;render();if(navigator.vibrate)navigator.vibrate(30)},500);
+}
+function cancelHold(){clearPress();pressedId=null}
+// ----- фото работы экипажа (только мобильная версия)
+const PHOTO_WORKER='https://crew-photo-upload.evgeny55komolov.workers.dev/';
+const PHOTO_CLOUD='msb9n6ya';
+const photoMedia=window.matchMedia('(max-width:899px)');
+let photoViewId=null,photoPickId=null,photoBusyId=null;
+function photoUrl(p){const u=p&&(p.workPhoto||(p.taskId&&taskData&&taskData[p.taskId]&&taskData[p.taskId].url));return typeof u==='string'&&u.startsWith('https://res.cloudinary.com/'+PHOTO_CLOUD+'/')?u:''}
+// taskData и acceptData живут в отдельных ветках базы, queueState они не меняют
+let taskData=null,acceptData={},photoViewTask=null,photoMode=false,acceptBusy=false,crewTaskFilterId=null,crewTaskPendingOnly=false;
+const taskPending=new Set();
+var stateLoaded;
+function stripPhoto(id){history=history.map(s=>{const q=JSON.parse(s);q.forEach(x=>{if(x.id===id){delete x.workPhoto;delete x.taskId}});return JSON.stringify(q)})}
+function taskKey(url){return url.split('/').slice(-2).join('_').replace(/[^A-Za-z0-9_-]/g,'_')}
+function ensureTasks(){
+ const S=window.Store;if(!canEdit||!stateLoaded||!taskData||!S||!S.addTask)return;
+ queue.forEach(p=>{const url=p.workPhoto&&photoUrl(p);if(!url)return;const key=taskKey(url);
+  if(taskPending.has(key))return;taskPending.add(key);
+  const v=url.match(/\/v(\d+)\//);
+  (taskData[key]?Promise.resolve():S.addTask(key,{crewId:String(p.id),crewName:p.name,url:url,createdAt:v?v[1]*1000:Date.now()}))
+   .then(()=>{const c=queue.find(x=>x.id===p.id);if(!c||c.workPhoto!==url)return;stripPhoto(c.id);delete c.workPhoto;c.taskId=key;save();render()})
+   .catch(()=>uiNotice('Задание не сохранено. Проверьте правила Firebase и обновите страницу.'))
+   .finally(()=>taskPending.delete(key));
+ });
+ // принятая работа переводит экипаж «В работу» (один раз на задание)
+ const p=queue.find(x=>x.taskId&&!x.workPhoto&&acceptData[x.taskId]&&x.movedTask!==x.taskId);
+ if(!p)return;
+ p.movedTask=p.taskId;
+ if(isInQueue(p)){snapshot();queue=queue.filter(x=>x!==p);const from=p.status,ts=acceptData[p.taskId].at;p.status='working';p.statusSince=ts;queue.push(p);logStatus(p.name,from,'working',ts)}
+ save();render();
+}
+const CREW_CODES_KEY='workerQueueApp_crewCodes';
+const CODE_TTL_MS=13*60*60*1000;
+function loadCrewCodes(){try{const o=JSON.parse(localStorage.getItem(CREW_CODES_KEY));return o&&typeof o==='object'?o:{}}catch(e){return {}}}
+function saveCrewCodes(m){try{localStorage.setItem(CREW_CODES_KEY,JSON.stringify(m))}catch(e){}}
+function getActiveCrewCode(id){
+ const m=loadCrewCodes(),entry=m[String(id)];
+ if(!entry||!entry.code)return null;
+ if(entry.exp&&Date.now()>entry.exp){delete m[String(id)];saveCrewCodes(m);return null}
+ return entry;
+}
+function issueCode(id){
+ window.Store.generateCode(String(id)).then(c=>{
+  const m=loadCrewCodes();m[String(id)]={code:String(c),exp:Date.now()+CODE_TTL_MS};saveCrewCodes(m);
+  uiNotice('Код экипажа: '+c+'. Действует 13 часов.');
+ }).catch(()=>uiNotice('Код не выдан. Проверьте интернет и правила Firebase.'));
+}
+function showCrewCode(id){
+ const entry=getActiveCrewCode(id);
+ if(!entry){issueCode(id);return}
+ const leftMin=Math.max(1,Math.round((entry.exp-Date.now())/60000));
+ const h=Math.floor(leftMin/60),min=leftMin%60;
+ const leftTxt=h>0?(h+' ч '+min+' мин'):(min+' мин');
+ uiNotice('Код экипажа: '+entry.code+' (осталось примерно '+leftTxt+').');
+}
+const basePicker=openStatusPicker;
+openStatusPicker=function(id){
+ basePicker(id);const box=document.querySelector('#statusPicker .picker-options');
+ if(!box||!canEdit||!photoMedia.matches||!window.Store||!window.Store.generateCode)return;
+ const active=getActiveCrewCode(id);
+ const btns=active
+  ? [['Посмотреть код',()=>showCrewCode(id)],['Отозвать код',()=>window.Store.revokeCode(String(id)).then(()=>{const m=loadCrewCodes();delete m[String(id)];saveCrewCodes(m);uiNotice('Код отозван.')}).catch(()=>uiNotice('Не удалось отозвать код.'))]]
+  : [['Выдать код',()=>issueCode(id)]];
+ btns.forEach(([text,run])=>{
+  const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=text;b.onclick=()=>{closeStatusPicker();run()};box.appendChild(b);
+ });
+};
+function openPhotoView(){document.getElementById('photoView').hidden=false;document.body.style.overflow='hidden';syncPhotoView()}
+function drawPhotos(list){
+ const rows=Object.entries(taskData||{}).sort((a,b)=>b[1].createdAt-a[1].createdAt);
+ list.innerHTML=rows.length?'':'<div class="empty">'+(taskData?'Заданий с фото пока нет':'История фото не загружена')+'</div>';
+ rows.forEach(([key,t])=>{const url=photoUrl({workPhoto:t.url});if(!url)return;
+  const b=document.createElement('button');b.type='button';b.className='secondary photo-row';
+  b.innerHTML='<img loading="lazy" alt="" src="'+escapeHtml(url.replace('/upload/','/upload/c_fill,w_160,h_160/'))+'"><span>'+escapeHtml(t.crewName)+'<small>'+new Date(t.createdAt).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'})+'</small></span><b>'+(acceptData[key]?'✓ Принято':'Ожидает')+'</b>';
+  b.onclick=()=>{photoViewTask=key;photoViewId=null;openPhotoView()};list.appendChild(b);
+ });
+}
+function acceptPhoto(){
+ const src=document.getElementById('photoImg').getAttribute('src');
+ if(!authUser)return;
+ if(!src||acceptBusy||!window.Store.acceptTask)return;
+ acceptBusy=true;syncPhotoView();
+ const key=taskKey(src);
+ window.Store.acceptTask(key,taskData&&taskData[key]&&taskData[key].crewId)
+  .catch(()=>uiNotice('Не удалось принять работу. Проверьте интернет; если фото старое, диспетчер должен один раз открыть приложение.'))
+  .finally(()=>{acceptBusy=false;syncPhotoView()});
+}
+function deletePhoto(){
+ if(!canEdit)return;
+ if(photoViewTask!==null){
+  const task=taskData&&taskData[photoViewTask];if(!task||!task.crewId||!window.Store.removeTaskPhoto)return;
+  uiConfirm('Удалить фотографию? Задание останется в истории.','Удалить',()=>{
+   window.Store.removeTaskPhoto(photoViewTask,task.crewId).then(()=>{closePhotoView();uiNotice('Фотография удалена. Задание сохранено.')}).catch(()=>uiNotice('Не удалось удалить фотографию. Проверьте правила Firebase.'));
+  });return;
+ }
+ const id=photoViewId;if(id===null)return;
+ uiConfirm('Удалить фотографию из карточки экипажа?','Удалить',()=>{
+  const p=queue.find(x=>x.id===id);if(!canEdit||!p)return;
+  delete p.workPhoto;delete p.taskId;stripPhoto(id);closePhotoView();save();render();
+ });
+}
+function pickPhoto(id){
+ if(!canEdit)return;
+ if(photoBusyId!==null){uiNotice('Дождитесь окончания предыдущей загрузки.');return}
+ const input=document.getElementById('photoInput');photoPickId=id;input.value='';input.click();
+}
+function tapPhoto(id){
+ const p=queue.find(x=>x.id===id);if(!p)return;
+ if(id===photoBusyId){uiNotice('Фото ещё загружается.');return}
+ if(photoUrl(p)){photoViewId=id;photoViewTask=null;openPhotoView()}
+ else if(canEdit)pickPhoto(id);
+ else uiNotice('Фото этого экипажа пока не загружено.');
+}
+function closePhotoView(){photoViewId=null;photoViewTask=null;document.getElementById('photoView').hidden=true;document.getElementById('photoImg').removeAttribute('src');document.body.style.overflow=''}
+function syncPhotoView(){
+ if(photoViewId===null&&photoViewTask===null)return;
+ const p=photoViewTask===null?queue.find(x=>x.id===photoViewId):null,t=photoViewTask!==null&&taskData?taskData[photoViewTask]:null;
+ const url=photoUrl(t?{workPhoto:t.url}:p);
+ if(!url){closePhotoView();return}
+ document.getElementById('photoTitle').textContent=t?t.crewName:p.name;
+ const img=document.getElementById('photoImg');if(img.getAttribute('src')!==url)img.src=url;
+ const done=!!acceptData[taskKey(url)],accept=document.getElementById('photoAccept');
+ document.getElementById('photoBadge').hidden=!done;
+ accept.hidden=done||!authUser||!(authUser.role==='crew'||authUser.email==='local');accept.disabled=acceptBusy;accept.textContent=acceptBusy?'Сохраняю…':'Принять работу';
+ document.getElementById('photoReplace').hidden=!!t||!canEdit;document.getElementById('photoDelete').hidden=!canEdit;
+}
+async function compressPhoto(file){
+ const maxW=1280,maxH=1600;
+ if(typeof createImageBitmap==='function'){
+  try{
+   const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});
+   const k=Math.min(1,maxW/bmp.width,maxH/bmp.height);
+   const c=document.createElement('canvas');
+   c.width=Math.max(1,Math.round(bmp.width*k));
+   c.height=Math.max(1,Math.round(bmp.height*k));
+   const ctx=c.getContext('2d',{alpha:false});
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+   ctx.drawImage(bmp,0,0,c.width,c.height);
+   if(typeof bmp.close==='function')bmp.close();
+   const blob=await new Promise(res=>c.toBlob(res,'image/jpeg',0.78));
+   if(blob)return blob;
+  }catch(e){}
+ }
+ return new Promise((resolve,reject)=>{
+  const src=URL.createObjectURL(file),img=new Image();
+  const fail=()=>{URL.revokeObjectURL(src);reject(new Error('Не удалось прочитать изображение. Выберите другое фото.'))};
+  img.onerror=fail;
+  img.onload=()=>{
+   const k=Math.min(1,maxW/img.naturalWidth,maxH/img.naturalHeight),c=document.createElement('canvas');
+   c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));
+   const ctx=c.getContext('2d',{alpha:false});ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);
+   c.toBlob(b=>{if(!b){fail();return}URL.revokeObjectURL(src);resolve(b)},'image/jpeg',0.78);
+  };
+  img.src=src;
+ });
+}
+async function fetchJson(url,options,what,ms){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),ms||90000);
+ try{
+  const res=await fetch(url,Object.assign({signal:ctrl.signal},options));
+  const data=await res.json().catch(()=>null);
+  if(!res.ok||!data){const d=data&&data.error;throw new Error(what+': ошибка '+res.status+(d?' — '+(d.message||d):''))}
+  return data;
+ }catch(e){
+  if(e.name==='AbortError'||e instanceof TypeError)throw new Error(what+': нет ответа. Проверьте интернет.');
+  throw e;
+ }finally{clearTimeout(timer)}
+}
+// Формат обмена с Worker собран здесь: при другом формате менять только эту функцию.
+async function getUploadSignature(){
+ if(!window.Store||!window.Store.getIdToken)throw new Error('Загрузка фото доступна только при подключённом Firebase.');
+ const token=await window.Store.getIdToken();
+ let d,lastErr;
+ for(let n=0;n<3&&!d;n++){
+  try{d=await fetchJson(PHOTO_WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token})},'Сервер подписи',12000)}
+  catch(e){lastErr=e;if(!/нет ответа/.test(e.message))throw e;await new Promise(r=>setTimeout(r,800))}
+ }
+ if(!d)throw lastErr;
+ const sig={signature:d.signature,timestamp:d.timestamp,api_key:d.apiKey,upload_preset:d.uploadPreset};
+ if(!d.cloudName||!sig.signature||!sig.timestamp||!sig.api_key||!sig.upload_preset)throw new Error('Сервер подписи вернул неожиданный ответ.');
+ if(d.cloudName!==PHOTO_CLOUD)throw new Error('Cloud name сервера подписи не совпадает с настройкой приложения.');
+ return sig;
+}
+async function uploadPhoto(id,file){
+ photoBusyId=id;document.getElementById('photoBusy').hidden=false;render();
+ try{
+  const [blob,sig]=await Promise.all([compressPhoto(file),getUploadSignature()]);
+  let d,lastErr;
+  for(let attempt=0;attempt<3&&!d;attempt++){
+   const form=new FormData();
+   form.append('file',blob,'work.jpg');
+   Object.keys(sig).forEach(k=>form.append(k,sig[k]));
+   try{d=await fetchJson('https://api.cloudinary.com/v1_1/'+PHOTO_CLOUD+'/image/upload',{method:'POST',body:form},'Cloudinary',45000)}
+   catch(e){lastErr=e;if(attempt<2)await new Promise(r=>setTimeout(r,900*Math.pow(2,attempt)))}
+  }
+  if(!d)throw lastErr||new Error('Ошибка загрузки фото.');
+  // Ищем экипаж заново: пока шла загрузка, очередь могла измениться.
+  const p=queue.find(x=>x.id===id);
+  if(!p)throw new Error('Экипаж уже удалён из очереди, фото не сохранено.');
+  if(!canEdit)throw new Error('Вы вышли из аккаунта, фото не сохранено.');
+  if(!photoUrl({workPhoto:d.secure_url}))throw new Error('Cloudinary не вернул ссылку на фото.');
+  p.workPhoto=d.secure_url;save();
+ }catch(e){uiNotice('Фото не загружено. '+(e&&e.message||''))}
+ finally{photoBusyId=null;document.getElementById('photoBusy').hidden=true;render()}
+}
+document.getElementById('photoInput').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0],id=photoPickId;photoPickId=null;if(f&&id!==null&&canEdit&&photoBusyId===null)uploadPhoto(id,f)});
+document.getElementById('photoClose').onclick=closePhotoView;
+document.getElementById('photoAccept').onclick=acceptPhoto;
+document.getElementById('photoDelete').onclick=deletePhoto;
+document.getElementById('photoReplace').onclick=()=>pickPhoto(photoViewId);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePhotoView()});
+photoMedia.addEventListener('change',()=>{if(!photoMedia.matches)closePhotoView();render()});
+// ----- ручные задания и список заданий экипажа
+let taskEditorCrewId=null,showExtraTaskCrews=false;
+function makeFlightRow(data={}){
+ const wrap=document.createElement('div');wrap.className='task-flight';
+ wrap.innerHTML='<div class="task-flight-top"><input aria-label="Номер рейса" placeholder="Рейс" value="'+escapeHtml(data.flight||'')+'"><input aria-label="Направление" placeholder="Направление" value="'+escapeHtml(data.destination||'')+'"><input type="time" step="60" aria-label="Наше время" title="Наше время" value="'+escapeHtml(data.time||'')+'"></div><div class="task-flight-bottom"><input aria-label="Почта, кг" placeholder="Почта, кг" inputmode="decimal" value="'+escapeHtml(data.mail||'')+'"><input aria-label="Груз, кг" placeholder="Груз, кг" inputmode="decimal" value="'+escapeHtml(data.cargo||'')+'"><input aria-label="Манифесты" placeholder="Манифесты" inputmode="numeric" value="'+escapeHtml(data.manifests||'')+'"></div><textarea aria-label="Примечание" placeholder="Примечание">'+escapeHtml(data.note||'')+'</textarea><div class="task-actions"><button type="button" class="secondary remove-flight">Удалить рейс</button></div>';
+ wrap.querySelector('.remove-flight').onclick=()=>{if(document.querySelectorAll('#taskFlights .task-flight').length>1)wrap.remove()};
+ return wrap;
+}
+function addTaskFlight(data){document.getElementById('taskFlights').appendChild(makeFlightRow(data))}
+function selectedTaskCrews(){return [...document.querySelectorAll('#taskCrewChoices input:checked')].map(x=>String(x.value))}
+function renderCrewChoices(preselected){
+ const box=document.getElementById('taskCrewChoices');box.innerHTML='';
+ queue.filter(p=>isInQueue(p)).forEach(p=>{
+  const checked=preselected.includes(String(p.id));
+  if(!checked&&!showExtraTaskCrews)return;
+  const label=document.createElement('label');label.className='task-crew-choice';
+  const input=document.createElement('input');input.type='checkbox';input.value=String(p.id);input.checked=checked;
+  label.append(input,document.createTextNode(p.name));box.appendChild(label);
+ });
+ const add=document.getElementById('taskAddCrew');add.textContent=showExtraTaskCrews?'Скрыть экипажи':' + Экипаж';
+}
+function openTaskEditor(crewId){
+ if(!canEdit)return;
+ taskEditorCrewId=String(crewId);showExtraTaskCrews=false;renderCrewChoices([taskEditorCrewId]);
+ document.getElementById('taskFlights').innerHTML='';addTaskFlight();
+ document.getElementById('taskEditor').hidden=false;document.body.style.overflow='hidden';
+}
+function closeTaskEditor(){document.getElementById('taskEditor').hidden=true;document.body.style.overflow=''}
+function showTaskAction(id){
+ const options=[{label:'Напечатать',fn:()=>openTaskEditor(id)}];
+ if(photoMedia.matches)options.push({label:'Сфотографировать',fn:()=>pickPhoto(id)});
+ uiDialog('Задание экипажу',options.concat([{label:'Отмена',cls:'secondary'}]));
+}
+function taskTimeValue(v){const m=String(v||'').match(/^(\d{1,2}):(\d{2})$/);return m?Number(m[1])*60+Number(m[2]):9999}
+function sortedFlights(flights){return [...(Array.isArray(flights)?flights:[])].sort((a,b)=>taskTimeValue(a.time)-taskTimeValue(b.time))}
+async function saveManualTask(){
+ if(!canEdit||!window.Store||!window.Store.addTasks)return;
+ const crews=selectedTaskCrews();if(!crews.length){uiNotice('Выберите экипаж.');return}
+ const flights=[...document.querySelectorAll('#taskFlights .task-flight')].map(row=>{const a=row.querySelectorAll('input');return {flight:a[0].value.trim(),destination:a[1].value.trim(),time:a[2].value.trim(),mail:a[3].value.trim(),cargo:a[4].value.trim(),manifests:a[5].value.trim(),note:row.querySelector('textarea').value.trim()}});
+ if(!flights.length||flights.some(f=>!f.flight||!f.destination||!/^([01]\d|2[0-3]):[0-5]\d$/.test(f.time))){uiNotice('Заполните номер рейса, направление и выберите корректное время.');return}
+ const now=Date.now(),items=[];
+ for(const crewId of crews){const person=queue.find(p=>String(p.id)===crewId);if(!person)continue;const id='task_'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random().toString(36).slice(2));items.push({id,task:{crewId,crewName:person.name,createdAt:now,createdBy:authUser&&authUser.email||'',flights:sortedFlights(flights)}})}
+ if(!items.length){uiNotice('Не удалось определить выбранные экипажи.');return}
+ const btn=document.getElementById('taskSave');btn.disabled=true;btn.textContent='Сохраняем…';
+ try{
+  await Promise.race([
+   window.Store.addTasks(items),
+   new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),25000))
+  ]);
+  items.forEach(i=>{const c=queue.find(x=>String(x.id)===i.task.crewId);if(c){stripPhoto(c.id);delete c.workPhoto;c.taskId=i.id}});
+  save();render();closeTaskEditor();uiNotice('Задание назначено.');
+ }
+ catch(e){console.warn('saveManualTask',e);const r=String((e&&(e.code||e.message))||'ошибка').slice(0,80);uiNotice(r==='timeout'?'Нет подтверждения от сервера: связь слабая. Проверьте, появилось ли задание у экипажа, прежде чем отправлять снова.':'Не удалось сохранить задание ['+r+']. Проверьте правила Firebase и интернет.')}
+ finally{btn.disabled=false;btn.textContent='Назначить'}
+}
+function drawCrewTasks(filterCrewId,pendingOnly=false){
+ const list=document.getElementById('crewTaskList');if(!list)return;list.innerHTML='';
+ crewTaskPendingOnly=!!pendingOnly;
+ crewTaskFilterId=filterCrewId!=null&&filterCrewId!==''?String(filterCrewId):null;
+ // для сотрудника без явного фильтра — только его задания
+ if(crewTaskFilterId==null&&authUser&&authUser.role==='crew'){
+  const cid=authUser.crewId||authUser.queueId||authUser.uid||authUser.id;
+  if(cid!=null)crewTaskFilterId=String(cid);
+ }
+ const person=crewTaskFilterId?queue.find(p=>String(p.id)===crewTaskFilterId):null;
+ const title=document.getElementById('crewTaskTitle');
+ if(title)title.textContent=crewTaskPendingOnly?'Новые задания':(person?('Задания: '+person.name):'Мои задания');
+ const clearBtn=document.getElementById('crewTaskClear');
+ if(clearBtn)clearBtn.hidden=!(canEdit&&crewTaskFilterId);
+ let entries=Object.entries(taskData||{}).sort((a,b)=>(b[1].createdAt||0)-(a[1].createdAt||0));
+ if(crewTaskPendingOnly)entries=entries.filter(([id])=>!acceptData[id]);
+ if(crewTaskFilterId){
+  entries=entries.filter(([id,t])=>{
+   if(String(t.crewId)===crewTaskFilterId)return true;
+   if(person&&t.crewName&&t.crewName===person.name)return true;
+   return false;
+  });
+ }
+ if(!entries.length){list.innerHTML='<div class="empty">'+(crewTaskPendingOnly?'У вас нет рейсов сейчас':(crewTaskFilterId?'У вас нет рейсов сейчас':'У вас нет рейсов сейчас'))+'</div>';return}
+ entries.forEach(([id,t])=>{
+  const box=document.createElement('div');box.className='task-entry';
+  const head=document.createElement('div');head.className='task-entry-head';head.textContent=new Date(t.createdAt||Date.now()).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'});
+  box.appendChild(head);
+  const url=photoUrl({workPhoto:t.url});
+  if(url){const img=document.createElement('img');img.src=url;img.alt='Фото задания';img.style.cssText='width:100%;border-radius:10px';box.appendChild(img)}
+  sortedFlights(t.flights).forEach(f=>{
+   const line=document.createElement('div');line.className='task-flight-line';
+   [f.flight||'',f.destination||'',f.time||''].forEach(v=>{const span=document.createElement('span');span.textContent=v;line.appendChild(span)});box.appendChild(line);
+   const details=document.createElement('div');details.className='task-entry-note';details.textContent='Почта: '+(f.mail||'—')+' кг · Груз: '+(f.cargo||'—')+' кг · М-фесты: '+(f.manifests||'—')+(f.note?'\nПримечание: '+f.note:'');box.appendChild(details);
+  });
+  if(acceptData[id]){const ok=document.createElement('div');ok.className='task-entry-note';ok.textContent='✓ Принято';box.appendChild(ok)}
+  else if(authUser&&authUser.role==='crew'){
+   const btn=document.createElement('button');btn.type='button';btn.textContent='Принять работу';
+   btn.style.cssText='background:linear-gradient(135deg,rgba(61,255,143,.38),rgba(46,220,114,.1));border:1px solid rgba(76,242,140,.65);color:#eafff2;border-radius:14px';
+   btn.onclick=()=>{btn.disabled=true;window.Store.acceptTask(id,t.crewId).catch(()=>{btn.disabled=false;uiNotice('Не удалось принять работу. Проверьте интернет.')})};
+   box.appendChild(btn);
+  }
+  list.appendChild(box);
+ });
+}
+document.getElementById('taskEditorClose').onclick=closeTaskEditor;
+document.getElementById('taskAddFlight').onclick=()=>addTaskFlight();
+document.getElementById('taskAddCrew').onclick=()=>{showExtraTaskCrews=!showExtraTaskCrews;renderCrewChoices(selectedTaskCrews())};
+document.getElementById('taskSave').onclick=saveManualTask;
+document.getElementById('crewTaskClose').onclick=()=>{document.getElementById('crewTaskOverlay').hidden=true;document.body.style.overflow='';crewTaskFilterId=null;crewTaskPendingOnly=false};
+document.getElementById('crewTaskClear').onclick=()=>{
+ if(!canEdit||!crewTaskFilterId)return;
+ const person=queue.find(p=>String(p.id)===String(crewTaskFilterId));
+ const name=person?person.name:'экипажа';
+ const normName=s=>String(s||'').replace(/\s+/g,' ').trim().toLowerCase();
+ const targetName=person?normName(person.name):'';
+ const S=window.Store;
+ if(!S||typeof S.clearCrewTasks!=='function'){
+  uiNotice('Не удалось очистить задания: обновите firebase-glue.js.');
+  return;
+ }
+ uiConfirm('Удалить все задания экипажа «'+name+'»?','Очистить',async()=>{
+  const crewIds=new Set([String(crewTaskFilterId)]);
+  queue.forEach(p=>{if(String(p.id)===String(crewTaskFilterId)||(targetName&&normName(p.name)===targetName))crewIds.add(String(p.id))});
+  Object.values(taskData||{}).forEach(t=>{
+   if(t&&t.crewId&&(crewIds.has(String(t.crewId))||(targetName&&t.crewName&&normName(t.crewName)===targetName)))crewIds.add(String(t.crewId));
+  });
+  try{
+   for(const id of crewIds)await S.clearCrewTasks(id);
+   Object.entries(taskData||{}).forEach(([id,t])=>{
+    if(t&&crewIds.has(String(t.crewId))){delete taskData[id];if(acceptData)delete acceptData[id]}
+   });
+   queue.forEach(p=>{if(crewIds.has(String(p.id))||(targetName&&normName(p.name)===targetName)){delete p.taskId;delete p.workPhoto;delete p.movedTask}});
+   history=history.map(s=>{
+    try{const q=JSON.parse(s);q.forEach(x=>{if(crewIds.has(String(x.id))||(targetName&&normName(x.name)===targetName)){delete x.taskId;delete x.workPhoto;delete x.movedTask}});return JSON.stringify(q)}catch(e){return s}
+   });
+   save();render();
+   if(window.__redrawHist)window.__redrawHist();
+   drawCrewTasks(crewTaskFilterId);
+   uiNotice('Задания экипажа удалены из общей базы.');
+  }catch(e){
+   console.error('Ошибка очистки заданий экипажа',e);
+   uiNotice('Не удалось удалить задания из общей базы. Проверьте интернет и повторите.');
+  }
+ });
+};
+document.getElementById('myTasksBtn').onclick=()=>{drawCrewTasks(null,false);document.getElementById('crewTaskOverlay').hidden=false;document.body.style.overflow='hidden'};
+
+function render(){
+ updateWho();
+ const list=document.getElementById('list');list.innerHTML='';
+ if(!queue.length)list.innerHTML='<div class="empty">Список пуст</div>';
+ const inQueue=activeCount();queue.forEach((p)=>{
+  const el=document.createElement('div');
+  const status=STATUSES.find(st=>st.id===p.status)||STATUSES[3];
+  const stId=status.id;
+  el.className='person'+(p.id===selectedId?' selected':'')+(stId!=='warehouse'?' '+stId:'');
+  el.dataset.id=String(p.id);
+  el.setAttribute('role','button');
+  el.setAttribute('tabindex','0');
+  el.setAttribute('aria-label',p.name);
+
+  let ringInner='<span class="badge-dash" aria-hidden="true"></span>';
+if(stId==='warehouse'&&canEdit){ringInner=`<button type="button" class="task-action-btn" aria-label="Новое задание"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 19H5a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h2.5L9 4h6l1.500 2H19a3 3 0 0 1 3 3v2"/><circle cx="11.500" cy="12.500" r="3.200"/><path d="M13.500 22l.8-3.200 6-6a1.700 1.700 0 0 1 2.400 2.400l-6 6zM18.500 14.600l2.400 2.400"/></svg></button>`}
+if(stId==='working')ringInner=ICONS.takeoff;
+  else if(stId==='rent')ringInner=ICONS.landing;
+
+  const sinceHm=findStatusSince(p);
+  const sinceText=sinceHm?`с ${sinceHm}`:(stId==='warehouse'?'Ожидает очереди':'');
+
+  let rightIcon='';
+  if(stId==='working')rightIcon=`<span class="status-ico">${ICONS.takeoff}</span>`;
+  else if(stId==='rent')rightIcon=`<span class="status-ico">${ICONS.landing}</span>`;
+  else if(stId==='unavailable')rightIcon=`<span class="status-ico">${ICONS.warn}</span>`;
+
+  const url=photoUrl(p),task=p.taskId&&taskData?taskData[p.taskId]:null;
+  if(photoMedia.matches&&(url||task)){
+   const done=acceptData[url?taskKey(url):p.taskId];
+   rightIcon+=`<button type="button" class="photo-btn has-photo${done?' accepted':''}${p.id===photoBusyId?' busy':''}" aria-label="${url?'Открыть фото работы':'Открыть задание'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 19H5a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3h2.5L9 4h6l1.500 2H19a3 3 0 0 1 3 3v2"/><circle cx="11.500" cy="12.500" r="3.200"/><path d="M13.500 22l.8-3.200 6-6a1.700 1.700 0 0 1 2.400 2.400l-6 6zM18.500 14.600l2.400 2.400"/></svg></button>`;
+  }
+
+  const leftMeta=sinceText?`<span class="since-part"><span class="since-dot" aria-hidden="true"></span><span>${escapeHtml(sinceText)}</span></span>`:'<span></span>';
+
+  el.innerHTML=`<div class="badge-ring">${ringInner}</div><div class="card-sep" aria-hidden="true"></div><div class="card-main"><div class="name">${escapeHtml(p.name)}</div><div class="meta-row">${leftMeta}<span class="status-part">${rightIcon}<span class="status ${stId}">${status.label}</span></span></div></div><button type="button" class="del-card" aria-label="Убрать из очереди" title="Убрать из очереди">✕</button>`;
+     const photoButton=el.querySelector('.photo-btn');
+  if(photoButton){['mousedown','touchstart','keydown'].forEach(ev=>photoButton.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));photoButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(p.taskId&&taskData&&taskData[p.taskId]){drawCrewTasks(p.id,!canEdit);document.getElementById('crewTaskOverlay').hidden=false;document.body.style.overflow='hidden'}else if(photoUrl(p))tapPhoto(p.id);else{drawCrewTasks(p.id,!canEdit);document.getElementById('crewTaskOverlay').hidden=false;document.body.style.overflow='hidden'}});}
+  const taskButton=el.querySelector('.task-action-btn');
+  if(taskButton){['mousedown','touchstart','keydown'].forEach(ev=>taskButton.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));taskButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();showTaskAction(p.id)});}
+
+  el.onclick=()=>{if(!canEdit)return;
+   if(suppressNextClick){suppressNextClick=false;return}
+   if(selectedId!==null){if(selectedId===p.id){selectedId=null;render();return}movePerson(selectedId,p.id);return}
+   openStatusPicker(p.id);
+  };
+  el.onkeydown=e=>{if(!canEdit)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();openStatusPicker(p.id)}};
+  {const d=el.querySelector('.del-card');['mousedown','touchstart'].forEach(ev=>d.addEventListener(ev,e=>e.stopPropagation(),{passive:true}));d.onclick=e=>{e.stopPropagation();removeCard(p.id)}}
+  list.appendChild(el);
+ });
+ document.getElementById('count').textContent=inQueue+' в очереди';
+ document.getElementById('undo').disabled=!history.length;
+ document.getElementById('shuffle').disabled=inQueue<2;
+ syncPhotoView();
+ setTimeout(ensureTasks);
+}
+// Long press selects a worker; tapping another worker swaps their positions.
+document.addEventListener('touchstart',e=>{const row=e.target.closest&&e.target.closest('.person');if(!row)return;const t=e.touches[0];startHold(Number(row.dataset.id),t.clientX,t.clientY)},{passive:true});
+document.addEventListener('touchmove',e=>{if(!pressedId)return;const t=e.touches[0];if(Math.abs(t.clientX-pressX)>12||Math.abs(t.clientY-pressY)>12)cancelHold()},{passive:true});
+document.addEventListener('touchend',()=>cancelHold(),{passive:true});
+document.addEventListener('touchcancel',()=>cancelHold(),{passive:true});
+document.addEventListener('mousedown',e=>{if(e.button!==0)return;const row=e.target.closest&&e.target.closest('.person');if(!row)return;startHold(Number(row.dataset.id),e.clientX,e.clientY)});
+document.addEventListener('mousemove',e=>{if(pressedId&&(Math.abs(e.clientX-pressX)>8||Math.abs(e.clientY-pressY)>8))cancelHold()});
+document.addEventListener('mouseup',()=>cancelHold());
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('statusPicker'))closeStatusPicker()});
+document.getElementById('add').onclick=add;
+document.getElementById('newName').addEventListener('keydown',e=>{if(e.key==='Enter')add()});
+document.getElementById('undo').onclick=undo;
+document.getElementById('shuffle').onclick=shuffle;
+document.getElementById('reset').onclick=()=>{if(queue.length)uiConfirm('Очистить очередь?','Очистить',()=>{snapshot();queue=[];save();render()})};
+
+const ADD_PANEL_KEY='workerQueueApp_addCollapsed';
+const addPanel=document.getElementById('addPanel');
+const expandAdd=document.getElementById('expandAdd');
+function setAddCollapsed(collapsed){
+  addPanel.classList.toggle('collapsed',!!collapsed);
+  expandAdd.classList.toggle('show',!!collapsed);
+  expandAdd.hidden=!collapsed;
+  document.querySelector('.app-header').classList.toggle('compact',!!collapsed);
+  try{localStorage.setItem(ADD_PANEL_KEY,collapsed?'1':'0')}catch(e){}
+  if(!collapsed){setTimeout(()=>document.getElementById('newName')?.focus(),50)}
+}
+document.getElementById('formBrigades').onclick=()=>setAddCollapsed(true);
+expandAdd.onclick=()=>setAddCollapsed(false);
+try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){}
+
+render();
+
+(function(){
+ const t=document.getElementById('clockTime'),d=document.getElementById('clockDate');
+ function tick(){const n=new Date();
+  t.textContent=n.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false});
+  d.textContent=n.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'});
+  setTimeout(tick,(60-n.getSeconds())*1000-n.getMilliseconds()+50)}
+ tick();
+})();
+
+(function(){
+ const ov=document.getElementById('histOverlay'),list=document.getElementById('histList');
+ const label=id=>(STATUSES.find(s=>s.id===id)||{label:id}).label.toLowerCase();
+ const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
+ function dayTitle(ts){const now=new Date(),k=dayKey(ts);if(k===dayKey(now))return 'Сегодня';if(k===dayKey(now.getTime()-864e5))return 'Вчера';return new Date(ts).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}
+ function draw(){
+  document.getElementById('histClear').hidden=!canEdit;
+  const events=[];
+  statusLog.forEach(e=>events.push({kind:'status',ts:e.ts||0,data:e}));
+  Object.entries(taskData||{}).forEach(([id,t])=>events.push({kind:'task',ts:t.createdAt||0,id,data:t}));
+  events.sort((a,b)=>b.ts-a.ts);
+  if(!events.length){list.innerHTML='<div class="empty">История пока пуста</div>';return}
+  let html='',last='';
+  for(const ev of events){const k=dayKey(ev.ts);if(k!==last){html+='<div class="hist-day">'+escapeHtml(dayTitle(ev.ts))+'</div>';last=k}
+   const time=new Date(ev.ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false});
+   if(ev.kind==='status'){const e=ev.data;html+='<div class="hist-item"><div class="hist-main"><div class="hist-name">'+escapeHtml(e.n)+'</div><div class="hist-change"><span class="hs-'+escapeHtml(e.f)+'">'+escapeHtml(label(e.f))+'</span><i>→</i><span class="hs-'+escapeHtml(e.t)+'">'+escapeHtml(label(e.t))+'</span></div></div><div class="hist-time">'+time+'</div></div>'}
+   else{const t=ev.data,fl=sortedFlights(t.flights);const first=fl[0]||{};const summary=fl.map(f=>(f.flight||'')+' '+(f.destination||'')+' '+(f.time||'')).join(' · ');const photo=photoUrl({workPhoto:t.url});html+='<div class="hist-item"><div class="hist-main"><div class="hist-name">'+escapeHtml(t.crewName||'Экипаж')+'</div><div class="hist-change">Задание: '+escapeHtml(summary||'Фото работы')+'</div>'+(acceptData[ev.id]?'<div class="hist-change">✓ Принято'+(acceptData[ev.id].at?' · '+escapeHtml(new Date(Number(acceptData[ev.id].at)).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false})):'')+'</div>':'<div class="hist-change">Ожидает принятия</div>')+(photo?'<button type="button" class="photo-row" aria-label="Открыть фотографию" data-photo-task="'+escapeHtml(ev.id)+'"><img loading="lazy" src="'+escapeHtml(photo.replace('/upload/','/upload/c_fill,w_96,h_96/'))+'" alt=""></button>':'')+'</div><div class="hist-time">'+time+'</div></div>'}
+  }
+  list.innerHTML=html;
+  list.querySelectorAll('[data-photo-task]').forEach(b=>b.onclick=()=>{photoViewTask=b.dataset.photoTask;photoViewId=null;openPhotoView()});
+ }
+ function open(){draw();ov.hidden=false;list.scrollTop=0}
+ window.__redrawHist=()=>{if(!ov.hidden)draw()};
+ function close(){ov.hidden=true;if(window.__selectAppTab)window.__selectAppTab('queue')}
+ document.getElementById('historyBtn').onclick=open;
+ 
+ photoMedia.addEventListener('change',()=>{if(!ov.hidden)draw()});
+ document.getElementById('histClose').onclick=close;
+ document.getElementById('histClear').onclick=()=>{
+  const hasStatus=statusLog.length>0;
+  const hasTasks=taskData&&Object.keys(taskData).length>0;
+  if(!hasStatus&&!hasTasks)return;
+  const S=window.Store;
+  if(!S||typeof S.clearTasks!=='function'){
+   uiNotice('Не удалось очистить историю: обновите firebase-glue.js.');
+   return;
+  }
+  uiConfirm('Очистить всю историю? Записи о переносах, задания и отметки принятия будут удалены.','Очистить историю',async()=>{
+   try{
+    await S.clearTasks();
+    taskData={};acceptData={};statusLog=[];
+    const json=stateJson();
+    await S.saveState(json);
+    try{localStorage.setItem(CACHE_KEY,json)}catch(e){}
+    draw();
+    if(window.__redrawHist)window.__redrawHist();
+    uiNotice('История очищена.');
+   }catch(e){
+    console.error('Ошибка полной очистки истории',e);
+    uiNotice('Не удалось полностью очистить историю. Проверьте интернет и повторите.');
+   }
+  });
+ };
+ ov.addEventListener('click',e=>{if(e.target===ov)close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)close()});
+})();
+
+(function(){
+ const RKEY='workerQueueApp_roster';
+ let roster=Array.isArray(STATE.roster)?STATE.roster:[];window.__getRoster=()=>roster;
+ const ov=document.getElementById('rosterOverlay'),list=document.getElementById('rosterList'),
+  hint=document.getElementById('rosterHint'),addRow=document.getElementById('rosterAddRow'),
+  nameIn=document.getElementById('rosterName'),pairBtn=document.getElementById('pairBtn');
+ let pairMode=false,first=null,notice='';
+ const saveR=()=>persist();
+ const isUsed=id=>queue.some(p=>p.members&&p.members.includes(id));
+ const byId=id=>roster.find(r=>String(r.id)===String(id));
+ function hintText(){
+  if(!pairMode)return '';
+  if(first===null)return notice||'Выберите первого сотрудника';
+  return 'Выберите второго. Нажмите на того же ещё раз, если он работает один'}
+ function draw(){
+  const h=hintText();hint.hidden=!h;hint.textContent=h;
+  pairBtn.classList.toggle('on',pairMode);pairBtn.setAttribute('aria-pressed',pairMode);
+  if(!roster.length){list.innerHTML='<div class="empty">Список пуст. Нажмите «+», чтобы добавить сотрудника</div>';return}
+  list.innerHTML=roster.map(r=>{const used=isUsed(r.id),sel=first!==null&&String(first)===String(r.id);
+   const tag=sel?'<span class="r-tag">1-й ✓</span>':used?'<span class="r-tag">в очереди</span>':'';
+   const del=(!pairMode&&!used)?'<button type="button" class="blue-btn r-del" data-del="'+r.id+'" aria-label="Удалить">✕</button>':'';
+   return '<div class="r-item'+(pairMode&&!used?' pick':'')+(sel?' sel':'')+(used?' used':'')+'" data-id="'+r.id+'"><span class="r-name">'+escapeHtml(r.name)+'</span>'+tag+del+'</div>'}).join('')}
+ function makeCard(ids){
+  const names=ids.map(id=>byId(id).name);
+  snapshot();
+  queue.splice(activeCount(),0,{id:Date.now()+Math.random(),name:names.join(' / '),status:'warehouse',statusSince:Date.now(),members:ids});
+  save();render();notice='Добавлено: '+names.join(' / ');first=null}
+ function pick(id){
+  if(isUsed(id)&&String(id)!==String(first))return;
+  if(first===null){first=id;notice='';draw();return}
+  if(String(first)===String(id)){makeCard([byId(id).id])}
+  else{if(isUsed(id))return;makeCard([byId(first).id,byId(id).id])}
+  draw()}
+ list.addEventListener('click',e=>{
+  const del=e.target.closest('[data-del]');
+  if(del){const r=byId(del.dataset.del);if(r&&!isUsed(r.id))uiConfirm('Удалить из списка: '+r.name+'?','Удалить',()=>{roster=roster.filter(x=>x!==r);saveR();draw()});return}
+  const row=e.target.closest('.r-item');if(!row||!pairMode)return;
+  const r=byId(row.dataset.id);if(r)pick(r.id)});
+ function addMember(){
+  const name=nameIn.value.trim().replace(/\s+/g,' ');if(!name)return;
+  if(roster.some(r=>r.name.toLowerCase()===name.toLowerCase())){nameIn.focus();return}
+  roster.push({id:Date.now()+Math.random(),name});saveR();nameIn.value='';draw();nameIn.focus()}
+ function setPair(on){pairMode=on;first=null;notice='';if(on)addRow.hidden=true;draw()}
+ pairBtn.onclick=()=>setPair(!pairMode);
+ document.getElementById('rosterAddBtn').onclick=()=>{setPair(false);addRow.hidden=!addRow.hidden;if(!addRow.hidden)setTimeout(()=>nameIn.focus(),50)};
+ document.getElementById('rosterSave').onclick=addMember;
+ nameIn.addEventListener('keydown',e=>{if(e.key==='Enter')addMember()});
+ function open(){pairMode=false;first=null;notice='';addRow.hidden=true;draw();ov.hidden=false;list.scrollTop=0}
+ function close(){ov.hidden=true;pairMode=false;first=null}
+ document.getElementById('rosterBtn').onclick=open;
+ window.__redrawRoster=()=>{if(!ov.hidden)draw()};window.__setRoster=a=>{roster=a};
+
+ // --- выбор напарника при добавлении работника
+ function closePartner(){const m=document.getElementById('partnerPicker');if(m)m.remove()}
+ function ensure(name){let r=roster.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!r){r={id:Date.now()+Math.random(),name};roster.push(r);saveR()}return r}
+ function askPartner(name,done){
+  name=name.replace(/\s+/g,' ');
+  const ex=roster.find(x=>x.name.toLowerCase()===name.toLowerCase());
+  if(ex&&isUsed(ex.id)){uiNotice(name+' уже в очереди');return}
+  closePartner();
+  const avail=roster.filter(r=>!isUsed(r.id)&&r.name.toLowerCase()!==name.toLowerCase());
+  const m=document.createElement('div');m.id='partnerPicker';m.className='picker-backdrop';
+  m.innerHTML='<div class="picker" role="dialog" aria-modal="true" style="max-height:88vh;overflow-y:auto"><h2>С кем будет работать '+escapeHtml(name)+'?</h2>'
+   +(avail.length?'<div class="roster-sec">Из списка сотрудников</div><div class="picker-options">'+avail.map(r=>'<button type="button" class="secondary" data-p="'+r.id+'">'+escapeHtml(r.name)+'</button>').join('')+'</div>':'')
+   +'<div class="roster-sec">Или впишите, если нет в списке</div><div class="roster-add"><input id="partnerName" placeholder="И. Фамилия" autocomplete="off"><button type="button" class="blue-btn" data-new>Добавить</button></div>'
+   +'<div class="picker-options" style="margin-top:9px"><button type="button" class="secondary" data-solo>Работает один</button></div><button type="button" class="picker-cancel" data-cancel>Отмена</button></div>';
+  function finish(partner){const a=ensure(name);makeCard(partner?[a.id,partner.id]:[a.id]);closePartner();draw();if(done)done()}
+  function addTyped(){
+   const input=m.querySelector('#partnerName'),val=input.value.trim().replace(/\s+/g,' ');if(!val)return;
+   if(val.toLowerCase()===name.toLowerCase()){input.focus();return}
+   const e=roster.find(x=>x.name.toLowerCase()===val.toLowerCase());
+   if(e&&isUsed(e.id)){uiNotice(val+' уже в очереди');return}
+   finish(ensure(val))}
+  m.addEventListener('click',e=>{
+   if(e.target===m||e.target.closest('[data-cancel]')){closePartner();return}
+   const pb=e.target.closest('[data-p]');if(pb){const r=byId(pb.dataset.p);if(r)finish(r);return}
+   if(e.target.closest('[data-solo]')){finish(null);return}
+   if(e.target.closest('[data-new]'))addTyped()});
+  m.querySelector('#partnerName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addTyped()}});
+  document.body.appendChild(m);
+ }
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePartner()});
+ window.rosterApi={askPartner};
+ document.getElementById('rosterClose').onclick=close;
+ ov.addEventListener('click',e=>{if(e.target===ov)close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)close()});
+})();
+
+// ----- нижняя навигация
+(function(){
+ const pages={
+  queue:{title:'Очередь',text:'',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'},
+  tasks:{title:'Задания',text:'Здесь будет отдельный раздел заданий экипажей.',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h10M9 12h10M9 19h10"/><path d="M4 5l1.5 1.5L7.5 4M4 12l1.5 1.5L7.5 11M4 19l1.5 1.5L7.5 18"/></svg>'},
+  history:{title:'История',text:'Здесь будет журнал событий и выполненных работ.',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>'},
+  profile:{title:'Профиль',text:'Информация об аккаунте и настройки приложения появятся здесь.',icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>'}
+ };
+ const tabs=[...document.querySelectorAll('.nav-tab')];
+ const content=document.getElementById('queueContent');
+ const placeholder=document.getElementById('tabPlaceholder');
+ const action=document.getElementById('tabPlaceholderAction');
+ let current='queue';
+ function select(tab){
+  if(!pages[tab])return;
+  current=tab;
+  if(tab!=='history'){
+   const historyOverlay=document.getElementById('histOverlay');
+   if(historyOverlay&&!historyOverlay.hidden)historyOverlay.hidden=true;
+   document.body.style.overflow='';
+  }
+  document.body.dataset.tab=tab;
+  tabs.forEach(b=>{const on=b.dataset.tab===tab;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  const isQueue=tab==='queue';
+  content.hidden=!isQueue;placeholder.hidden=isQueue;
+  if(tab==='history'){
+   placeholder.hidden=true;
+   document.getElementById('historyBtn').click();
+   return;
+  }
+  if(!isQueue){
+   document.getElementById('tabPlaceholderTitle').textContent=pages[tab].title;
+   document.getElementById('tabPlaceholderText').textContent=pages[tab].text;
+   document.getElementById('tabPlaceholderIcon').innerHTML=pages[tab].icon;
+   action.hidden=true;action.onclick=null;
+  }
+  if(tab==='profile'){
+   action.hidden=false;action.textContent=authUser?'Управление аккаунтом':'Войти';
+   action.onclick=()=>document.getElementById('authBtn').click();
+  }
+  if(tab==='tasks'&&authUser&&authUser.role==='crew'){
+   action.hidden=false;action.textContent='Открыть мои задания';
+   action.onclick=()=>document.getElementById('myTasksBtn').click();
+  }
+ }
+ tabs.forEach(b=>b.addEventListener('click',()=>select(b.dataset.tab)));
+ window.__selectAppTab=select;
+ select('queue');
+})();
+
+// ----- вход и роли
+function updateWho(){
+ try{
+  const el=document.getElementById('crewWho');if(!el)return;
+  let t='';
+  if(authUser&&authUser.role==='crew'){
+   const key=v=>String(v).replace(/[.#$\[\]\/]/g,'_');
+   const c=queue.find(p=>String(p.id)===String(authUser.crewId)||key(p.id)===key(authUser.crewId));
+   t=c?c.name:'';
+  }
+  if(el.textContent!==t)el.textContent=t;
+ }catch(e){}
+}
+function updateAuthBtn(){updateWho();const b=document.getElementById('authBtn');if(!b)return;b.classList.toggle('on',!!authUser);b.title=authUser?'Вы вошли':'Вход';b.setAttribute('aria-label',b.title)}
+function openAuth(){
+ const S=window.Store;if(!S||S.mode==='local')return;
+ const old=document.getElementById('authDlg');if(old)old.remove();
+ const m=document.createElement('div');m.id='authDlg';m.className='picker-backdrop';m.style.zIndex='50';
+ const box=document.createElement('div');box.className='picker';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+ const h=document.createElement('h2');box.appendChild(h);
+ const mk=(label,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;return b};
+ const opts=document.createElement('div');opts.className='picker-options';
+ if(authUser){
+  const crewKey=v=>String(v).replace(/[.#$\[\]\/]/g,'_');
+  const crewCard=authUser.role==='crew'?queue.find(p=>String(p.id)===String(authUser.crewId)||crewKey(p.id)===crewKey(authUser.crewId)):null;
+  h.textContent=authUser.role==='crew'?'Вы вошли как: '+(crewCard?crewCard.name:'экипаж'):'Вы вошли: '+(authUser.name||authUser.email);
+  const out=mk('Выйти','secondary'),cl=mk('Закрыть','secondary');
+  out.onclick=()=>{S.logout();m.remove()};cl.onclick=()=>m.remove();
+  opts.appendChild(out);opts.appendChild(cl);box.appendChild(opts);
+ }else{
+  h.textContent='Вход';
+  const code=document.createElement('input');code.inputMode='numeric';code.maxLength=5;code.placeholder='Код экипажа (5 цифр)';code.autocomplete='off';
+  const byCode=mk('Войти по коду'),codeErr=document.createElement('div');codeErr.className='auth-err';byCode.style.margin='8px 0 16px';
+  byCode.onclick=()=>{codeErr.textContent='';S.loginCode(code.value.trim()).then(()=>m.remove()).catch(e=>{const c=(e&&e.code)||(e&&e.message)||'';console.warn('loginCode',e);codeErr.textContent=c==='auth/network-request-failed'?'Нет связи с сервером. Проверьте интернет.':(c==='code'||/PERMISSION_DENIED/i.test(c)||/permission/i.test(c))?'Код неверный или истёк':'Не удалось войти ['+String(c||'ошибка').slice(0,60)+']'})};
+  box.appendChild(code);box.appendChild(codeErr);box.appendChild(byCode);
+  const em=document.createElement('input');em.type='text';em.placeholder='Логин';em.autocapitalize='off';em.autocomplete='username';em.style.marginBottom='8px';
+  const pw=document.createElement('input');pw.type='password';pw.placeholder='Пароль';pw.autocomplete='current-password';
+  const err=document.createElement('div');err.className='auth-err';
+  const go=mk('Войти'),cl=mk('Отмена','secondary');
+  const doLogin=()=>{err.textContent='';S.login(em.value.trim(),pw.value).then(()=>m.remove()).catch(e=>{const c=(e&&e.code)||'';console.warn('login',e);err.textContent=c==='auth/network-request-failed'?'Нет связи с сервером. Проверьте интернет.':c==='auth/too-many-requests'?'Слишком много попыток входа. Подождите несколько минут.':(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found'||c==='auth/invalid-email'||c==='auth/missing-password')?'Неверный логин или пароль':'Не удалось войти ['+(c||(e&&e.message)||'ошибка')+']'})};
+  go.onclick=doLogin;cl.onclick=()=>m.remove();
+  pw.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+  box.appendChild(em);box.appendChild(pw);box.appendChild(err);
+  opts.appendChild(go);opts.appendChild(cl);opts.style.marginTop='8px';box.appendChild(opts);
+ }
+ m.appendChild(box);m.addEventListener('click',e=>{if(e.target===m)m.remove()});
+ document.body.appendChild(m);
+}
+const pushEnableBtn=document.getElementById('pushEnableBtn');
+function syncPushBtnState(enabled){
+ if(!pushEnableBtn)return;
+ const isOn=!!enabled;
+ pushEnableBtn.classList.toggle('on',isOn);
+ pushEnableBtn.classList.toggle('off',!isOn);
+ pushEnableBtn.setAttribute('aria-pressed',isOn?'true':'false');
+ pushEnableBtn.title=isOn?'Уведомления включены (нажмите, чтобы выключить)':'Уведомления выключены (нажмите, чтобы включить)';
+ pushEnableBtn.setAttribute('aria-label',pushEnableBtn.title);
+}
+if(pushEnableBtn){
+ pushEnableBtn.onclick=async()=>{
+  const S=window.Store;if(!S||typeof S.enablePush!=='function'){uiNotice('Уведомления пока недоступны.');return}
+  const currentlyOn=localStorage.getItem('crewPushEnabled')==='1';
+  pushEnableBtn.disabled=true;
+  try{
+   if(currentlyOn){
+    if(typeof S.disablePush==='function'){await S.disablePush()}
+    localStorage.setItem('crewPushEnabled','0');
+    syncPushBtnState(false);
+    uiNotice('Уведомления выключены на этом устройстве.');
+   }else{
+    await S.enablePush();
+    localStorage.setItem('crewPushEnabled','1');
+    syncPushBtnState(true);
+    uiNotice('Уведомления включены на этом устройстве.');
+   }
+  }
+  catch(e){uiNotice(e&&e.message?e.message:'Не удалось изменить состояние уведомлений. Проверьте разрешение браузера.');}
+  finally{pushEnableBtn.disabled=false}
+ };
+}
+window.addEventListener('crew-push-message',e=>{
+ const n=e.detail&&e.detail.notification;if(n)uiNotice([n.title,n.body].filter(Boolean).join(': '));
+});
+function initStore(){
+ const S=window.Store;
+ if(S.mode==='local')document.body.classList.add('local');
+ document.getElementById('authBtn').onclick=openAuth;
+ S.onState(json=>{if(json!=null)applyRemote(json)});
+ if(S.onPhotoData)S.onPhotoData((kind,val)=>{
+  if(kind==='tasks')taskData=val;else acceptData=val||{};
+  render();if(!document.getElementById('crewTaskOverlay').hidden)drawCrewTasks(crewTaskFilterId,crewTaskPendingOnly);if(window.__redrawHist)window.__redrawHist();
+ });
+ S.onAuth(user=>{
+  authUser=user;canEdit=!!user&&S.isEditor(user);
+  document.getElementById('myTasksBtn').hidden=!(user&&user.role==='crew');
+  if(pushEnableBtn){const crew=!!(user&&user.role==='crew');pushEnableBtn.hidden=!crew;const enabled=crew&&localStorage.getItem('crewPushEnabled')==='1';syncPushBtnState(enabled)}
+  document.body.classList.toggle('viewer',!canEdit);
+  if(!canEdit){selectedId=null;['rosterOverlay'].forEach(id=>{const o=document.getElementById(id);if(o)o.hidden=true})}
+  updateAuthBtn();render();
+  if(window.__selectAppTab)window.__selectAppTab(document.body.dataset.tab||'queue');
+ });
+}
+if(window.Store)initStore();else window.addEventListener('store-ready',initStore,{once:true});
+</script>
+<script type="module" src="firebase-glue.js"></script>
+</body></html>
