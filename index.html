@@ -199,7 +199,8 @@ body[data-tab="profile"] .bg-photo::after{background-image:url("bg-profile.png")
 body.viewer .add-panel-wrap,body.viewer #expandAdd,body.viewer .actions,body.viewer #shuffle,body.viewer .del-card,body.viewer #histClear{display:none!important}
 body.viewer .person{cursor:default}
 body.viewer .person:active{background:rgba(16,28,46,.42);transform:none}
-.auth-btn[hidden],.my-tasks-btn[hidden],.history-btn[hidden]{display:none!important}\n.auth-btn{position:static;width:48px;height:48px;padding:0;border-radius:14px;background:rgba(18,30,49,.45);border:1px solid rgba(115,145,185,.3);color:var(--muted);box-shadow:none;display:flex;align-items:center;justify-content:center}
+.auth-btn[hidden],.my-tasks-btn[hidden],.history-btn[hidden]{display:none!important}
+.auth-btn{position:static;width:48px;height:48px;padding:0;border-radius:14px;background:rgba(18,30,49,.45);border:1px solid rgba(115,145,185,.3);color:var(--muted);box-shadow:none;display:flex;align-items:center;justify-content:center}
 .auth-btn svg{width:18px;height:18px}
 .auth-btn{color:#6dffb0;border-color:rgba(109,255,176,.55)}
 .auth-btn.on{color:#ff7182;border-color:rgba(255,113,130,.75);background:rgba(90,18,34,.48)}
@@ -272,59 +273,7 @@ body.local .auth-btn{display:none}
 .task-entry button{margin-top:10px;min-height:46px;width:100%;font-size:16px}
 .my-tasks-btn{position:static;z-index:auto;min-width:0;width:100%;height:48px;padding:0 8px;border-radius:14px;background:rgba(120,169,255,.9);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22);font-weight:750;white-space:nowrap}
 @media(max-width:520px){.task-flight-top{grid-template-columns:1fr 1.2fr .85fr}.task-flight-bottom{grid-template-columns:1fr 1fr 1fr}.task-flight input{padding:9px 6px;font-size:12px}.task-sheet{padding:12px}}
-/* Кнопка табло Пулково */
-.bottom-nav .pulkovo-board-btn{
-  grid-column:1/-1;
-  width:100%;
-  min-height:48px;
-  display:flex;
-  flex-direction:row;
-  gap:10px;
-  align-items:center;
-  justify-content:center;
-  border:1px solid rgba(84,199,255,.55);
-  border-radius:13px;
-  background:linear-gradient(135deg,#174b6c,#0c2742);
-  color:#eaf8ff;
-  font-size:13px;
-  font-weight:850;
-  letter-spacing:1.2px;
-}
-.bottom-nav .pulkovo-board-btn svg{
-  width:21px;
-  height:21px;
-  flex:none;
-}
-.pulkovo-screen{
-  position:fixed;
-  inset:0;
-  z-index:1000;
-  background:#091321;
-  display:flex;
-  flex-direction:column;
-  padding-top:env(safe-area-inset-top);
-}
-.pulkovo-screen[hidden]{display:none}
-.pulkovo-back{
-  position:absolute;
-  z-index:2;
-  top:calc(10px + env(safe-area-inset-top));
-  left:12px;
-  min-height:42px;
-  padding:0 15px;
-  border:1px solid rgba(84,199,255,.5);
-  border-radius:12px;
-  background:#091321;
-  color:#edf5ff;
-  font-size:14px;
-  font-weight:750;
-}
-.pulkovo-screen iframe{
-  width:100%;
-  height:100%;
-  flex:1;
-  border:0;
-}
+
 </style>
 <script src="firebase-config.js"></script>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -411,6 +360,10 @@ body.local .auth-btn{display:none}
 </button>
 </nav>
 
+<div class="pulkovo-screen" id="pulkovoBoardScreen" hidden>
+  <button type="button" class="pulkovo-back" id="pulkovoBoardBack">← Назад</button>
+  <iframe src="pulkovo-board.html" title="Табло Пулково" allow="fullscreen"></iframe>
+</div>
 <input type="file" id="photoInput" class="photo-input" accept="image/*">
 <div class="photo-layer photo-view" id="photoView" role="dialog" aria-modal="true" aria-labelledby="photoTitle" hidden><div class="photo-head"><h2 id="photoTitle"></h2><button type="button" class="secondary" id="photoClose" aria-label="Закрыть">✕</button></div><div class="photo-stage"><img id="photoImg" alt="Фото работы экипажа"><div class="photo-badge" id="photoBadge" hidden>✓ Принято</div></div><div class="photo-actions"><button type="button" id="photoAccept">Принять работу</button><button type="button" id="photoReplace">Заменить фото</button><button type="button" class="danger" id="photoDelete" aria-label="Удалить фотографию"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div></div>
 <div class="photo-layer photo-toast" id="photoBusy" role="status" hidden>Загружаем фото… Не закрывайте приложение</div>
