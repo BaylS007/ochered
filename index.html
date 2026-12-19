@@ -1128,13 +1128,13 @@ function openAuth(){
   h.textContent='Вход';
   const code=document.createElement('input');code.inputMode='numeric';code.maxLength=5;code.placeholder='Код экипажа (5 цифр)';code.autocomplete='off';
   const byCode=mk('Войти по коду'),codeErr=document.createElement('div');codeErr.className='auth-err';byCode.style.margin='8px 0 16px';
-  byCode.onclick=()=>{codeErr.textContent='';S.loginCode(code.value.trim()).then(()=>m.remove()).catch(()=>{codeErr.textContent='Код неверный или истёк'})};
+  byCode.onclick=()=>{codeErr.textContent='';S.loginCode(code.value.trim()).then(()=>m.remove()).catch(e=>{const c=(e&&e.code)||(e&&e.message)||'';console.warn('loginCode',e);codeErr.textContent=c==='auth/network-request-failed'?'Нет связи с сервером. Проверьте интернет.':(c==='code'||/PERMISSION_DENIED/i.test(c)||/permission/i.test(c))?'Код неверный или истёк':'Не удалось войти ['+String(c||'ошибка').slice(0,60)+']'})};
   box.appendChild(code);box.appendChild(codeErr);box.appendChild(byCode);
   const em=document.createElement('input');em.type='text';em.placeholder='Логин';em.autocapitalize='off';em.autocomplete='username';em.style.marginBottom='8px';
   const pw=document.createElement('input');pw.type='password';pw.placeholder='Пароль';pw.autocomplete='current-password';
   const err=document.createElement('div');err.className='auth-err';
   const go=mk('Войти'),cl=mk('Отмена','secondary');
-  const doLogin=()=>{err.textContent='';S.login(em.value.trim(),pw.value).then(()=>m.remove()).catch(()=>{err.textContent='Неверный логин или пароль'})};
+  const doLogin=()=>{err.textContent='';S.login(em.value.trim(),pw.value).then(()=>m.remove()).catch(e=>{const c=(e&&e.code)||'';console.warn('login',e);err.textContent=c==='auth/network-request-failed'?'Нет связи с сервером. Проверьте интернет.':c==='auth/too-many-requests'?'Слишком много попыток входа. Подождите несколько минут.':(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found'||c==='auth/invalid-email'||c==='auth/missing-password')?'Неверный логин или пароль':'Не удалось войти ['+(c||(e&&e.message)||'ошибка')+']'})};
   go.onclick=doLogin;cl.onclick=()=>m.remove();
   pw.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
   box.appendChild(em);box.appendChild(pw);box.appendChild(err);
