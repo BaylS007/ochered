@@ -5,7 +5,7 @@ const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
 
 // Публичные настройки Firebase.
 const FALLBACK_CONFIG = {
-  apiKey: 'AIzaSyBTmfY9ekMzdKB4akxVh8VxWnBQufAoY3k',
+  apiKey: 'AIzaSyBTmfY9ekMzdKB4akxVh8V8WnBQufAoY3k',
   authDomain: 'ochered-cargo.firebaseapp.com',
   databaseURL: 'https://ochered-cargo-default-rtdb.europe-west1.firebasedatabase.app',
   projectId: 'ochered-cargo',
@@ -35,7 +35,7 @@ const owners = [owner, 'cargogtp@queue.local'].filter(Boolean);
 const DIRECTOR = 'ruckspog@queue.local';
 
 const PUSH_WORKER_URL = 'https://crew-photo-upload.evgeny55komolov.workers.dev/';
-const PUSH_VAPID_KEY = 'BBtvAg2lcFJunYjgZnMryf0IKo3L8-EKOqjv1I937dv-6HpEMjpfvfgzbR7QBJuoEQtX5sVKGnPv7NqDSbMvEsA';
+const PUSH_VAPID_KEY = 'BBtvAg2lcFJunYjgZnMryf0IKk3L8-EKOqjv1I937dv-6HpEMjpfvfgzbR7QBJuoEQtX5sVKGnPv7NqDSbMvEsA';
 
 const PUSH_DEVICE_KEY = 'ochered_push_device_id';
 
