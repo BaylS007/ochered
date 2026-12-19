@@ -1,11 +1,10 @@
-
 // Связь приложения с общей базой данных (Firebase Realtime Database + вход по почте).
-// ВЕРСИЯ 3: настройки Firebase встроены (FALLBACK_CONFIG), красной полосы больше нет.
+// ВЕРСИЯ 4: настройки Firebase встроены (FALLBACK_CONFIG), ключ API исправлен.
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
 
 // Публичные настройки Firebase.
 const FALLBACK_CONFIG = {
-  apiKey: 'AIzaSyBTmfY9ekMzdKB4akxVhV8oWnBQufAoY3k',
+  apiKey: 'AIzaSyBTmfY9ekMzdKB4akvXhV8oWnBQufAoY3k',
   authDomain: 'ochered-cargo.firebaseapp.com',
   databaseURL: 'https://ochered-cargo-default-rtdb.europe-west1.firebasedatabase.app',
   projectId: 'ochered-cargo',
@@ -1126,4 +1125,3 @@ async function firebaseStore() {
     window.dispatchEvent(new Event('store-ready'));
   }
 })();
-
