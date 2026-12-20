@@ -138,16 +138,58 @@ input{
 input::placeholder{color:#71869e}
 input[type=date],input[type=time]{color-scheme:dark}
 .time-filters{
- display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:10px;
+ margin-top:12px;
 }
-.filter-label{color:var(--muted);font-size:11px;margin:0 0 5px 2px}
+.filter-group{
+ min-width:0;
+ display:flex;
+ flex-direction:column;
+ gap:6px;
+}
+.filter-label{
+ color:var(--muted);
+ font-size:11px;
+ font-weight:650;
+ margin:0 0 0 2px;
+ line-height:1.2;
+}
 .filter-field{
  min-width:0;
+ width:100%;
  background:rgba(16,28,46,.55);
  border:1px solid rgba(125,155,195,.28);
- border-radius:12px;padding:0 12px
+ border-radius:12px;
+ padding:0 10px;
+ height:44px;
+ display:flex;
+ align-items:center;
+ overflow:hidden;
 }
-.filter-field input{padding:11px 0}
+.filter-field input[type=time]{
+ width:100%;
+ min-width:0;
+ max-width:100%;
+ height:42px;
+ padding:0;
+ margin:0;
+ border:0;
+ background:transparent;
+ color:var(--text);
+ font-size:15px;
+ font-weight:650;
+ font-variant-numeric:tabular-nums;
+ -webkit-appearance:none;
+ appearance:none;
+}
+.filter-field input[type=time]::-webkit-calendar-picker-indicator{
+ opacity:.55;
+ filter:invert(1);
+ cursor:pointer;
+ margin-left:4px;
+}
 .filter-actions{
  display:flex;align-items:center;justify-content:space-between;
  gap:10px;margin-top:10px
@@ -248,6 +290,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 }
 @media(max-width:360px){
  .time-filters{grid-template-columns:1fr}
+ .filter-field{height:46px}
  .flight-top{align-items:flex-start}
  .status{font-size:10px}
 }
@@ -302,13 +345,13 @@ input[type=date],input[type=time]{color-scheme:dark}
  </div>
 
  <div class="time-filters">
-  <div>
+  <div class="filter-group">
    <div class="filter-label" id="timeFromLabel">Время прилёта от</div>
    <label class="filter-field">
     <input id="timeFrom" type="time" aria-label="Время от">
    </label>
   </div>
-  <div>
+  <div class="filter-group">
    <div class="filter-label" id="timeToLabel">Время прилёта до</div>
    <label class="filter-field">
     <input id="timeTo" type="time" aria-label="Время до">
