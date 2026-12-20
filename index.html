@@ -9,6 +9,7 @@
 :root{color-scheme:dark;--panel:#1b273a;--text:#f4f7fb;--muted:#aab7ca;--accent:#78a9ff}
 *{box-sizing:border-box}
 body{margin:0;background:#0b1424;color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;position:relative;overflow-x:hidden}
+body.locked main,body.locked .bottom-nav,body.locked .auth-btn,body.locked .my-tasks-btn,body.locked .history-btn,body.locked .hist-backdrop,body.locked .task-overlay,body.locked .photo-layer,body.locked .pulkovo-screen{display:none!important}
 .bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .bg-photo{position:absolute;inset:0;background:url("airport-background.jpg") center center/cover no-repeat;transform:scale(1.05)}
 @media (min-width:900px){.bg-photo{background-image:url("airport-desktop.jpg")}}
@@ -293,7 +294,7 @@ body.local .auth-btn{display:none}
 <meta name="apple-mobile-web-app-title" content="Очередь экипажей">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
-<body class="viewer" data-tab="queue">
+<body class="viewer locked" data-tab="queue">
 <div class="bg" aria-hidden="true">
   <div class="bg-photo"></div>
   <div class="clouds">
@@ -351,7 +352,7 @@ body.local .auth-btn{display:none}
 <div class="hist-backdrop" id="histOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle"><div class="hist-head"><h2 id="histTitle">История</h2><div class="row"><button type="button" class="blue-btn sq" id="histClear" title="Очистить историю" aria-label="Очистить историю"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg></button><button type="button" class="hist-close" id="histClose" aria-label="Закрыть">✕</button></div></div><div class="hist-list" id="histList"></div></div></div>
 <div class="hist-backdrop" id="rosterOverlay" hidden><div class="hist-sheet" role="dialog" aria-modal="true" aria-labelledby="rosterTitle"><div class="hist-head"><h2 id="rosterTitle">Сотрудники</h2><div class="row"><button type="button" class="blue-btn sq" id="pairBtn" title="Собрать бригаду" aria-label="Собрать бригаду" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="7" r="3.5"/><path d="M3 20v-1a5 5 0 0 1 5-5h2a5 5 0 0 1 5 5v1"/><path d="M16 3.5a3.5 3.5 0 0 1 0 7"/><path d="M21 20v-1a5 5 0 0 0-3.5-4.8"/></svg></button><button type="button" class="blue-btn sq plus" id="rosterAddBtn" title="Добавить сотрудника" aria-label="Добавить сотрудника">+</button><button type="button" class="blue-btn sq" id="rosterClose" aria-label="Закрыть">✕</button></div></div><div class="roster-add" id="rosterAddRow" hidden><input id="rosterName" placeholder="И. Фамилия" autocomplete="off"><button type="button" class="blue-btn" id="rosterSave">Добавить</button></div><div class="roster-hint" id="rosterHint" hidden></div><div class="hist-list" id="rosterList"></div></div></div>
 
-<div class="task-overlay" id="taskEditor" hidden><div class="task-sheet" role="dialog" aria-modal="true" aria-labelledby="taskEditorTitle"><div class="task-head"><h2 id="taskEditorTitle">Новое задание</h2><button type="button" class="secondary" id="taskEditorClose">✕</button></div><div id="taskCrewChoices" class="task-crew-list"></div><div id="taskFlights"></div><div class="task-actions"><button type="button" class="secondary" id="taskAddFlight">+ Рейс</button><button type="button" class="secondary" id="taskAddCrew">+ Экипаж</button><button type="button" id="taskSave">Назначить</button></div></div></div>
+<div class="task-overlay" id="taskEditor" hidden><div class="task-sheet" role="dialog" aria-modal="true" aria-labelledby="taskEditorTitle"><div class="task-head"><h2 id="taskEditorTitle">Новое задание</h2><button type="button" class="secondary" id="taskEditorClose">✕</button></div><div id="taskCrewChoices" class="task-crew-list"></div><div id="taskFlights"></div><div class="task-actions"><button type="button" class="secondary" id="taskAddFlight">+ Рейс</button><button type="button" class="secondary" id="taskAddCrew">+ Экипаж</button><button type="button" class="taskSave" id="taskSave">Назначить</button></div></div></div>
 <div class="task-overlay" id="crewTaskOverlay" hidden><div class="task-sheet" role="dialog" aria-modal="true" aria-labelledby="crewTaskTitle"><div class="task-head"><h2 id="crewTaskTitle">Мои задания</h2><button type="button" class="blue-btn sq" id="crewTaskClear" title="Очистить задания экипажа" aria-label="Очистить задания экипажа" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg></button><button type="button" class="secondary" id="crewTaskClose">✕</button></div><div id="crewTaskList"></div></div></div>
 <button type="button" class="auth-btn" id="authBtn" aria-label="Вход" title="Вход" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
 <button type="button" class="my-tasks-btn" id="myTasksBtn" hidden>Мои задания</button>
@@ -371,16 +372,15 @@ body.local .auth-btn{display:none}
 
 <div class="pulkovo-screen" id="pulkovoBoardScreen" hidden>
   <button type="button" class="pulkovo-back" id="pulkovoBoardBack">← Назад</button>
-  <iframe src="pulkovo-board.html" title="Табло Пулково" allow="fullscreen"></iframe>
+  <iframe data-src="pulkovo-board.html" title="Табло Пулково" allow="fullscreen"></iframe>
 </div>
 <input type="file" id="photoInput" class="photo-input" accept="image/*">
 <div class="photo-layer photo-view" id="photoView" role="dialog" aria-modal="true" aria-labelledby="photoTitle" hidden><div class="photo-head"><h2 id="photoTitle"></h2><button type="button" class="secondary" id="photoClose" aria-label="Закрыть">✕</button></div><div class="photo-stage"><img id="photoImg" alt="Фото работы экипажа"><div class="photo-badge" id="photoBadge" hidden>✓ Принято</div></div><div class="photo-actions"><button type="button" id="photoAccept">Принять работу</button><button type="button" id="photoReplace">Заменить фото</button><button type="button" class="danger" id="photoDelete" aria-label="Удалить фотографию"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div></div>
 <div class="photo-layer photo-toast" id="photoBusy" role="status" hidden>Загружаем фото… Не закрывайте приложение</div>
 <script>
 const CACHE_KEY='queueState_cache';
-function readCache(){try{return localStorage.getItem(CACHE_KEY)}catch(e){return null}}
-const STATE=(function(){try{const o=JSON.parse(readCache());return o&&typeof o==='object'?o:{}}catch(e){return {}}})();
-let queue=Array.isArray(STATE.queue)?STATE.queue:[],history=Array.isArray(STATE.undo)?STATE.undo:[];
+const STATE={};
+let queue=[],history=[];
 let canEdit=false,authUser=null;
 // ----- диалоги внутри страницы
 function uiDialog(text,buttons){
@@ -415,6 +415,7 @@ async function doSave(){
  if(pubAgain){pubAgain=false;persist()}
 }
 function applyRemote(json){
+ if(!authUser)return;
  if(pubTimer||pubBusy)return;
  let o=null;try{o=JSON.parse(json)}catch(e){}
  if(!o||typeof o!=='object')return;
@@ -433,8 +434,7 @@ const ICONS={
  warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>'
 };
 let pickerWorkerId=null;
-const LOG_KEY='workerQueueApp_statusLog';
-let statusLog=Array.isArray(STATE.log)?STATE.log:[];
+let statusLog=[];
 function formatHm(ts){if(!ts)return '';const d=new Date(ts);if(isNaN(d))return '';return d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false})}
 function findStatusSince(person){
  if(person.statusSince)return formatHm(person.statusSince);
@@ -445,12 +445,8 @@ function findStatusSince(person){
  return '';
 }
 function logStatus(name,from,to,ts){statusLog.push({n:name,f:from||'warehouse',t:to,ts:ts||Date.now()});if(statusLog.length>300)statusLog.shift();persist()}
-// Старые записи без статуса считаем находящимися на складе.
-let migrated=false;queue.forEach(person=>{if(!person.status){person.status='warehouse';migrated=true}});
 function isInQueue(person){return !person.status||person.status==='warehouse'}
 function activeCount(){return queue.filter(isInQueue).length}
-const orderedQueue=[...queue.filter(isInQueue),...queue.filter(person=>!isInQueue(person))];
-if(orderedQueue.some((person,index)=>person!==queue[index])){queue=orderedQueue;migrated=true}
 function save(){persist()}
 function snapshot(){history.push(JSON.stringify(queue));if(history.length>20)history.shift()}
 function add(){const input=document.getElementById('newName'),name=input.value.trim();if(!name)return;window.rosterApi.askPartner(name,()=>{input.value='';input.focus()})}
@@ -477,7 +473,6 @@ const PHOTO_CLOUD='msb9n6ya';
 const photoMedia=window.matchMedia('(max-width:899px)');
 let photoViewId=null,photoPickId=null,photoBusyId=null;
 function photoUrl(p){const u=p&&(p.workPhoto||(p.taskId&&taskData&&taskData[p.taskId]&&taskData[p.taskId].url));return typeof u==='string'&&u.startsWith('https://res.cloudinary.com/'+PHOTO_CLOUD+'/')?u:''}
-// taskData и acceptData живут в отдельных ветках базы, queueState они не меняют
 let taskData=null,acceptData={},photoViewTask=null,photoMode=false,acceptBusy=false,crewTaskFilterId=null,crewTaskPendingOnly=false;
 const taskPending=new Set();
 var stateLoaded;
@@ -493,7 +488,6 @@ function ensureTasks(){
    .catch(()=>uiNotice('Задание не сохранено. Проверьте правила Firebase и обновите страницу.'))
    .finally(()=>taskPending.delete(key));
  });
- // принятая работа переводит экипаж «В работу» (один раз на задание)
  const p=queue.find(x=>x.taskId&&!x.workPhoto&&acceptData[x.taskId]&&x.movedTask!==x.taskId);
  if(!p)return;
  p.movedTask=p.taskId;
@@ -637,7 +631,6 @@ async function fetchJson(url,options,what,ms){
   throw e;
  }finally{clearTimeout(timer)}
 }
-// Формат обмена с Worker собран здесь: при другом формате менять только эту функцию.
 async function getUploadSignature(){
  if(!window.Store||!window.Store.getIdToken)throw new Error('Загрузка фото доступна только при подключённом Firebase.');
  const token=await window.Store.getIdToken();
@@ -665,7 +658,6 @@ async function uploadPhoto(id,file){
    catch(e){lastErr=e;if(attempt<2)await new Promise(r=>setTimeout(r,900*Math.pow(2,attempt)))}
   }
   if(!d)throw lastErr||new Error('Ошибка загрузки фото.');
-  // Ищем экипаж заново: пока шла загрузка, очередь могла измениться.
   const p=queue.find(x=>x.id===id);
   if(!p)throw new Error('Экипаж уже удалён из очереди, фото не сохранено.');
   if(!canEdit)throw new Error('Вы вышли из аккаунта, фото не сохранено.');
@@ -740,7 +732,6 @@ function drawCrewTasks(filterCrewId,pendingOnly=false){
  const list=document.getElementById('crewTaskList');if(!list)return;list.innerHTML='';
  crewTaskPendingOnly=!!pendingOnly;
  crewTaskFilterId=filterCrewId!=null&&filterCrewId!==''?String(filterCrewId):null;
- // для сотрудника без явного фильтра — только его задания
  if(crewTaskFilterId==null&&authUser&&authUser.role==='crew'){
   const cid=authUser.crewId||authUser.queueId||authUser.uid||authUser.id;
   if(cid!=null)crewTaskFilterId=String(cid);
@@ -759,7 +750,7 @@ function drawCrewTasks(filterCrewId,pendingOnly=false){
    return false;
   });
  }
- if(!entries.length){list.innerHTML='<div class="empty">'+(crewTaskPendingOnly?'У вас нет рейсов сейчас':(crewTaskFilterId?'У вас нет рейсов сейчас':'У вас нет рейсов сейчас'))+'</div>';return}
+ if(!entries.length){list.innerHTML='<div class="empty">У вас нет рейсов сейчас</div>';return}
  entries.forEach(([id,t])=>{
   const box=document.createElement('div');box.className='task-entry';
   const head=document.createElement('div');head.className='task-entry-head';head.textContent=new Date(t.createdAt||Date.now()).toLocaleString('ru-RU',{dateStyle:'short',timeStyle:'short'});
@@ -880,7 +871,6 @@ if(stId==='working')ringInner=ICONS.takeoff;
  syncPhotoView();
  setTimeout(ensureTasks);
 }
-// Long press selects a worker; tapping another worker swaps their positions.
 document.addEventListener('touchstart',e=>{const row=e.target.closest&&e.target.closest('.person');if(!row)return;const t=e.touches[0];startHold(Number(row.dataset.id),t.clientX,t.clientY)},{passive:true});
 document.addEventListener('touchmove',e=>{if(!pressedId)return;const t=e.touches[0];if(Math.abs(t.clientX-pressX)>12||Math.abs(t.clientY-pressY)>12)cancelHold()},{passive:true});
 document.addEventListener('touchend',()=>cancelHold(),{passive:true});
@@ -910,8 +900,6 @@ document.getElementById('formBrigades').onclick=()=>setAddCollapsed(true);
 expandAdd.onclick=()=>setAddCollapsed(false);
 try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){}
 
-render();
-
 (function(){
  const t=document.getElementById('clockTime'),d=document.getElementById('clockDate');
  function tick(){const n=new Date();
@@ -937,7 +925,7 @@ render();
   for(const ev of events){const k=dayKey(ev.ts);if(k!==last){html+='<div class="hist-day">'+escapeHtml(dayTitle(ev.ts))+'</div>';last=k}
    const time=new Date(ev.ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false});
    if(ev.kind==='status'){const e=ev.data;html+='<div class="hist-item"><div class="hist-main"><div class="hist-name">'+escapeHtml(e.n)+'</div><div class="hist-change"><span class="hs-'+escapeHtml(e.f)+'">'+escapeHtml(label(e.f))+'</span><i>→</i><span class="hs-'+escapeHtml(e.t)+'">'+escapeHtml(label(e.t))+'</span></div></div><div class="hist-time">'+time+'</div></div>'}
-   else{const t=ev.data,fl=sortedFlights(t.flights);const first=fl[0]||{};const summary=fl.map(f=>(f.flight||'')+' '+(f.destination||'')+' '+(f.time||'')).join(' · ');const photo=photoUrl({workPhoto:t.url});html+='<div class="hist-item"><div class="hist-main"><div class="hist-name">'+escapeHtml(t.crewName||'Экипаж')+'</div><div class="hist-change">Задание: '+escapeHtml(summary||'Фото работы')+'</div>'+(acceptData[ev.id]?'<div class="hist-change">✓ Принято'+(acceptData[ev.id].at?' · '+escapeHtml(new Date(Number(acceptData[ev.id].at)).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false})):'')+'</div>':'<div class="hist-change">Ожидает принятия</div>')+(photo?'<button type="button" class="photo-row" aria-label="Открыть фотографию" data-photo-task="'+escapeHtml(ev.id)+'"><img loading="lazy" src="'+escapeHtml(photo.replace('/upload/','/upload/c_fill,w_96,h_96/'))+'" alt=""></button>':'')+'</div><div class="hist-time">'+time+'</div></div>'}
+   else{const t=ev.data,fl=sortedFlights(t.flights);const summary=fl.map(f=>(f.flight||'')+' '+(f.destination||'')+' '+(f.time||'')).join(' · ');const photo=photoUrl({workPhoto:t.url});html+='<div class="hist-item"><div class="hist-main"><div class="hist-name">'+escapeHtml(t.crewName||'Экипаж')+'</div><div class="hist-change">Задание: '+escapeHtml(summary||'Фото работы')+'</div>'+(acceptData[ev.id]?'<div class="hist-change">✓ Принято'+(acceptData[ev.id].at?' · '+escapeHtml(new Date(Number(acceptData[ev.id].at)).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false})):'')+'</div>':'<div class="hist-change">Ожидает принятия</div>')+(photo?'<button type="button" class="photo-row" aria-label="Открыть фотографию" data-photo-task="'+escapeHtml(ev.id)+'"><img loading="lazy" src="'+escapeHtml(photo.replace('/upload/','/upload/c_fill,w_96,h_96/'))+'" alt=""></button>':'')+'</div><div class="hist-time">'+time+'</div></div>'}
   }
   list.innerHTML=html;
   list.querySelectorAll('[data-photo-task]').forEach(b=>b.onclick=()=>{photoViewTask=b.dataset.photoTask;photoViewId=null;openPhotoView()});
@@ -979,8 +967,7 @@ render();
 })();
 
 (function(){
- const RKEY='workerQueueApp_roster';
- let roster=Array.isArray(STATE.roster)?STATE.roster:[];window.__getRoster=()=>roster;
+ let roster=[];window.__getRoster=()=>roster;
  const ov=document.getElementById('rosterOverlay'),list=document.getElementById('rosterList'),
   hint=document.getElementById('rosterHint'),addRow=document.getElementById('rosterAddRow'),
   nameIn=document.getElementById('rosterName'),pairBtn=document.getElementById('pairBtn');
@@ -1028,9 +1015,8 @@ render();
  function open(){pairMode=false;first=null;notice='';addRow.hidden=true;draw();ov.hidden=false;list.scrollTop=0}
  function close(){ov.hidden=true;pairMode=false;first=null}
  document.getElementById('rosterBtn').onclick=open;
- window.__redrawRoster=()=>{if(!ov.hidden)draw()};window.__setRoster=a=>{roster=a};
+ window.__redrawRoster=()=>{if(!ov.hidden)draw()};window.__setRoster=a=>{roster=Array.isArray(a)?a:[]};
 
- // --- выбор напарника при добавлении работника
  function closePartner(){const m=document.getElementById('partnerPicker');if(m)m.remove()}
  function ensure(name){let r=roster.find(x=>x.name.toLowerCase()===name.toLowerCase());if(!r){r={id:Date.now()+Math.random(),name};roster.push(r);saveR()}return r}
  function askPartner(name,done){
@@ -1210,6 +1196,20 @@ function initStore(){
  });
  S.onAuth(user=>{
   authUser=user;canEdit=!!user&&S.isEditor(user);
+  const hasRole=!!(user&&(user.role==='dispatcher'||user.role==='director'||user.role==='crew'||user.email==='local'));
+  document.body.classList.toggle('locked',!hasRole);
+  if(!hasRole){
+   queue=[];history=[];statusLog=[];taskData=null;acceptData={};stateLoaded=false;selectedId=null;
+   if(window.__setRoster)window.__setRoster([]);
+   try{localStorage.removeItem(CACHE_KEY)}catch(e){}
+   ['histOverlay','rosterOverlay','taskEditor','crewTaskOverlay','photoView','pulkovoBoardScreen'].forEach(id=>{const o=document.getElementById(id);if(o)o.hidden=true});
+   const iframe=document.querySelector('#pulkovoBoardScreen iframe');
+   if(iframe)iframe.removeAttribute('src');
+   document.body.style.overflow='';
+   updateAuthBtn();
+   if(S.mode!=='local')openAuth();
+   return;
+  }
   document.getElementById('myTasksBtn').hidden=!(user&&user.role==='crew');
   if(pushEnableBtn){const crew=!!(user&&user.role==='crew');pushEnableBtn.hidden=!crew;const enabled=crew&&localStorage.getItem('crewPushEnabled')==='1';syncPushBtnState(enabled)}
   document.body.classList.toggle('viewer',!canEdit);
@@ -1228,6 +1228,11 @@ if(window.Store)initStore();else window.addEventListener('store-ready',initStore
   if (!btn || !screen || !back) return;
 
   function openBoard() {
+    if (!authUser) { openAuth(); return; }
+    const iframe = screen.querySelector('iframe');
+    if (iframe && !iframe.getAttribute('src') && iframe.dataset.src) {
+      iframe.src = iframe.dataset.src;
+    }
     screen.hidden = false;
     document.body.style.overflow = 'hidden';
   }
