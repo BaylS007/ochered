@@ -43,6 +43,32 @@ button,input{font:inherit}
  background:linear-gradient(180deg,rgba(5,13,27,.42),rgba(5,13,27,.58) 45%,rgba(5,13,27,.74));
 }
 
+/* Летающие облачка из index.html */
+.clouds{position:absolute;inset:0;overflow:hidden}
+.cloud{
+  position:absolute;
+  height:auto;
+  will-change:transform;
+  opacity:.55;
+  filter:drop-shadow(0 4px 12px rgba(255,255,255,.15));
+}
+.cloud svg{display:block;width:100%;height:auto}
+.cloud.c1{width:min(320px,55vw);top:6%;left:-25%;animation:drift1 32s linear infinite;animation-delay:-8s}
+.cloud.c2{width:min(420px,70vw);top:18%;left:-40%;opacity:.4;animation:drift2 45s linear infinite;animation-delay:-22s}
+.cloud.c3{width:min(280px,48vw);top:38%;left:-30%;opacity:.48;animation:drift3 38s linear infinite;animation-delay:-12s}
+.cloud.c4{width:min(360px,62vw);top:58%;left:-35%;opacity:.35;animation:drift4 52s linear infinite;animation-delay:-30s}
+.cloud.c5{width:min(240px,42vw);top:12%;left:-20%;opacity:.5;animation:drift5 28s linear infinite;animation-delay:-5s}
+.cloud.c6{width:min(300px,52vw);top:72%;left:-28%;opacity:.32;animation:drift6 42s linear infinite;animation-delay:-18s}
+@keyframes drift1{0%{transform:translateX(0) translateY(0)}100%{transform:translateX(145vw) translateY(8px)}}
+@keyframes drift2{0%{transform:translateX(0) translateY(0)}100%{transform:translateX(160vw) translateY(-14px)}}
+@keyframes drift3{0%{transform:translateX(0) translateY(0)}100%{transform:translateX(150vw) translateY(10px)}}
+@keyframes drift4{0%{transform:translateX(0) translateY(0)}100%{transform:translateX(155vw) translateY(-6px)}}
+@keyframes drift5{0%{transform:translateX(0) translateY(0)}100%{transform:translateX(140vw) translateY(12px)}}
+@keyframes drift6{0%{transform:translateX(0) translateY(0)}100%{transform:translateX(148vw) translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){
+  .cloud{animation:none!important;opacity:.2;left:10%!important}
+}
+
 .app{
  position:relative;z-index:1;
  width:min(640px,100%);
@@ -172,6 +198,26 @@ input[type=date]{color-scheme:dark}
 <body>
 <div class="bg" aria-hidden="true">
  <div class="bg-photo"></div>
+ <div class="clouds">
+  <div class="cloud c1"><svg viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+   <ellipse cx="60" cy="48" rx="42" ry="22" fill="rgba(255,255,255,.85)"/>
+   <ellipse cx="100" cy="38" rx="48" ry="28" fill="rgba(255,255,255,.9)"/>
+   <ellipse cx="140" cy="48" rx="40" ry="20" fill="rgba(255,255,255,.8)"/>
+   <ellipse cx="85" cy="52" rx="55" ry="18" fill="rgba(240,248,255,.75)"/>
+  </svg></div>
+  <div class="cloud c3"><svg viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+   <ellipse cx="60" cy="48" rx="42" ry="22" fill="rgba(255,255,255,.85)"/>
+   <ellipse cx="100" cy="38" rx="48" ry="28" fill="rgba(255,255,255,.9)"/>
+   <ellipse cx="140" cy="48" rx="40" ry="20" fill="rgba(255,255,255,.8)"/>
+   <ellipse cx="85" cy="52" rx="55" ry="18" fill="rgba(240,248,255,.75)"/>
+  </svg></div>
+  <div class="cloud c5"><svg viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+   <ellipse cx="60" cy="48" rx="42" ry="22" fill="rgba(255,255,255,.85)"/>
+   <ellipse cx="100" cy="38" rx="48" ry="28" fill="rgba(255,255,255,.9)"/>
+   <ellipse cx="140" cy="48" rx="40" ry="20" fill="rgba(255,255,255,.8)"/>
+   <ellipse cx="85" cy="52" rx="55" ry="18" fill="rgba(240,248,255,.75)"/>
+  </svg></div>
+ </div>
  <div class="bg-shade"></div>
 </div>
 
