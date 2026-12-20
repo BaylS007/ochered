@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1424">
-<title>PULKOVO RADAR — Табло рейсов</title>
+<title>PULKOVO RADAR — Поиск рейса</title>
 
 <style>
 :root{
@@ -98,12 +98,12 @@ h1{font-size:clamp(24px,5vw,32px);margin:8px 0 6px;letter-spacing:-.5px;font-wei
 }
 
 .tabs{
- display:grid;grid-template-columns:1fr 1fr;gap:6px;
+ display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
  padding:5px;
  margin:10px 0 14px;
 }
 .tab{
- border:0;border-radius:12px;padding:13px 8px;
+ border:0;border-radius:12px;padding:12px 8px;
  color:var(--muted);background:transparent;font-weight:750;cursor:pointer;
  transition:background .2s,color .2s;
 }
@@ -119,7 +119,7 @@ h1{font-size:clamp(24px,5vw,32px);margin:8px 0 6px;letter-spacing:-.5px;font-wei
  color:var(--muted);margin:0 0 10px
 }
 .controls{
- display:grid;grid-template-columns:minmax(0,1fr) 150px;
+ display:grid;grid-template-columns:minmax(0,1fr) 156px auto;
  gap:8px
 }
 .field{
@@ -136,63 +136,25 @@ input{
  outline:0;color:var(--text);padding:13px 0
 }
 input::placeholder{color:#71869e}
-input[type=date],input[type=time]{color-scheme:dark}
-.time-filters{
- display:grid;
- grid-template-columns:1fr 1fr;
- gap:10px;
- margin-top:12px;
-}
-.filter-group{
- min-width:0;
- display:flex;
- flex-direction:column;
- gap:6px;
-}
-.filter-label{
- color:var(--muted);
- font-size:11px;
- font-weight:650;
- margin:0 0 0 2px;
- line-height:1.2;
-}
-.filter-field{
- min-width:0;
- width:100%;
- background:rgba(16,28,46,.55);
- border:1px solid rgba(125,155,195,.28);
+input[type=date]{color-scheme:dark}
+
+.search-btn{
+ border:1px solid rgba(120,169,255,.45);
+ background:rgba(120,169,255,.88);
+ color:#091321;
+ padding:0 16px;
+ min-height:46px;
  border-radius:12px;
- padding:0 10px;
- height:44px;
- display:flex;
- align-items:center;
- overflow:hidden;
-}
-.filter-field input[type=time]{
- width:100%;
- min-width:0;
- max-width:100%;
- height:42px;
- padding:0;
- margin:0;
- border:0;
- background:transparent;
- color:var(--text);
- font-size:15px;
- font-weight:650;
- font-variant-numeric:tabular-nums;
- -webkit-appearance:none;
- appearance:none;
-}
-.filter-field input[type=time]::-webkit-calendar-picker-indicator{
- opacity:.55;
- filter:invert(1);
+ font-weight:800;
  cursor:pointer;
- margin-left:4px;
+ white-space:nowrap;
 }
+.search-btn:disabled{opacity:.5;cursor:default}
+.search-btn:active{transform:scale(.98)}
+
 .filter-actions{
  display:flex;align-items:center;justify-content:space-between;
- gap:10px;margin-top:10px
+ gap:10px;margin-top:12px
 }
 .reset{
  border:0;background:transparent;color:var(--blue);
@@ -207,17 +169,10 @@ input[type=date],input[type=time]{color-scheme:dark}
 .source{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
 .dot{
  width:7px;height:7px;border-radius:50%;
- background:var(--green);box-shadow:0 0 10px #42d6a066
+ background:var(--blue);box-shadow:0 0 10px rgba(120,169,255,.55)
 }
-.refresh{
- border:1px solid rgba(120,169,255,.35);
- background:rgba(30,55,90,.55);
- color:var(--blue);
- padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer;
- backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
-}
-.refresh:disabled{opacity:.5}
-.refresh:active{transform:scale(.98)}
+.dot.ok{background:var(--green);box-shadow:0 0 10px rgba(66,214,160,.6)}
+.dot.err{background:var(--red);box-shadow:0 0 10px rgba(255,114,124,.6)}
 
 .board{
  overflow:hidden;min-height:240px;
@@ -256,7 +211,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 }
 .time-label{font-size:10px;color:var(--muted);margin-bottom:4px}
 .time-value{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
-.flight-extra{font-size:11px;color:var(--muted);margin-top:9px}
+.flight-extra{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.45}
 
 .empty{
  min-height:220px;display:flex;flex-direction:column;
@@ -278,21 +233,15 @@ input[type=date],input[type=time]{color-scheme:dark}
  color:#7a8fa8;font-size:11px;padding:16px 2px 4px
 }
 
-@media(max-width:520px){
+@media(max-width:600px){
  .controls{grid-template-columns:1fr}
  .toolbar{align-items:flex-start}
- .source{max-width:180px;line-height:1.35}
+ .source{max-width:220px;line-height:1.35}
  .flight-times{gap:5px}
  .time-box{padding:8px 5px}
  .time-value{font-size:14px}
  .time-label{font-size:9px}
  .footer{flex-direction:column}
-}
-@media(max-width:360px){
- .time-filters{grid-template-columns:1fr}
- .filter-field{height:46px}
- .flight-top{align-items:flex-start}
- .status{font-size:10px}
 }
 </style>
 </head>
@@ -310,135 +259,86 @@ input[type=date],input[type=time]{color-scheme:dark}
   <div class="logo">✈</div>
   <div>
    <div class="brand-name">PULKOVO RADAR</div>
-   <div class="brand-sub">FLIGHT INFORMATION</div>
+   <div class="brand-sub">FLIGHT LOOKUP</div>
   </div>
  </div>
  <div class="airport">LED</div>
 </header>
 
 <section class="intro">
- <div class="eyebrow">АЭРОПОРТ ПУЛКОВО · LED</div>
- <h1>Табло рейсов</h1>
- <div class="subtitle">Информация о прилётах и вылетах</div>
+ <div class="eyebrow">AERODATABOX · РУЧНОЙ ПОИСК</div>
+ <h1>Поиск рейса</h1>
+ <div class="subtitle">Запрос выполняется только по нажатию «Найти рейс»</div>
 </section>
 
-<nav class="tabs glass">
- <button class="tab active" id="arrivals" onclick="setType('arrival')">↓ Прилёты</button>
- <button class="tab" id="departures" onclick="setType('departure')">↑ Вылеты</button>
+<nav class="tabs glass" aria-label="Фильтр направлений">
+ <button type="button" class="tab active" data-dir="all" onclick="setDir('all')">Все</button>
+ <button type="button" class="tab" data-dir="arrival" onclick="setDir('arrival')">↓ Прилёты</button>
+ <button type="button" class="tab" data-dir="departure" onclick="setDir('departure')">↑ Вылеты</button>
 </nav>
 
 <section class="search-panel glass">
- <div class="search-title">ПОИСК РЕЙСОВ</div>
+ <div class="search-title">ПОИСК ПО ДАТЕ И НОМЕРУ РЕЙСА</div>
 
- <div class="controls">
+ <form class="controls" id="searchForm" novalidate>
   <label class="field">
-   <span>⌕</span>
-   <input id="search" type="search"
-    placeholder="Город, код или номер рейса"
-    autocomplete="off">
+   <span>✈</span>
+   <input id="flightNumber" type="text"
+    placeholder="Номер рейса (например, FV6001)"
+    autocomplete="off" autocapitalize="characters" required>
   </label>
 
   <label class="field">
    <span>▦</span>
-   <input id="date" type="date">
+   <input id="flightDate" type="date" aria-label="Дата рейса" required>
   </label>
- </div>
 
- <div class="time-filters">
-  <div class="filter-group">
-   <div class="filter-label" id="timeFromLabel">Время прилёта от</div>
-   <label class="filter-field">
-    <input id="timeFrom" type="time" aria-label="Время от">
-   </label>
-  </div>
-  <div class="filter-group">
-   <div class="filter-label" id="timeToLabel">Время прилёта до</div>
-   <label class="filter-field">
-    <input id="timeTo" type="time" aria-label="Время до">
-   </label>
-  </div>
- </div>
+  <button type="submit" class="search-btn" id="searchBtn">Найти рейс</button>
+ </form>
 
  <div class="filter-actions">
-  <span class="result-count" id="resultCount">Загрузка рейсов...</span>
-  <button class="reset" id="resetFilters" type="button">Сбросить фильтры</button>
+  <span class="result-count" id="resultCount">Запросов не выполнялось</span>
+  <button class="reset" id="resetBtn" type="button">Очистить</button>
  </div>
 </section>
 
 <div class="toolbar">
  <div class="source">
-  <span class="dot"></span>
-  <span id="sourceStatus">Подключение к табло...</span>
+  <span class="dot" id="statusDot"></span>
+  <span id="sourceStatus">Ожидание ручного поиска</span>
  </div>
- <button class="refresh" id="refresh" onclick="loadFlights()">↻ Обновить</button>
 </div>
 
 <main class="board glass">
  <div class="board-head">
-  <span id="boardTitle">ПРИЛЁТЫ</span>
-  <small id="boardDate"></small>
+  <span id="boardTitle">РЕЗУЛЬТАТ ПОИСКА</span>
+  <small id="boardMeta"></small>
  </div>
- <div id="flightList" class="message">Загружаем рейсы...</div>
+ <div id="flightList" class="message">
+  Введите номер рейса и выберите дату, затем нажмите «Найти рейс». Автозагрузка отключена.
+ </div>
 </main>
 
 <footer class="footer">
  <span>PULKOVO RADAR</span>
- <span id="updated">Данные: Tablo API · LED</span>
+ <span id="updated">Источник: AeroDataBox через Worker</span>
 </footer>
 
 </div>
 
 <script>
-const API="https://pulkovo-radar-led-api.evgeny55komolov.workers.dev";
-const TZ="Europe/Moscow";
+// Укажите URL вашего Cloudflare Worker с AeroDataBox после деплоя
+const WORKER_URL = "https://aerodatabox-proxy.YOUR-SUBDOMAIN.workers.dev/";
+const NO_DATA = "Нет данных";
 
-let currentType="arrival";
-let flights=[];
-let lastUpdated=null;
- let loadSequence=0;
-const FLIGHTERA_CACHE_KEY="pulkovo_flightera_details_v1";
-const FLIGHTERA_CACHE_TTL=30*60*1000;
+let flights = [];
+let currentDir = "all";
+let isSearching = false;
 
-// Будущий слой регистрации борта.
-// Будет подключён к реальному источнику,
-// когда появится подтверждённое поле регистрации.
-const aircraftRegistry=[];
-
-const $=id=>document.getElementById(id);
-
-function moscowDate(){
- const parts=new Intl.DateTimeFormat("en-CA",{
-  timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"
- }).formatToParts(new Date());
-
- const get=t=>parts.find(p=>p.type===t).value;
- return `${get("year")}-${get("month")}-${get("day")}`;
-}
-
-$("date").value=moscowDate();
-
-function formatTime(value){
- if(!value)return "—";
- const d=new Date(value);
- if(Number.isNaN(d.getTime()))return "—";
-
- return new Intl.DateTimeFormat("ru-RU",{
-  timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:false
- }).format(d);
-}
-
-function formatDate(value){
- if(!value)return "";
- const d=new Date(value);
- if(Number.isNaN(d.getTime()))return "";
-
- return new Intl.DateTimeFormat("ru-RU",{
-  timeZone:TZ,day:"2-digit",month:"2-digit"
- }).format(d);
-}
+const $ = id => document.getElementById(id);
 
 function escapeHtml(value){
- return String(value??"").replace(/[&<>"']/g,c=>({
+ return String(value ?? "").replace(/[&<>"']/g, c => ({
   "&":"&amp;",
   "<":"&lt;",
   ">":"&gt;",
@@ -447,488 +347,223 @@ function escapeHtml(value){
  }[c]));
 }
 
-function normalizeText(value){
- return String(value??"")
-  .toLocaleLowerCase("ru-RU")
-  .replace(/ё/g,"е")
-  .replace(/[^a-zа-я0-9]/gi,"");
+function showVal(v){
+ if(v === null || v === undefined) return NO_DATA;
+ const s = String(v).trim();
+ return s ? s : NO_DATA;
 }
 
-// Справочник вариантов написания.
-// Дополняется по мере подключения аэропортов и источников.
-const CITY_ALIASES={
- "омск":["omsk","oms"],
- "краснодар":["krasnodar","krr"],
- "москва":["moscow","mow","svo","dme","vko","z ia"],
- "санктпетербург":["saintpetersburg","stpetersburg","petersburg","spb","led"],
- "сочи":["sochi","aer","аэр"],
- "архангельск":["arkhangelsk","arh","arh"],
- "екатеринбург":["yekaterinburg","ekaterinburg","svx"],
- "казань":["kazan","kzn"],
- "самара":["samara","kuf"],
- "новосибирск":["novosibirsk","ovb"],
- "тюмень":["tyumen","tjm"],
- "уфа":["ufa","ufa"],
- "пермь":["perm","pee"],
- "минеральныеводы":["mineralnye vody","mineralnyevody","mr v"],
- "ростовнадону":["rostovondon","rostov","r ov"],
- "мурманск":["murmansk","mmk"],
- "калининград":["kaliningrad","kgd"],
- "владивосток":["vladivostok","vvo"],
- "иркутск":["irkutsk","ikt"],
- "челябинск":["chelyabinsk","cek"],
- "нижнийновгород":["nizhnynovgorod","goj"],
- "волгоград":["volgograd","v og"],
- "воронеж":["voronezh","voz"],
- "грозный":["grozny","grv"],
- "махачкала":["makhachkala","mcx"],
- "сургут":["surgut","sgc"],
- "новыйуренгой":["novyurengoy","nux"],
- "якутск":["yakutsk","yak"]
-};
-
-function citySearchValues(city,code){
- const raw=String(city||"").trim();
- const normalized=normalizeText(raw);
- const values=[raw,code||""];
-
- const aliases=CITY_ALIASES[normalized];
- if(aliases)values.push(...aliases);
-
- // Обратный поиск: английское название или код
- // также распознаёт соответствующий русский город.
- for(const [ru,list] of Object.entries(CITY_ALIASES)){
-  if(list.some(alias=>normalizeText(alias)===normalizeText(raw))){
-   values.push(ru,...list);
-  }
-  if(code&&list.some(alias=>normalizeText(alias)===normalizeText(code))){
-   values.push(ru,...list);
-  }
- }
-
- return values.map(normalizeText).filter(Boolean);
+function formatDateTime(value){
+ if(!value) return NO_DATA;
+ const d = new Date(value);
+ if(Number.isNaN(d.getTime())) return String(value);
+ return new Intl.DateTimeFormat("ru-RU", {
+  day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false
+ }).format(d);
 }
 
-function matchesCity(city,code,query){
- if(!query)return false;
-
- const q=normalizeText(query);
- if(!q)return false;
-
- return citySearchValues(city,code).some(value=>
-  value.includes(q)||q.includes(value)
- );
+function diffMinutes(plan, factOrEst){
+ if(!plan || !factOrEst) return NO_DATA;
+ const p = new Date(plan).getTime();
+ const f = new Date(factOrEst).getTime();
+ if(Number.isNaN(p) || Number.isNaN(f)) return NO_DATA;
+ const mins = Math.round((f - p) / 60000);
+ if(mins === 0) return "0 мин";
+ return (mins > 0 ? "+" : "") + mins + " мин";
 }
 
-function statusInfo(status){
- const map={
-  SCHEDULED:["По расписанию",""],
-  DELAYED:["Задержан","delayed"],
-  LANDED:["Прибыл","landed"],
-  DEPARTED:["Вылетел","landed"],
-  CANCELLED:["Отменён","cancelled"],
-  UNKNOWN:["Статус неизвестен",""]
- };
-
- return map[status]||[status||"Статус неизвестен",""];
+function statusClass(raw){
+ const s = String(raw || "").toLowerCase();
+ if(s.includes("cancel")) return "cancelled";
+ if(s.includes("delay")) return "delayed";
+ if(s.includes("land") || s.includes("depart") || s.includes("arrived")) return "landed";
+ return "";
 }
 
-function setType(type){
- if(!["arrival","departure"].includes(type))return;
-
- currentType=type;
-
- $("arrivals").classList.toggle("active",type==="arrival");
- $("departures").classList.toggle("active",type==="departure");
-
- $("boardTitle").textContent=type==="arrival"?"ПРИЛЁТЫ":"ВЫЛЕТЫ";
- $("timeFromLabel").textContent=type==="arrival"?"Время прилёта от":"Время вылета от";
- $("timeToLabel").textContent=type==="arrival"?"Время прилёта до":"Время вылета до";
-
- loadFlights();
+function setStatus(text, state){
+ $("sourceStatus").textContent = text;
+ const dot = $("statusDot");
+ dot.className = "dot" + (state ? " " + state : "");
 }
 
-function getFlightTime(flight){
- return currentType==="arrival"
-  ?flight.date_arrival_plan
-  :flight.date_departure_plan;
+function setDir(dir){
+ if(!["all","arrival","departure"].includes(dir)) return;
+ currentDir = dir;
+ document.querySelectorAll(".tabs .tab").forEach(b => {
+  b.classList.toggle("active", b.dataset.dir === dir);
+ });
+ renderFlights();
 }
 
-function matchesTime(flight){
- const value=getFlightTime(flight);
- if(!value)return false;
-
- const date=new Date(value);
- if(Number.isNaN(date.getTime()))return false;
-
- const time=new Intl.DateTimeFormat("en-GB",{
-  timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:false
- }).format(date);
-
- const from=$("timeFrom").value;
- const to=$("timeTo").value;
-
- if(from&&to&&from>to){
-  // Интервал через полночь
-  return time>=from||time<=to;
- }
-
- if(from&&time<from)return false;
- if(to&&time>to)return false;
-
- return true;
-}
-
-function matchesFlightSearch(flight,query){
- if(!query)return true;
-
- const q=normalizeText(query);
- if(!q)return true;
-
- const arrival=currentType==="arrival";
-
- const city=arrival?flight.city_departure:flight.city_arrival;
- const code=arrival?flight.city_departure_code:flight.city_arrival_code;
-
- const number=normalizeText(flight.name||"");
-
- if(number.includes(q))return true;
-
- if(matchesCity(city,code,query))return true;
-
- // На будущее: поиск по последним трём цифрам
- // регистрационного номера после подключения источника.
- const registration=String(flight.registration||"");
- if(registration){
-  const digits=registration.replace(/\D/g,"");
-  if(q.length===3&&digits.endsWith(q))return true;
- }
-
- return false;
-}
-
-function render(){
- const query=$("search").value.trim();
-
- const filtered=flights.filter(f=>
-  matchesFlightSearch(f,query)&&matchesTime(f)
- );
-
- filtered.sort((a,b)=>{
-  const field=currentType==="arrival"
-   ?"date_arrival_plan"
-   :"date_departure_plan";
-
-  return new Date(a[field]||0)-new Date(b[field]||0);
+function renderFlights(){
+ const filtered = flights.filter(f => {
+  if(currentDir === "departure") return !!(f.departure && (f.departure.scheduled || f.departure.actualOrEstimated));
+  if(currentDir === "arrival") return !!(f.arrival && (f.arrival.scheduled || f.arrival.actualOrEstimated));
+  return true;
  });
 
- $("resultCount").textContent=
-  `Найдено: ${filtered.length} из ${flights.length}`;
+ $("resultCount").textContent = flights.length
+  ? `Показано: ${filtered.length} из ${flights.length}`
+  : "Запросов не выполнялось";
+
+ if(!flights.length){
+  return;
+ }
 
  if(!filtered.length){
-  $("flightList").innerHTML=`
+  $("flightList").innerHTML = `
    <div class="empty">
     <div class="empty-icon">✈</div>
-    <h2>${flights.length?"Ничего не найдено":"Рейсов нет"}</h2>
-    <p>${flights.length
-     ?"Измените поисковый запрос или временной интервал."
-     :"На выбранную дату данные о рейсах отсутствуют."}</p>
+    <h2>Нет совпадений по фильтру</h2>
+    <p>Переключите вкладку направления или выполните новый поиск.</p>
    </div>`;
   return;
  }
 
- $("flightList").innerHTML=filtered.map(f=>{
-  const arrival=currentType==="arrival";
+ $("flightList").innerHTML = filtered.map(f => {
+  const dep = f.departure || {};
+  const arr = f.arrival || {};
+  const kind = dep.kind === "actual" || arr.kind === "actual"
+   ? "ФАКТ"
+   : (dep.kind === "estimated" || arr.kind === "estimated" ? "РАСЧЁТНОЕ" : "ФАКТ / РАСЧЁТ");
+  const actualTime = dep.actualOrEstimated || arr.actualOrEstimated || null;
+  const cls = statusClass(f.status);
 
-  const city=arrival?f.city_departure:f.city_arrival;
-  const code=arrival?f.city_departure_code:f.city_arrival_code;
+  const depTermGate = [
+   dep.terminal ? `Терминал ${dep.terminal}` : null,
+   dep.gate ? `Выход ${dep.gate}` : null
+  ].filter(Boolean).join(", ");
 
-  const plan=arrival?f.date_arrival_plan:f.date_departure_plan;
-  const estimate=arrival?f.date_arrival_fact:f.date_departure_fact;
-
-  const landed=f.status==="LANDED"||f.status==="DEPARTED";
-  const [label,cls]=statusInfo(f.status);
-
-  const aircraft=f.aircraftType?.name||
-   f.aircraftType?.icao_code||"";
-  const extra=f.flightera||null;
-const aircraftModel=extra?.model||extra?.family||"";
-const registration=extra?.reg||"";
-const terminal=arrival
- ?(extra?.arrival_terminal||f.terminal||"")
- :(extra?.departure_terminal||f.terminal||"");
-const baggage=arrival
- ?(extra?.arrival_baggage||"")
- :(extra?.departure_baggage||"");
+  const arrTermGate = [
+   arr.terminal ? `Терминал ${arr.terminal}` : null,
+   arr.gate ? `Выход ${arr.gate}` : null
+  ].filter(Boolean).join(", ");
 
   return `
    <article class="flight">
     <div class="flight-top">
      <div>
-      <div class="flight-name">${escapeHtml(f.name||"Рейс")}</div>
-      <div class="flight-city">${escapeHtml(city||"Направление не указано")}</div>
-      <div class="flight-code">${escapeHtml(code||"")}</div>
+      <div class="flight-name">${escapeHtml(showVal(f.flightNumber))} · ${escapeHtml(showVal(f.airline))}</div>
+      <div class="flight-city">${escapeHtml(showVal(dep.airport))} → ${escapeHtml(showVal(arr.airport))}</div>
+      <div class="flight-code">Вылет: ${escapeHtml(showVal(depTermGate))} · Прилёт: ${escapeHtml(showVal(arrTermGate))}</div>
      </div>
-     <span class="status ${cls}">${escapeHtml(label)}</span>
+     <span class="status ${cls}">${escapeHtml(showVal(f.status))}</span>
     </div>
 
     <div class="flight-times">
      <div class="time-box">
-      <div class="time-label">ПЛАН</div>
-      <div class="time-value">${formatTime(plan)}</div>
+      <div class="time-label">ВЫЛЕТ (ПЛАН)</div>
+      <div class="time-value">${escapeHtml(formatDateTime(dep.scheduled))}</div>
      </div>
-
      <div class="time-box">
-      <div class="time-label">${landed?"ФАКТ":"РАСЧЁТНОЕ"}</div>
-      <div class="time-value">${formatTime(estimate)}</div>
+      <div class="time-label">ПРИЛЁТ (ПЛАН)</div>
+      <div class="time-value">${escapeHtml(formatDateTime(arr.scheduled))}</div>
      </div>
-
      <div class="time-box">
-      <div class="time-label">РАЗНИЦА</div>
-      <div class="time-value">${difference(plan,estimate)}</div>
+      <div class="time-label">${kind}</div>
+      <div class="time-value">${escapeHtml(formatDateTime(actualTime))}</div>
      </div>
     </div>
 
     <div class="flight-extra">
-     ${escapeHtml(aircraftModel||aircraft)}
-${registration?" · Борт "+escapeHtml(registration):""}
-${terminal?" · Терминал "+escapeHtml(terminal):""}
-${baggage?" · Багаж "+escapeHtml(baggage):""}
+     Воздушное судно: ${escapeHtml(showVal(f.aircraft))} · Разница вылета: ${escapeHtml(diffMinutes(dep.scheduled, dep.actualOrEstimated))}
     </div>
    </article>`;
  }).join("");
 }
 
-function flightNumberKey(value){
- return String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
-}
+async function searchFlight(e){
+ e.preventDefault();
+ if(isSearching) return;
 
-function readFlighteraCache(){
- try{
-  const raw=localStorage.getItem(FLIGHTERA_CACHE_KEY);
-  const parsed=raw?JSON.parse(raw):{};
-  return parsed&&typeof parsed==="object"?parsed:{};
- }catch(error){return {};}
-}
+ const flight = $("flightNumber").value.trim().toUpperCase().replace(/\s+/g, "");
+ const date = $("flightDate").value.trim();
 
-function writeFlighteraCache(cache){
- try{
-  localStorage.setItem(FLIGHTERA_CACHE_KEY,JSON.stringify(cache));
- }catch(error){}
-}
-
-async function enrichWithFlightera(date,sequence){
- try{
-  const direction=currentType;
-  const response=await fetch(
-   `${API}/flightera/flights?direction=${direction}`,
-   {method:"GET"}
-  );
-
-  if(!response.ok)throw new Error("Flightera list HTTP "+response.status);
-
-  const payload=await response.json();
-  if(!Array.isArray(payload.flights))throw new Error("Invalid Flightera list");
-
-  if(sequence!==loadSequence||date!==$("date").value||direction!==currentType)return;
-
-  const byNumber=new Map();
-
-  for(const item of payload.flights){
-   if(!item||!item.flight_id||!item.flnr)continue;
-
-   const flightDate=String(item.date||item.flight_id.split("|")[1]||"").slice(0,10).replace(/-/g,"");
-   if(flightDate!==date.replace(/-/g,""))continue;
-
-   if(direction==="arrival"&&item.arrival_ident!=="ULLI")continue;
-   if(direction==="departure"&&item.departure_ident!=="ULLI")continue;
-
-   const key=flightNumberKey(item.flnr);
-   if(!byNumber.has(key))byNumber.set(key,item);
-  }
-
-  const matches=flights.map(f=>{
-   const item=byNumber.get(flightNumberKey(f.name));
-   return item?{flight:f,item}:null;
-  }).filter(Boolean);
-
-  if(!matches.length)return;
-
-  const cache=readFlighteraCache();
-  const pending=[];
-
-  for(const match of matches){
-   const cached=cache[match.item.flight_id];
-
-   if(
-    cached&&cached.savedAt&&
-    Date.now()-cached.savedAt<FLIGHTERA_CACHE_TTL&&
-    cached.data
-   ){
-    match.flight.flightera=cached.data;
-   }else{
-    pending.push(match);
-   }
-  }
-
-  let cursor=0;
-
-  const workers=Array.from(
-   {length:Math.min(3,pending.length)},
-   async()=>{
-    while(cursor<pending.length){
-     const match=pending[cursor++];
-     const id=match.item.flight_id;
-
-     try{
-      const detailResponse=await fetch(
-       `${API}/flightera/info?flight_id=${encodeURIComponent(id)}`,
-       {method:"GET"}
-      );
-
-      if(!detailResponse.ok)continue;
-
-      const detailPayload=await detailResponse.json();
-      const detail=Array.isArray(detailPayload.flights)
-       ?detailPayload.flights[0]
-       :null;
-
-      if(!detail)continue;
-
-      if(
-       flightNumberKey(detail.flnr)!==
-       flightNumberKey(match.item.flnr)
-      )continue;
-
-      match.flight.flightera=detail;
-
-      cache[id]={
-       savedAt:Date.now(),
-       data:detail
-      };
-     }catch(error){}
-    }
-   }
-  );
-
-  await Promise.all(workers);
-
-  const fresh=Object.entries(cache)
-   .filter(([id,value])=>
-    value&&value.savedAt&&
-    Date.now()-value.savedAt<24*60*60*1000
-   )
-   .slice(-100);
-
-  writeFlighteraCache(Object.fromEntries(fresh));
-
-  if(
-   sequence!==loadSequence||
-   date!==$("date").value||
-   direction!==currentType
-  )return;
-
-  if(matches.some(match=>match.flight.flightera)){
-   $("sourceStatus").textContent="Tablo API · Flightera";
-   render();
-  }
-
- }catch(error){
-  // Flightera недоступна — обычное табло продолжает работать.
- }
-}
- function difference(plan,estimate){
- if(!plan||!estimate)return "—";
-
- const mins=Math.round(
-  (new Date(estimate)-new Date(plan))/60000
- );
-
- if(!mins)return "0 мин";
-
- return (mins>0?"+":"")+mins+" мин";
-}
-
-async function loadFlights(){
- const button=$("refresh");
-
- button.disabled=true;
- button.textContent="Загрузка...";
- $("sourceStatus").textContent="Получаем данные Tablo API...";
- $("flightList").innerHTML=
-  '<div class="message">Загружаем реальные рейсы...</div>';
-
- const date=$("date").value;
-
- if(!date){
-  $("flightList").innerHTML=
-   '<div class="message">Выберите дату.</div>';
-
-  button.disabled=false;
-  button.textContent="↻ Обновить";
+ if(!flight || !date){
+  setStatus("Укажите номер рейса и дату", "err");
+  $("flightList").innerHTML = '<div class="message">Заполните оба поля: номер рейса и дату.</div>';
   return;
  }
 
- $("boardDate").textContent=
-  formatDate(date+"T12:00:00Z");
+ const store = window.parent && window.parent.Store;
+ if(!store || typeof store.getIdToken !== "function"){
+  setStatus("Нет авторизации", "err");
+  $("flightList").innerHTML = '<div class="message">Войдите в приложение, чтобы выполнять поиск рейсов.</div>';
+  return;
+ }
+
+ isSearching = true;
+ $("searchBtn").disabled = true;
+ $("searchBtn").textContent = "Поиск…";
+ setStatus("Запрос к AeroDataBox…", "");
+ $("flightList").innerHTML = '<div class="message">Ищем рейс…</div>';
 
  try{
-  const url=`${API}/?type=${currentType}&date=${encodeURIComponent(date)}`;
+  const idToken = await store.getIdToken();
+  const res = await fetch(WORKER_URL, {
+   method: "POST",
+   headers: {
+    "Content-Type": "application/json",
+    "Authorization": "Bearer " + idToken
+   },
+   body: JSON.stringify({ flight, date })
+  });
 
-  const response=await fetch(url,{method:"GET"});
-
-  if(!response.ok){
-   throw new Error("Ошибка сервера: "+response.status);
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok){
+   throw new Error(data.error || ("HTTP " + res.status));
   }
 
-  const result=await response.json();
+  flights = Array.isArray(data.flights) ? data.flights : [];
+  currentDir = "all";
+  document.querySelectorAll(".tabs .tab").forEach(b => {
+   b.classList.toggle("active", b.dataset.dir === "all");
+  });
 
-  if(!Array.isArray(result.data)){
-   throw new Error(result.error||"Неожиданный формат данных");
+  $("boardTitle").textContent = `РЕЙС ${flight}`;
+  $("boardMeta").textContent = date;
+  setStatus(data.cached ? "Из серверного кэша" : "Данные получены", "ok");
+  $("updated").textContent = `Обновлено: ${new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})} · AeroDataBox`;
+
+  if(!flights.length){
+   $("resultCount").textContent = "Рейсы не найдены";
+   $("flightList").innerHTML = `
+    <div class="empty">
+     <div class="empty-icon">✈</div>
+     <h2>Рейсы не найдены</h2>
+     <p>По номеру ${escapeHtml(flight)} за ${escapeHtml(date)} данных нет.</p>
+    </div>`;
+   return;
   }
 
-  flights=result.data;
-  const sequence=++loadSequence;
-  lastUpdated=new Date();
-
-  $("sourceStatus").textContent="Источник данных подключён";
-
-  $("updated").textContent=
-   "Обновлено: "+formatTime(lastUpdated.toISOString())+" · Москва";
-
-  render();
-  await enrichWithFlightera(date,sequence);
-
- }catch(error){
-  $("sourceStatus").textContent="Ошибка загрузки";
-
-  $("flightList").innerHTML=`
+  renderFlights();
+ }catch(err){
+  setStatus("Ошибка поиска", "err");
+  $("flightList").innerHTML = `
    <div class="empty">
     <div class="empty-icon">!</div>
-    <h2>Не удалось загрузить рейсы</h2>
-    <p>${escapeHtml(error.message)}. Проверьте соединение и попробуйте обновить.</p>
+    <h2>Не удалось выполнить поиск</h2>
+    <p>${escapeHtml(err && err.message ? err.message : "Проверьте соединение и повторите.")}</p>
    </div>`;
-
  }finally{
-  button.disabled=false;
-  button.textContent="↻ Обновить";
+  isSearching = false;
+  $("searchBtn").disabled = false;
+  $("searchBtn").textContent = "Найти рейс";
  }
 }
 
-function resetFilters(){
- $("search").value="";
- $("timeFrom").value="";
- $("timeTo").value="";
- render();
-}
-
-$("search").addEventListener("input",render);
-$("timeFrom").addEventListener("input",render);
-$("timeTo").addEventListener("input",render);
-$("date").addEventListener("change",loadFlights);
-$("resetFilters").addEventListener("click",resetFilters);
-
-loadFlights();
+$("searchForm").addEventListener("submit", searchFlight);
+$("resetBtn").addEventListener("click", () => {
+ $("flightNumber").value = "";
+ $("flightDate").value = "";
+ flights = [];
+ currentDir = "all";
+ $("boardTitle").textContent = "РЕЗУЛЬТАТ ПОИСКА";
+ $("boardMeta").textContent = "";
+ $("resultCount").textContent = "Запросов не выполнялось";
+ setStatus("Ожидание ручного поиска", "");
+ $("flightList").innerHTML = "Введите номер рейса и выберите дату, затем нажмите «Найти рейс». Автозагрузка отключена.";
+});
 </script>
 </body>
 </html>
