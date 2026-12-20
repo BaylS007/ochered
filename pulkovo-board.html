@@ -327,8 +327,9 @@ input[type=date]{color-scheme:dark}
 </div>
 
 <script>
-// Укажите URL вашего Cloudflare Worker с AeroDataBox после деплоя
-const WORKER_URL = "https://aerodatabox-proxy.YOUR-SUBDOMAIN.workers.dev/";
+// Укажите реальный URL вашего Cloudflare Worker с AeroDataBox
+const WORKER_URL = "https://pulkovo-radar-led-api.evgeny55komolov.workers.dev/";
+const REQUEST_TIMEOUT_MS = 15000;
 const NO_DATA = "Нет данных";
 
 let flights = [];
@@ -395,6 +396,16 @@ function setDir(dir){
  renderFlights();
 }
 
+function getAuthStore(){
+ if(window.parent && window.parent !== window && window.parent.Store && typeof window.parent.Store.getIdToken === "function"){
+  return window.parent.Store;
+ }
+ if(window.Store && typeof window.Store.getIdToken === "function"){
+  return window.Store;
+ }
+ return null;
+}
+
 function renderFlights(){
  const filtered = flights.filter(f => {
   if(currentDir === "departure") return !!(f.departure && (f.departure.scheduled || f.departure.actualOrEstimated));
@@ -423,10 +434,7 @@ function renderFlights(){
  $("flightList").innerHTML = filtered.map(f => {
   const dep = f.departure || {};
   const arr = f.arrival || {};
-  const kind = dep.kind === "actual" || arr.kind === "actual"
-   ? "ФАКТ"
-   : (dep.kind === "estimated" || arr.kind === "estimated" ? "РАСЧЁТНОЕ" : "ФАКТ / РАСЧЁТ");
-  const actualTime = dep.actualOrEstimated || arr.actualOrEstimated || null;
+  const depKind = dep.kind === "actual" ? "ФАКТ" : (dep.kind === "estimated" ? "РАСЧЁТ" : "ФАКТ / РАСЧЁТ");
   const cls = statusClass(f.status);
 
   const depTermGate = [
@@ -460,13 +468,13 @@ function renderFlights(){
       <div class="time-value">${escapeHtml(formatDateTime(arr.scheduled))}</div>
      </div>
      <div class="time-box">
-      <div class="time-label">${kind}</div>
-      <div class="time-value">${escapeHtml(formatDateTime(actualTime))}</div>
+      <div class="time-label">ВЫЛЕТ (${depKind})</div>
+      <div class="time-value">${escapeHtml(formatDateTime(dep.actualOrEstimated))}</div>
      </div>
     </div>
 
     <div class="flight-extra">
-     Воздушное судно: ${escapeHtml(showVal(f.aircraft))} · Разница вылета: ${escapeHtml(diffMinutes(dep.scheduled, dep.actualOrEstimated))}
+     Воздушное судно: ${escapeHtml(showVal(f.aircraft))} · Прилёт (факт/расчёт): ${escapeHtml(formatDateTime(arr.actualOrEstimated))} · Разница вылета: ${escapeHtml(diffMinutes(dep.scheduled, dep.actualOrEstimated))}
     </div>
    </article>`;
  }).join("");
@@ -485,8 +493,14 @@ async function searchFlight(e){
   return;
  }
 
- const store = window.parent && window.parent.Store;
- if(!store || typeof store.getIdToken !== "function"){
+ if(WORKER_URL.includes("YOUR-SUBDOMAIN")){
+  setStatus("Не задан WORKER_URL", "err");
+  $("flightList").innerHTML = '<div class="message">Укажите реальный URL Cloudflare Worker в константе WORKER_URL.</div>';
+  return;
+ }
+
+ const store = getAuthStore();
+ if(!store){
   setStatus("Нет авторизации", "err");
   $("flightList").innerHTML = '<div class="message">Войдите в приложение, чтобы выполнять поиск рейсов.</div>';
   return;
@@ -498,10 +512,19 @@ async function searchFlight(e){
  setStatus("Запрос к AeroDataBox…", "");
  $("flightList").innerHTML = '<div class="message">Ищем рейс…</div>';
 
+ const controller = new AbortController();
+ const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
  try{
   const idToken = await store.getIdToken();
+  if(!idToken){
+   throw new Error("Пустой токен авторизации. Войдите заново.");
+  }
+
   const res = await fetch(WORKER_URL, {
    method: "POST",
+   mode: "cors",
+   signal: controller.signal,
    headers: {
     "Content-Type": "application/json",
     "Authorization": "Bearer " + idToken
@@ -538,14 +561,19 @@ async function searchFlight(e){
 
   renderFlights();
  }catch(err){
+  const isAbort = err && err.name === "AbortError";
+  const detail = isAbort
+   ? "Превышено время ожидания ответа от Worker."
+   : (err && err.message ? err.message : "Load failed");
   setStatus("Ошибка поиска", "err");
   $("flightList").innerHTML = `
    <div class="empty">
     <div class="empty-icon">!</div>
     <h2>Не удалось выполнить поиск</h2>
-    <p>${escapeHtml(err && err.message ? err.message : "Проверьте соединение и повторите.")}</p>
+    <p>${escapeHtml(detail)} Проверьте URL Worker, CORS и авторизацию.</p>
    </div>`;
  }finally{
+  clearTimeout(timer);
   isSearching = false;
   $("searchBtn").disabled = false;
   $("searchBtn").textContent = "Найти рейс";
