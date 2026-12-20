@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1424">
-<title>PULKOVO RADAR — Поиск рейса</title>
+<title>komolov • pulkovo • radar</title>
 
 <style>
 :root{
@@ -76,24 +76,18 @@ button,input{font:inherit}
  padding:calc(54px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
 }
 
-header{display:flex;align-items:center;justify-content:space-between;padding:4px 0 14px}
-.brand{display:flex;align-items:center;gap:11px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 18px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
 .logo{
- width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
- color:var(--blue);font-size:20px;
+ flex:0 0 38px;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
+ color:var(--blue);font-size:19px;
  background:rgba(16,28,46,.55);border:1px solid rgba(125,155,195,.32);
 }
-.brand-name{font-size:15px;font-weight:800;letter-spacing:1.5px}
-.brand-sub{font-size:10px;color:var(--muted);letter-spacing:1.5px;margin-top:2px}
-.airport{
- border:1px solid rgba(120,169,255,.35);border-radius:10px;padding:7px 11px;
- color:var(--blue);font-weight:800;letter-spacing:1.5px;background:rgba(16,28,46,.45);
-}
+.brand-name{font-size:14px;font-weight:800;letter-spacing:.4px;white-space:nowrap}
 
-.intro{padding:4px 0 12px}
-.eyebrow{font-size:11px;color:var(--blue);letter-spacing:1.5px;font-weight:800}
-h1{font-size:clamp(22px,5vw,30px);margin:6px 0 4px;letter-spacing:-.5px;font-weight:800}
-.subtitle{color:var(--muted);font-size:13px}
+.clock{flex:0 0 auto;text-align:right;line-height:1.1;font-variant-numeric:tabular-nums}
+.clock-time{font-size:25px;font-weight:700;letter-spacing:.01em}
+.clock-date{font-size:11px;font-weight:700;color:var(--muted);margin-top:3px}
 
 .glass{
  background:rgba(18,30,49,.48);
@@ -104,7 +98,7 @@ h1{font-size:clamp(22px,5vw,30px);margin:6px 0 4px;letter-spacing:-.5px;font-wei
 
 .tabs{
  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
- padding:4px;margin:10px 0 12px;
+ padding:4px;margin:0 0 12px;
 }
 .tab{
  height:38px;border:0;border-radius:10px;padding:0 8px;
@@ -118,7 +112,6 @@ h1{font-size:clamp(22px,5vw,30px);margin:6px 0 4px;letter-spacing:-.5px;font-wei
 }
 
 .search-panel{padding:14px;margin-bottom:12px}
-.search-title{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--muted);margin:0 0 10px}
 .controls{display:grid;grid-template-columns:minmax(0,1fr) 156px auto;gap:8px}
 .field{
  min-width:0;background:rgba(16,28,46,.58);border:1px solid rgba(125,155,195,.28);
@@ -126,7 +119,6 @@ h1{font-size:clamp(22px,5vw,30px);margin:6px 0 4px;letter-spacing:-.5px;font-wei
 }
 .field span{color:var(--muted);flex:none}
 input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:var(--text);padding:12px 0}
-input::placeholder{color:#71869e}
 input[type=date]{color-scheme:dark}
 
 .search-btn{
@@ -225,19 +217,13 @@ input[type=date]{color-scheme:dark}
 <header>
  <div class="brand">
   <div class="logo">✈</div>
-  <div>
-   <div class="brand-name">PULKOVO RADAR</div>
-   <div class="brand-sub">FLIGHT LOOKUP</div>
-  </div>
+  <div class="brand-name">komolov • pulkovo • radar</div>
  </div>
- <div class="airport">LED</div>
+ <div class="clock" aria-live="off">
+  <div class="clock-time" id="clockTime">--:--</div>
+  <div class="clock-date" id="clockDate"></div>
+ </div>
 </header>
-
-<section class="intro">
- <div class="eyebrow">AERODATABOX · РУЧНОЙ ПОИСК</div>
- <h1>Поиск рейса</h1>
- <div class="subtitle">Номер (DP570 / 570), город (Омск / Omsk / OMS) или хвост борта (220)</div>
-</section>
 
 <nav class="tabs glass" aria-label="Фильтр направлений">
  <button type="button" class="tab active" data-dir="all" onclick="setDir('all')">Все</button>
@@ -246,13 +232,10 @@ input[type=date]{color-scheme:dark}
 </nav>
 
 <section class="search-panel glass">
- <div class="search-title">ПОИСК ПО ДАТЕ И ЗАПРОСУ</div>
  <form class="controls" id="searchForm" novalidate>
   <label class="field">
    <span>✈</span>
-   <input id="searchQuery" type="text"
-    placeholder="DP570, 570, Омск, OMS или 220"
-    autocomplete="off" autocapitalize="characters" required>
+   <input id="searchQuery" type="text" autocomplete="off" autocapitalize="characters" aria-label="Поиск" required>
   </label>
   <label class="field">
    <span>▦</span>
@@ -278,13 +261,11 @@ input[type=date]{color-scheme:dark}
   <span id="boardTitle">РЕЗУЛЬТАТ ПОИСКА</span>
   <small id="boardMeta"></small>
  </div>
- <div id="flightList" class="message">
-  Введите запрос и дату, затем нажмите «Найти». Автозагрузка отключена.
- </div>
+ <div id="flightList" class="message"></div>
 </main>
 
 <footer class="footer">
- <span>PULKOVO RADAR</span>
+ <span>komolov • pulkovo • radar</span>
  <span id="updated">Источник: AeroDataBox через Worker</span>
 </footer>
 </div>
@@ -298,6 +279,29 @@ let flights = [];
 let currentDir = "all";
 let isSearching = false;
 const $ = id => document.getElementById(id);
+
+function todayLocalISO(){
+ const n = new Date();
+ const y = n.getFullYear();
+ const m = String(n.getMonth() + 1).padStart(2, "0");
+ const d = String(n.getDate()).padStart(2, "0");
+ return `${y}-${m}-${d}`;
+}
+
+// Часы как в очереди экипажа
+(function(){
+ const t = $("clockTime"), d = $("clockDate");
+ function tick(){
+  const n = new Date();
+  t.textContent = n.toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit", hour12:false});
+  d.textContent = n.toLocaleDateString("ru-RU", {weekday:"short", day:"numeric", month:"long"});
+  setTimeout(tick, (60 - n.getSeconds()) * 1000 - n.getMilliseconds() + 50);
+ }
+ tick();
+})();
+
+// Автоподстановка сегодняшней даты без автозапроса
+$("flightDate").value = todayLocalISO();
 
 function escapeHtml(v){
  return String(v ?? "").replace(/[&<>"']/g, c => ({
@@ -522,14 +526,14 @@ async function searchFlight(e){
 $("searchForm").addEventListener("submit", searchFlight);
 $("resetBtn").addEventListener("click", () => {
  $("searchQuery").value = "";
- $("flightDate").value = "";
+ $("flightDate").value = todayLocalISO();
  flights = [];
  currentDir = "all";
  $("boardTitle").textContent = "РЕЗУЛЬТАТ ПОИСКА";
  $("boardMeta").textContent = "";
  $("resultCount").textContent = "Запросов не выполнялось";
  setStatus("Ожидание ручного поиска", "");
- $("flightList").innerHTML = "Введите запрос и дату, затем нажмите «Найти». Автозагрузка отключена.";
+ $("flightList").innerHTML = "";
 });
 </script>
 </body>
