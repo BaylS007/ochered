@@ -282,6 +282,9 @@ const TZ="Europe/Moscow";
 let currentType="arrival";
 let flights=[];
 let lastUpdated=null;
+ let loadSequence=0;
+const FLIGHTERA_CACHE_KEY="pulkovo_flightera_details_v1";
+const FLIGHTERA_CACHE_TTL=30*60*1000;
 
 // Будущий слой регистрации борта.
 // Будет подключён к реальному источнику,
@@ -535,6 +538,15 @@ function render(){
 
   const aircraft=f.aircraftType?.name||
    f.aircraftType?.icao_code||"";
+  const extra=f.flightera||null;
+const aircraftModel=extra?.model||extra?.family||"";
+const registration=extra?.reg||"";
+const terminal=arrival
+ ?(extra?.arrival_terminal||f.terminal||"")
+ :(extra?.departure_terminal||f.terminal||"");
+const baggage=arrival
+ ?(extra?.arrival_baggage||"")
+ :(extra?.departure_baggage||"");
 
   return `
    <article class="flight">
@@ -565,14 +577,154 @@ function render(){
     </div>
 
     <div class="flight-extra">
-     ${escapeHtml(aircraft)}
-     ${f.terminal?" · Терминал "+escapeHtml(f.terminal):""}
+     ${escapeHtml(aircraftModel||aircraft)}
+${registration?" · Борт "+escapeHtml(registration):""}
+${terminal?" · Терминал "+escapeHtml(terminal):""}
+${baggage?" · Багаж "+escapeHtml(baggage):""}
     </div>
    </article>`;
  }).join("");
 }
 
-function difference(plan,estimate){
+function flightNumberKey(value){
+ return String(value||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+}
+
+function readFlighteraCache(){
+ try{
+  const raw=localStorage.getItem(FLIGHTERA_CACHE_KEY);
+  const parsed=raw?JSON.parse(raw):{};
+  return parsed&&typeof parsed==="object"?parsed:{};
+ }catch(error){return {};}
+}
+
+function writeFlighteraCache(cache){
+ try{
+  localStorage.setItem(FLIGHTERA_CACHE_KEY,JSON.stringify(cache));
+ }catch(error){}
+}
+
+async function enrichWithFlightera(date,sequence){
+ try{
+  const direction=currentType;
+  const response=await fetch(
+   `${API}/flightera/flights?direction=${direction}`,
+   {method:"GET"}
+  );
+
+  if(!response.ok)throw new Error("Flightera list HTTP "+response.status);
+
+  const payload=await response.json();
+  if(!Array.isArray(payload.flights))throw new Error("Invalid Flightera list");
+
+  if(sequence!==loadSequence||date!==$("date").value||direction!==currentType)return;
+
+  const byNumber=new Map();
+
+  for(const item of payload.flights){
+   if(!item||!item.flight_id||!item.flnr)continue;
+
+   const flightDate=String(item.date||item.flight_id.split("|")[1]||"").slice(0,10).replace(/-/g,"");
+   if(flightDate!==date.replace(/-/g,""))continue;
+
+   if(direction==="arrival"&&item.arrival_ident!=="ULLI")continue;
+   if(direction==="departure"&&item.departure_ident!=="ULLI")continue;
+
+   const key=flightNumberKey(item.flnr);
+   if(!byNumber.has(key))byNumber.set(key,item);
+  }
+
+  const matches=flights.map(f=>{
+   const item=byNumber.get(flightNumberKey(f.name));
+   return item?{flight:f,item}:null;
+  }).filter(Boolean);
+
+  if(!matches.length)return;
+
+  const cache=readFlighteraCache();
+  const pending=[];
+
+  for(const match of matches){
+   const cached=cache[match.item.flight_id];
+
+   if(
+    cached&&cached.savedAt&&
+    Date.now()-cached.savedAt<FLIGHTERA_CACHE_TTL&&
+    cached.data
+   ){
+    match.flight.flightera=cached.data;
+   }else{
+    pending.push(match);
+   }
+  }
+
+  let cursor=0;
+
+  const workers=Array.from(
+   {length:Math.min(3,pending.length)},
+   async()=>{
+    while(cursor<pending.length){
+     const match=pending[cursor++];
+     const id=match.item.flight_id;
+
+     try{
+      const detailResponse=await fetch(
+       `${API}/flightera/info?flight_id=${encodeURIComponent(id)}`,
+       {method:"GET"}
+      );
+
+      if(!detailResponse.ok)continue;
+
+      const detailPayload=await detailResponse.json();
+      const detail=Array.isArray(detailPayload.flights)
+       ?detailPayload.flights[0]
+       :null;
+
+      if(!detail)continue;
+
+      if(
+       flightNumberKey(detail.flnr)!==
+       flightNumberKey(match.item.flnr)
+      )continue;
+
+      match.flight.flightera=detail;
+
+      cache[id]={
+       savedAt:Date.now(),
+       data:detail
+      };
+     }catch(error){}
+    }
+   }
+  );
+
+  await Promise.all(workers);
+
+  const fresh=Object.entries(cache)
+   .filter(([id,value])=>
+    value&&value.savedAt&&
+    Date.now()-value.savedAt<24*60*60*1000
+   )
+   .slice(-100);
+
+  writeFlighteraCache(Object.fromEntries(fresh));
+
+  if(
+   sequence!==loadSequence||
+   date!==$("date").value||
+   direction!==currentType
+  )return;
+
+  if(matches.some(match=>match.flight.flightera)){
+   $("sourceStatus").textContent="Tablo API · Flightera";
+   render();
+  }
+
+ }catch(error){
+  // Flightera недоступна — обычное табло продолжает работать.
+ }
+}
+ function difference(plan,estimate){
  if(!plan||!estimate)return "—";
 
  const mins=Math.round(
@@ -623,6 +775,7 @@ async function loadFlights(){
   }
 
   flights=result.data;
+  const sequence=++loadSequence;
   lastUpdated=new Date();
 
   $("sourceStatus").textContent="Источник данных подключён";
@@ -631,6 +784,7 @@ async function loadFlights(){
    "Обновлено: "+formatTime(lastUpdated.toISOString())+" · Москва";
 
   render();
+  await enrichWithFlightera(date,sequence);
 
  }catch(error){
   $("sourceStatus").textContent="Ошибка загрузки";
