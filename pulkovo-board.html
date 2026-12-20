@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1424">
-<title>komolov • pulkovo • radar</title>
+<title>KOMOLOV • PULKOVO • RADAR</title>
 
 <style>
 :root{
@@ -76,14 +76,21 @@ button,input{font:inherit}
  padding:calc(54px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
 }
 
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 18px}
-.brand{display:flex;align-items:center;gap:10px;min-width:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 0 18px}
+.brand{display:flex;align-items:center;gap:9px;flex:1;min-width:0}
 .logo{
  flex:0 0 38px;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
  color:var(--blue);font-size:19px;
  background:rgba(16,28,46,.55);border:1px solid rgba(125,155,195,.32);
 }
-.brand-name{font-size:14px;font-weight:800;letter-spacing:.4px;white-space:nowrap}
+.brand-name{
+ font-size:clamp(14px,4vw,22px);
+ font-weight:900;
+ letter-spacing:.5px;
+ text-transform:uppercase;
+ white-space:nowrap;
+ line-height:1.05;
+}
 
 .clock{flex:0 0 auto;text-align:right;line-height:1.1;font-variant-numeric:tabular-nums}
 .clock-time{font-size:25px;font-weight:700;letter-spacing:.01em}
@@ -112,6 +119,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 }
 
 .search-panel{padding:14px;margin-bottom:12px}
+.search-title{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--muted);margin:0 0 10px}
 .controls{display:grid;grid-template-columns:minmax(0,1fr) 156px auto;gap:8px}
 .field{
  min-width:0;background:rgba(16,28,46,.58);border:1px solid rgba(125,155,195,.28);
@@ -137,7 +145,8 @@ input[type=date]{color-scheme:dark}
 .dot.ok{background:var(--green)}
 .dot.err{background:var(--red)}
 
-.board{overflow:hidden;min-height:200px}
+.board{overflow:hidden;min-height:120px}
+.board[hidden]{display:none}
 .board-head{
  display:flex;justify-content:space-between;align-items:center;
  padding:14px 16px;border-bottom:1px solid rgba(115,145,185,.22);
@@ -217,7 +226,7 @@ input[type=date]{color-scheme:dark}
 <header>
  <div class="brand">
   <div class="logo">✈</div>
-  <div class="brand-name">komolov • pulkovo • radar</div>
+  <div class="brand-name">KOMOLOV • PULKOVO • RADAR</div>
  </div>
  <div class="clock" aria-live="off">
   <div class="clock-time" id="clockTime">--:--</div>
@@ -232,6 +241,7 @@ input[type=date]{color-scheme:dark}
 </nav>
 
 <section class="search-panel glass">
+ <div class="search-title">ПОИСК</div>
  <form class="controls" id="searchForm" novalidate>
   <label class="field">
    <span>✈</span>
@@ -256,7 +266,7 @@ input[type=date]{color-scheme:dark}
  </div>
 </div>
 
-<main class="board glass">
+<main class="board glass" id="boardPanel" hidden>
  <div class="board-head">
   <span id="boardTitle">РЕЗУЛЬТАТ ПОИСКА</span>
   <small id="boardMeta"></small>
@@ -265,7 +275,7 @@ input[type=date]{color-scheme:dark}
 </main>
 
 <footer class="footer">
- <span>komolov • pulkovo • radar</span>
+ <span>KOMOLOV • PULKOVO • RADAR</span>
  <span id="updated">Источник: AeroDataBox через Worker</span>
 </footer>
 </div>
@@ -426,10 +436,12 @@ function renderFlights(){
  if(!flights.length) return;
 
  if(!filtered.length){
+  $("boardPanel").hidden = false;
   $("flightList").innerHTML = '<div class="message">Нет совпадений по фильтру направления.</div>';
   return;
  }
 
+ $("boardPanel").hidden = false;
  $("flightList").innerHTML = filtered.map(f => {
   const dep = f.departure || {};
   const arr = f.arrival || {};
@@ -461,6 +473,7 @@ async function searchFlight(e){
  const date = $("flightDate").value.trim();
  if(!query || !date){
   setStatus("Укажите запрос и дату", "err");
+  $("boardPanel").hidden = false;
   $("flightList").innerHTML = '<div class="message">Заполните оба поля: запрос и дату.</div>';
   return;
  }
@@ -468,6 +481,7 @@ async function searchFlight(e){
  const store = getAuthStore();
  if(!store){
   setStatus("Нет авторизации", "err");
+  $("boardPanel").hidden = false;
   $("flightList").innerHTML = '<div class="message">Войдите в приложение, чтобы выполнять поиск.</div>';
   return;
  }
@@ -476,6 +490,7 @@ async function searchFlight(e){
  $("searchBtn").disabled = true;
  $("searchBtn").textContent = "Поиск…";
  setStatus("Запрос к AeroDataBox…", "");
+ $("boardPanel").hidden = false;
  $("flightList").innerHTML = '<div class="message">Ищем рейсы…</div>';
 
  const controller = new AbortController();
@@ -507,6 +522,7 @@ async function searchFlight(e){
 
   if(!flights.length){
    $("resultCount").textContent = "Совпадений не найдено";
+   $("boardPanel").hidden = false;
    $("flightList").innerHTML = `<div class="message">По запросу «${escapeHtml(query)}» за ${escapeHtml(date)} рейсов не найдено.</div>`;
    return;
   }
@@ -514,6 +530,7 @@ async function searchFlight(e){
  }catch(err){
   const msg = err && err.name === "AbortError" ? "Превышено время ожидания ответа." : (err?.message || "Load failed");
   setStatus("Ошибка поиска", "err");
+  $("boardPanel").hidden = false;
   $("flightList").innerHTML = `<div class="message">Не удалось выполнить поиск: ${escapeHtml(msg)}</div>`;
  }finally{
   clearTimeout(timer);
@@ -534,6 +551,7 @@ $("resetBtn").addEventListener("click", () => {
  $("resultCount").textContent = "Запросов не выполнялось";
  setStatus("Ожидание ручного поиска", "");
  $("flightList").innerHTML = "";
+ $("boardPanel").hidden = true;
 });
 </script>
 </body>
