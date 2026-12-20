@@ -1,5 +1,5 @@
 // Связь приложения с общей базой данных (Firebase Realtime Database + вход по почте).
-// ВЕРСИЯ 4: настройки Firebase встроены (FALLBACK_CONFIG), ключ API исправлен.
+// ВЕРСИЯ 5: усилена авторизация, закрыты подписки до входа и добавлена защита ролей.
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
 
 // Публичные настройки Firebase.
@@ -38,7 +38,6 @@ const safe = id => String(id).replace(/[.#$\[\]\/]/g, '_');
 const configured = isConfigured(cfg);
 
 function localStore() {
-  // Локальный режим: всё хранится только в этом браузере.
   const KEY = 'queueState_local';
   const viewer = location.hash === '#viewer';
 
@@ -74,11 +73,11 @@ function localStore() {
     },
 
     onAuth(cb) {
-      cb(viewer ? null : { email: 'local' });
+      cb(viewer ? null : { email: 'local', role: 'dispatcher', name: 'local' });
     },
 
-    isEditor() {
-      return true;
+    isEditor(u) {
+      return !!u && (u.role === 'dispatcher' || u.email === 'local');
     },
 
     onPhotoData(cb) {
@@ -107,12 +106,15 @@ function localStore() {
           });
         });
 
-        // Поддержка старых записей.
         const legacyTasks = read('photoTasks');
         const legacyAccepted = read('photoAccepted');
 
-        Object.assign(flatTasks, legacyTasks);
-        Object.assign(flatAccepted, legacyAccepted);
+        Object.entries(legacyTasks).forEach(([id, task]) => {
+          if (!flatTasks[id]) flatTasks[id] = task;
+        });
+        Object.entries(legacyAccepted).forEach(([id, val]) => {
+          if (!flatAccepted[id]) flatAccepted[id] = val;
+        });
 
         cb('tasks', flatTasks);
         cb('accepted', flatAccepted);
@@ -169,21 +171,17 @@ function localStore() {
       return Promise.resolve();
     },
 
-    // Полное удаление задания и отметки о его принятии.
     removeTask(id, crewId) {
       id = String(id);
-
       const tasks = read('crewTasks_local');
       const accepted = read('crewAccepted_local');
 
       if (crewId !== undefined && crewId !== null) {
         const cid = String(crewId);
-
         if (tasks[cid]) {
           delete tasks[cid][id];
           if (!Object.keys(tasks[cid]).length) delete tasks[cid];
         }
-
         if (accepted[cid]) {
           delete accepted[cid][id];
           if (!Object.keys(accepted[cid]).length) delete accepted[cid];
@@ -195,7 +193,6 @@ function localStore() {
             if (!Object.keys(tasks[cid]).length) delete tasks[cid];
           }
         }
-
         for (const cid of Object.keys(accepted)) {
           if (accepted[cid]) {
             delete accepted[cid][id];
@@ -207,12 +204,10 @@ function localStore() {
       write('crewTasks_local', tasks);
       write('crewAccepted_local', accepted);
 
-      // Удаляем соответствующие старые записи.
       const legacyTasks = read('photoTasks');
       const legacyAccepted = read('photoAccepted');
       delete legacyTasks[id];
       delete legacyAccepted[id];
-
       write('photoTasks', legacyTasks);
       write('photoAccepted', legacyAccepted);
 
@@ -220,29 +215,23 @@ function localStore() {
       return Promise.resolve();
     },
 
-    // Очистка заданий только выбранного экипажа.
     clearCrewTasks(crewId) {
       const cid = String(crewId);
       const tasks = read('crewTasks_local');
       const accepted = read('crewAccepted_local');
-
       delete tasks[cid];
       delete accepted[cid];
-
       write('crewTasks_local', tasks);
       write('crewAccepted_local', accepted);
 
-      // Удаляем старые задания этого экипажа.
       const legacyTasks = read('photoTasks');
       const legacyAccepted = read('photoAccepted');
-
       for (const [id, task] of Object.entries(legacyTasks)) {
         if (task && String(task.crewId) === cid) {
           delete legacyTasks[id];
           delete legacyAccepted[id];
         }
       }
-
       write('photoTasks', legacyTasks);
       write('photoAccepted', legacyAccepted);
 
@@ -250,93 +239,62 @@ function localStore() {
       return Promise.resolve();
     },
 
-    // Очистка всех заданий и отметок принятия.
-    // queueState и история очереди не затрагиваются.
     clearTasks() {
       write('crewTasks_local', {});
       write('crewAccepted_local', {});
       write('photoTasks', {});
       write('photoAccepted', {});
-
       emitPhotos();
       return Promise.resolve();
     },
 
-    // Принятие задания конкретным экипажем.
     acceptTask(id, crewId) {
       if (crewId === undefined || crewId === null) {
         return Promise.reject(new Error('Не указан экипаж'));
       }
-
       const cid = String(crewId);
       const taskId = String(id);
       const all = read('crewAccepted_local');
-
       all[cid] = all[cid] || {};
       all[cid][taskId] = all[cid][taskId] || { at: Date.now() };
-
       write('crewAccepted_local', all);
       emitPhotos();
-
       return Promise.resolve();
     },
 
     async getActiveCode(crewId) {
       const all = read('crewCodes_local');
       const now = Date.now();
-
       const found = Object.entries(all).find(([, v]) =>
-        v &&
-        String(v.crewId) === String(crewId) &&
-        Number(v.expires) > now
+        v && String(v.crewId) === String(crewId) && Number(v.expires) > now
       );
-
-      return found
-        ? { code: found[0], expires: Number(found[1].expires) }
-        : null;
+      return found ? { code: found[0], expires: Number(found[1].expires) } : null;
     },
 
     async generateCode(crewId) {
       const all = read('crewCodes_local');
       const now = Date.now();
-
       for (const [code, v] of Object.entries(all)) {
-        if (
-          !v ||
-          String(v.crewId) === String(crewId) ||
-          Number(v.expires) <= now
-        ) {
+        if (!v || String(v.crewId) === String(crewId) || Number(v.expires) <= now) {
           delete all[code];
         }
       }
-
       let code;
       do {
         code = String(Math.floor(Math.random() * 100000)).padStart(5, '0');
       } while (all[code]);
-
-      all[code] = {
-        crewId: String(crewId),
-        expires: now + 13 * 3600000
-      };
-
+      all[code] = { crewId: String(crewId), expires: now + 13 * 3600000 };
       write('crewCodes_local', all);
       return code;
     },
 
     async revokeCode(crewId) {
       const all = read('crewCodes_local');
-
       for (const [code, v] of Object.entries(all)) {
-        if (
-          !v ||
-          String(v.crewId) === String(crewId) ||
-          Number(v.expires) <= Date.now()
-        ) {
+        if (!v || String(v.crewId) === String(crewId) || Number(v.expires) <= Date.now()) {
           delete all[code];
         }
       }
-
       write('crewCodes_local', all);
     },
 
@@ -345,9 +303,7 @@ function localStore() {
     },
 
     enablePush() {
-      return Promise.reject(
-        new Error('Для уведомлений требуется подключение к Firebase.')
-      );
+      return Promise.reject(new Error('Для уведомлений требуется подключение к Firebase.'));
     },
 
     disablePush() {
@@ -374,8 +330,8 @@ async function firebaseStore() {
   const auth = au.getAuth(app);
   const stateRef = db.ref(database, 'queueState');
 
-  let authCb, photoCb, session = null;
-  let offs = [], photoOffs = [], timer;
+  let authCb = null, stateCb = null, photoCb = null, session = null;
+  let stateOff = null, offs = [], photoOffs = [], timer = null;
   let messagingModule = null;
   let messagingInstance = null;
   let foregroundListenerReady = false;
@@ -385,23 +341,25 @@ async function firebaseStore() {
     return db.ref(database, path);
   }
 
+  function requireEditor() {
+    if (!session || session.role !== 'dispatcher') {
+      throw new Error('PERMISSION_DENIED');
+    }
+  }
+
   function deviceId() {
     let id = localStorage.getItem(PUSH_DEVICE_KEY);
-
     if (!id) {
       id = crypto.randomUUID
         ? crypto.randomUUID()
         : String(Date.now()) + '_' + Math.random().toString(36).slice(2);
-
       localStorage.setItem(PUSH_DEVICE_KEY, id);
     }
-
     return id;
   }
 
   async function pushWorker(action, payload = {}) {
     const user = auth.currentUser;
-
     if (!user) throw new Error('Сначала войдите в аккаунт.');
 
     const idToken = await user.getIdToken();
@@ -409,7 +367,6 @@ async function firebaseStore() {
     const t = setTimeout(() => ctrl.abort(), 15000);
 
     let response;
-
     try {
       response = await fetch(PUSH_WORKER_URL, {
         method: 'POST',
@@ -420,8 +377,7 @@ async function firebaseStore() {
     } catch (e) {
       throw new Error(
         'ШАГ push-fetch: ' +
-        ((e && (e.name || '')) || '') +
-        ' ' +
+        ((e && (e.name || '')) || '') + ' ' +
         ((e && (e.message || '')) || e)
       );
     } finally {
@@ -429,13 +385,9 @@ async function firebaseStore() {
     }
 
     const data = await response.json().catch(() => ({}));
-
     if (!response.ok || data.error) {
-      throw new Error(
-        data.error || ('Сервер уведомлений: HTTP ' + response.status)
-      );
+      throw new Error(data.error || ('Сервер уведомлений: HTTP ' + response.status));
     }
-
     return data;
   }
 
@@ -444,61 +396,39 @@ async function firebaseStore() {
       if (!messagingModule) {
         messagingModule = await import(SDK + 'firebase-messaging.js');
       }
-
       if (!await messagingModule.isSupported()) {
         throw new Error('Этот браузер не поддерживает push-уведомления.');
       }
-
       if (!messagingInstance) {
         messagingInstance = messagingModule.getMessaging(app);
       }
-
       if (!foregroundListenerReady) {
         messagingModule.onMessage(messagingInstance, payload => {
-          window.dispatchEvent(
-            new CustomEvent('crew-push-message', { detail: payload })
-          );
+          window.dispatchEvent(new CustomEvent('crew-push-message', { detail: payload }));
         });
-
         foregroundListenerReady = true;
       }
-
       return messagingModule;
     } catch (e) {
       throw new Error(
         'ШАГ messaging: ' +
-        ((e && (e.code || e.name)) || '') +
-        ' ' +
+        ((e && (e.code || e.name)) || '') + ' ' +
         ((e && (e.message || '')) || e)
       );
     }
   }
 
   async function registerPush() {
-    if (
-      !session ||
-      session.role !== 'crew' ||
-      !auth.currentUser ||
-      !auth.currentUser.isAnonymous
-    ) {
-      throw new Error(
-        'Включить уведомления может только экипаж, вошедший по коду.'
-      );
+    if (!session || session.role !== 'crew' || !auth.currentUser || !auth.currentUser.isAnonymous) {
+      throw new Error('Включить уведомления может только экипаж, вошедший по коду.');
     }
 
     const ios =
       /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-      (
-        navigator.platform === 'MacIntel' &&
-        navigator.maxTouchPoints > 1
-      );
-
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     const standalone =
       !!navigator.standalone ||
-      (
-        window.matchMedia &&
-        window.matchMedia('(display-mode: standalone)').matches
-      );
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
 
     if (ios && !standalone) {
       throw new Error(
@@ -508,75 +438,46 @@ async function firebaseStore() {
     }
 
     if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-      throw new Error(
-        'Браузер не поддерживает уведомления. Обновите браузер или откройте приложение в Safari/Chrome.'
-      );
+      throw new Error('Браузер не поддерживает уведомления. Обновите браузер или откройте приложение в Safari/Chrome.');
     }
 
     const api = await getMessagingApi();
     let permission = Notification.permission;
-
     if (permission !== 'granted') {
       permission = await Notification.requestPermission();
     }
-
     if (permission !== 'granted') {
-      throw new Error(
-        'Разрешение на уведомления не выдано. Разрешите уведомления в настройках браузера.'
-      );
+      throw new Error('Разрешение на уведомления не выдано. Разрешите уведомления в настройках браузера.');
     }
 
     const swUrl = new URL('./firebase-messaging-sw.js', import.meta.url);
     const scope = new URL('./', import.meta.url).pathname;
 
     let registration;
-
     try {
-      registration = await navigator.serviceWorker.register(swUrl.href, {
-        scope
-      });
-
+      registration = await navigator.serviceWorker.register(swUrl.href, { scope });
       await Promise.race([
         navigator.serviceWorker.ready,
-        new Promise((_, rej) =>
-          setTimeout(() => rej(new Error('timeout ready')), 15000)
-        )
+        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout ready')), 15000))
       ]);
     } catch (e) {
-      throw new Error(
-        'ШАГ sw: ' +
-        ((e && (e.code || e.name)) || '') +
-        ' ' +
-        ((e && (e.message || '')) || e)
-      );
+      throw new Error('ШАГ sw: ' + ((e && (e.code || e.name)) || '') + ' ' + ((e && (e.message || '')) || e));
     }
 
     let token;
-
     try {
       token = await api.getToken(messagingInstance, {
         vapidKey: PUSH_VAPID_KEY,
         serviceWorkerRegistration: registration
       });
     } catch (e) {
-      throw new Error(
-        'ШАГ getToken: ' +
-        ((e && (e.code || e.name)) || '') +
-        ' ' +
-        ((e && (e.message || '')) || e)
-      );
+      throw new Error('ШАГ getToken: ' + ((e && (e.code || e.name)) || '') + ' ' + ((e && (e.message || '')) || e));
     }
 
-    if (!token) {
-      throw new Error('Firebase не выдал push-токен для этого устройства.');
-    }
+    if (!token) throw new Error('Firebase не выдал push-токен для этого устройства.');
 
     const ua = navigator.userAgent;
-    const platform = /iPhone|iPad|iPod/.test(ua)
-      ? 'ios'
-      : /Android/i.test(ua)
-        ? 'android'
-        : 'web';
+    const platform = /iPhone|iPad|iPod/.test(ua) ? 'ios' : /Android/i.test(ua) ? 'android' : 'web';
 
     await pushWorker('push-register', {
       pushToken: token,
@@ -590,42 +491,31 @@ async function firebaseStore() {
 
   async function unregisterPush() {
     localStorage.setItem('crewPushEnabled', '0');
-
-    if (!auth.currentUser || !session || session.role !== 'crew') {
-      return;
-    }
+    if (!auth.currentUser || !session || session.role !== 'crew') return;
 
     const id = deviceId();
-
     try {
       await pushWorker('push-unregister', { deviceId: id });
     } catch (e) {
       console.warn('Не удалось удалить регистрацию push-устройства', e);
     }
-
     try {
       const api = await getMessagingApi();
-
-      if (messagingInstance) {
-        await api.deleteToken(messagingInstance);
-      }
+      if (messagingInstance) await api.deleteToken(messagingInstance);
     } catch (e) {
       console.warn('Не удалось удалить локальный push-токен', e);
     }
   }
 
-  // Удаляет задание и отметку о принятии в новой и старой структурах.
   async function removeTask(id, crewId) {
+    requireEditor();
     const taskId = safe(id);
     const updates = {};
 
     if (crewId !== undefined && crewId !== null) {
       const cid = safe(crewId);
-
       updates['crewTasks/' + cid + '/' + taskId] = null;
       updates['crewAccepted/' + cid + '/' + taskId] = null;
-
-      // Старый формат поддерживается для совместимости.
       updates['photoTasks/' + taskId] = null;
       updates['photoAccepted/' + taskId] = null;
     } else {
@@ -633,7 +523,6 @@ async function firebaseStore() {
         db.get(at('crewTasks')),
         db.get(at('crewAccepted'))
       ]);
-
       const tasks = tasksSnap.val() || {};
       const accepted = acceptedSnap.val() || {};
 
@@ -642,16 +531,11 @@ async function firebaseStore() {
           updates['crewTasks/' + safe(cid) + '/' + taskId] = null;
         }
       }
-
       for (const cid of Object.keys(accepted)) {
-        if (
-          accepted[cid] &&
-          Object.prototype.hasOwnProperty.call(accepted[cid], taskId)
-        ) {
+        if (accepted[cid] && Object.prototype.hasOwnProperty.call(accepted[cid], taskId)) {
           updates['crewAccepted/' + safe(cid) + '/' + taskId] = null;
         }
       }
-
       updates['photoTasks/' + taskId] = null;
       updates['photoAccepted/' + taskId] = null;
     }
@@ -659,18 +543,15 @@ async function firebaseStore() {
     await db.update(db.ref(database), updates);
   }
 
-  // Очищает все задания одного экипажа.
   async function clearCrewTasks(crewId) {
+    requireEditor();
     const cid = safe(crewId);
     const updates = {};
-
     updates['crewTasks/' + cid] = null;
     updates['crewAccepted/' + cid] = null;
 
-    // Находим старые задания экипажа в прежнем формате.
     const legacySnap = await db.get(at('photoTasks'));
     const legacyTasks = legacySnap.val() || {};
-
     for (const [id, task] of Object.entries(legacyTasks)) {
       if (task && safe(task.crewId) === cid) {
         updates['photoTasks/' + safe(id)] = null;
@@ -681,8 +562,8 @@ async function firebaseStore() {
     await db.update(db.ref(database), updates);
   }
 
-  // Полная очистка заданий. queueState не затрагивается.
   async function clearTasks() {
+    requireEditor();
     await db.update(db.ref(database), {
       crewTasks: null,
       crewAccepted: null,
@@ -691,31 +572,180 @@ async function firebaseStore() {
     });
   }
 
+  function stop() {
+    if (stateOff) {
+      stateOff();
+      stateOff = null;
+    }
+    offs.forEach(f => f());
+    offs = [];
+    photoOffs.forEach(f => f());
+    photoOffs = [];
+    clearTimeout(timer);
+    timer = null;
+  }
+
+  function watchState() {
+    if (stateOff) {
+      stateOff();
+      stateOff = null;
+    }
+    if (!stateCb) return;
+    if (!session || !session.role) {
+      stateCb(null);
+      return;
+    }
+    stateOff = db.onValue(
+      stateRef,
+      snap => {
+        const v = snap.val();
+        stateCb(typeof v === 'string' ? v : null);
+      },
+      () => stateCb(null)
+    );
+  }
+
+  function watchPhotos() {
+    photoOffs.forEach(f => f());
+    photoOffs = [];
+    if (!photoCb) return;
+
+    const role = session && session.role;
+    for (const [kind, root] of [
+      ['tasks', 'crewTasks'],
+      ['accepted', 'crewAccepted']
+    ]) {
+      photoCb(kind, {});
+      if (!role) continue;
+
+      const own = role === 'crew';
+      const targetPath = own ? root + '/' + safe(session.crewId) : root;
+
+      photoOffs.push(
+        db.onValue(
+          at(targetPath),
+          snap => {
+            const v = snap.val() || {};
+            if (own) {
+              photoCb(kind, v);
+            } else {
+              const flat = {};
+              for (const [crewId, records] of Object.entries(v)) {
+                for (const [id, record] of Object.entries(records || {})) {
+                  flat[id] = Object.assign({ crewId: String(crewId), id: String(id) }, record || {});
+                }
+              }
+              photoCb(kind, flat);
+            }
+          },
+          () => photoCb(kind, {})
+        )
+      );
+    }
+  }
+
+  function emit(u) {
+    session = u;
+    if (authCb) authCb(u);
+    watchState();
+    watchPhotos();
+  }
+
+  async function resolve(user) {
+    stop();
+
+    if (!user) {
+      return emit(null);
+    }
+
+    if (!user.isAnonymous) {
+      const email = String(user.email || '').toLowerCase();
+      const role = owners.includes(email)
+        ? 'dispatcher'
+        : email === DIRECTOR
+          ? 'director'
+          : '';
+
+      if (!role) {
+        await au.signOut(auth);
+        return emit(null);
+      }
+
+      return emit({
+        email,
+        role,
+        name: email.split('@')[0]
+      });
+    }
+
+    try {
+      const code = (await db.get(at('sessions/' + user.uid + '/code'))).val();
+      if (!code) {
+        if (pendingCodeLoginUid === user.uid) return;
+        await au.signOut(auth);
+        return emit(null);
+      }
+
+      const data = (await db.get(at('crewCodes/' + code))).val();
+      if (!data || !data.crewId || Number(data.expires) <= Date.now()) {
+        await au.signOut(auth);
+        return emit(null);
+      }
+
+      const crewId = safe(data.crewId);
+      stop();
+
+      emit({
+        email: '',
+        role: 'crew',
+        crewId,
+        name: 'экипаж'
+      });
+
+      if (
+        localStorage.getItem('crewPushEnabled') === '1' &&
+        typeof Notification !== 'undefined' &&
+        Notification.permission === 'granted'
+      ) {
+        registerPush().catch(e => console.warn('Не удалось обновить push-регистрацию', e));
+      }
+
+      offs.push(
+        db.onValue(
+          at('crewCodes/' + code),
+          s => {
+            const val = s.val();
+            if (!s.exists() || !val || Number(val.expires) <= Date.now()) {
+              au.signOut(auth);
+            }
+          },
+          () => au.signOut(auth)
+        )
+      );
+
+      timer = setTimeout(() => au.signOut(auth), Math.max(0, Number(data.expires) - Date.now()));
+    } catch (e) {
+      await au.signOut(auth);
+      emit(null);
+    }
+  }
+
   return {
     mode: 'firebase',
 
     getIdToken() {
       const user = auth.currentUser;
-
-      if (!user) {
-        return Promise.reject(new Error('Сначала войдите в аккаунт'));
-      }
-
+      if (!user) return Promise.reject(new Error('Сначала войдите в аккаунт'));
       return user.getIdToken();
     },
 
     onState(cb) {
-      db.onValue(
-        stateRef,
-        snap => {
-          const v = snap.val();
-          cb(typeof v === 'string' ? v : null);
-        },
-        () => {}
-      );
+      stateCb = cb;
+      watchState();
     },
 
     saveState(json) {
+      try { requireEditor(); } catch (e) { return Promise.reject(e); }
       return db.set(stateRef, json);
     },
 
@@ -725,28 +755,24 @@ async function firebaseStore() {
     },
 
     async addTask(id, task) {
+      requireEditor();
       const crewId = safe(task.crewId);
       const taskId = safe(id);
 
-      await db.set(
-        at('crewTasks/' + crewId + '/' + taskId),
-        { ...task, crewId }
-      );
+      await db.set(at('crewTasks/' + crewId + '/' + taskId), { ...task, crewId });
 
-      // Уведомление уходит в фоне.
       if (auth.currentUser && !auth.currentUser.isAnonymous) {
         pushWorker('push-send', {
           crewId,
           title: 'Новое задание',
           body: 'Вам отправлено фото задания. Откройте приложение.',
           taskId: String(id)
-        }).catch(e =>
-          console.warn('Задание сохранено, но push не отправлен', e)
-        );
+        }).catch(e => console.warn('Задание сохранено, но push не отправлен', e));
       }
     },
 
     async addTasks(items) {
+      requireEditor();
       const updates = {};
       const notices = [];
 
@@ -754,14 +780,9 @@ async function firebaseStore() {
         if (!item || !item.id || !item.task || !item.task.crewId) {
           throw new Error('Некорректное задание');
         }
-
         const crewId = safe(item.task.crewId);
         const taskId = safe(item.id);
-
-        updates['crewTasks/' + crewId + '/' + taskId] = {
-          ...item.task,
-          crewId
-        };
+        updates['crewTasks/' + crewId + '/' + taskId] = { ...item.task, crewId };
 
         const flights = (item.task.flights || [])
           .map(f => [f.flight, f.destination].filter(Boolean).join(' '))
@@ -770,24 +791,16 @@ async function firebaseStore() {
         notices.push({
           crewId,
           taskId: String(item.id),
-          body: flights.length
-            ? 'Назначено задание: ' + flights.join(', ')
-            : 'Вам назначена новая работа'
+          body: flights.length ? 'Назначено задание: ' + flights.join(', ') : 'Вам назначена новая работа'
         });
       }
 
       if (!Object.keys(updates).length) return;
-
       await db.update(db.ref(database), updates);
 
-      // Ошибка push не отменяет сохранённое задание.
       if (auth.currentUser && !auth.currentUser.isAnonymous) {
         const unique = new Map();
-
-        for (const n of notices) {
-          unique.set(n.crewId, n);
-        }
-
+        for (const n of notices) unique.set(n.crewId, n);
         Promise.allSettled(
           [...unique.values()].map(n =>
             pushWorker('push-send', {
@@ -802,101 +815,68 @@ async function firebaseStore() {
     },
 
     removeTaskPhoto(id, crewId) {
-      return db.update(
-        at('crewTasks/' + safe(crewId) + '/' + safe(id)),
-        {
-          url: null,
-          photoDeletedAt: Date.now()
-        }
-      );
+      try { requireEditor(); } catch (e) { return Promise.reject(e); }
+      return db.update(at('crewTasks/' + safe(crewId) + '/' + safe(id)), {
+        url: null,
+        photoDeletedAt: Date.now()
+      });
     },
 
-    // Полное удаление задания.
     removeTask,
-
-    // Очистка заданий выбранного экипажа.
     clearCrewTasks,
-
-    // Очистка всех заданий.
     clearTasks,
 
-    // Принятие задания с привязкой к конкретному экипажу.
     acceptTask(id, crewId) {
       if (crewId === undefined || crewId === null) {
         return Promise.reject(new Error('Не указан экипаж'));
       }
-
+      const cid = safe(crewId);
+      if (session && session.role === 'crew' && cid !== safe(session.crewId)) {
+        return Promise.reject(new Error('PERMISSION_DENIED'));
+      }
+      if (!session || (session.role !== 'crew' && session.role !== 'dispatcher')) {
+        return Promise.reject(new Error('PERMISSION_DENIED'));
+      }
       return db.runTransaction(
-        at(
-          'crewAccepted/' +
-          safe(crewId) +
-          '/' +
-          safe(id)
-        ),
-        cur =>
-          cur === null
-            ? { at: db.serverTimestamp() }
-            : undefined,
+        at('crewAccepted/' + cid + '/' + safe(id)),
+        cur => (cur === null ? { at: db.serverTimestamp() } : undefined),
         { applyLocally: false }
       );
     },
 
     async getActiveCode(crewId) {
+      requireEditor();
       crewId = safe(crewId);
-
       const all = (await db.get(at('crewCodes'))).val() || {};
-
       const found = Object.entries(all)
-        .filter(([, data]) =>
-          data &&
-          safe(data.crewId) === crewId &&
-          Number(data.expires) > Date.now()
-        )
-        .sort((a, b) =>
-          Number(b[1].expires) - Number(a[1].expires)
-        )[0];
-
-      return found
-        ? { code: found[0], expires: Number(found[1].expires) }
-        : null;
+        .filter(([, data]) => data && safe(data.crewId) === crewId && Number(data.expires) > Date.now())
+        .sort((a, b) => Number(b[1].expires) - Number(a[1].expires))[0];
+      return found ? { code: found[0], expires: Number(found[1].expires) } : null;
     },
 
     async generateCode(crewId) {
+      requireEditor();
       crewId = safe(crewId);
-
       await this.revokeCode(crewId);
-
       const all = (await db.get(at('crewCodes'))).val() || {};
       let code;
-
       do {
-        code = String(
-          crypto.getRandomValues(new Uint32Array(1))[0] % 100000
-        ).padStart(5, '0');
+        code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 100000).padStart(5, '0');
       } while (all[code]);
-
-      await db.set(
-        at('crewCodes/' + code),
-        {
-          crewId,
-          expires: Date.now() + 13 * 3600000
-        }
-      );
-
+      await db.set(at('crewCodes/' + code), {
+        crewId,
+        expires: Date.now() + 13 * 3600000
+      });
       return code;
     },
 
     async revokeCode(crewId) {
+      requireEditor();
       crewId = safe(crewId);
-
       const all = (await db.get(at('crewCodes'))).val() || {};
-
       await Promise.all(
         Object.keys(all)
-          .filter(c =>
-            safe(all[c].crewId) === crewId ||
-            all[c].expires < Date.now()
-          )
+          .filter(c => safe(all[c].crewId) === crewId || all[c].expires < Date.now())
           .map(c => db.remove(at('crewCodes/' + c)))
       );
     },
@@ -919,208 +899,46 @@ async function firebaseStore() {
     },
 
     login(name, pass) {
-      const email = name.includes('@')
-        ? name
-        : name.toLowerCase() + '@queue.local';
-
+      const email = name.includes('@') ? name : name.toLowerCase() + '@queue.local';
       return au.signInWithEmailAndPassword(auth, email, pass);
     },
 
     async loginCode(code) {
-      if (!/^\d{5}$/.test(code)) {
-        throw new Error('code');
-      }
-
+      if (!/^\d{5}$/.test(code)) throw new Error('code');
       const { user } = await au.signInAnonymously(auth);
       pendingCodeLoginUid = user.uid;
-
       try {
-        await db.set(
-          at('sessions/' + user.uid),
-          { code }
-        );
+        await db.set(at('sessions/' + user.uid), { code });
       } catch (e) {
         pendingCodeLoginUid = null;
         await au.signOut(auth);
         throw e;
       }
-
       pendingCodeLoginUid = null;
       await resolve(user);
     },
 
     async logout() {
-      // Выход не должен зависеть от связи с Worker.
+      stop();
       if (session && session.role === 'crew') {
         await Promise.race([
           unregisterPush(),
           new Promise(r => setTimeout(r, 2500))
         ]);
       }
-
-      return au.signOut(auth);
+      await au.signOut(auth);
+      emit(null);
     }
   };
-
-  function stop() {
-    offs.forEach(f => f());
-    offs = [];
-    clearTimeout(timer);
-  }
-
-  function emit(u) {
-    session = u;
-
-    if (authCb) authCb(u);
-
-    watchPhotos();
-  }
-
-  async function resolve(user) {
-    stop();
-
-    if (!user) {
-      return emit(null);
-    }
-
-    if (!user.isAnonymous) {
-      const email = String(user.email || '').toLowerCase();
-
-      const role = owners.includes(email)
-        ? 'dispatcher'
-        : email === DIRECTOR
-          ? 'director'
-          : '';
-
-      return emit({
-        email,
-        role,
-        name: email.split('@')[0]
-      });
-    }
-
-    try {
-      const code = (
-        await db.get(at('sessions/' + user.uid + '/code'))
-      ).val();
-
-      if (!code) {
-        if (pendingCodeLoginUid === user.uid) return;
-        return;
-      }
-
-      const data = (
-        await db.get(at('crewCodes/' + code))
-      ).val();
-
-      if (!data || data.expires <= Date.now()) {
-        return au.signOut(auth);
-      }
-
-      const crewId = safe(data.crewId);
-
-      stop();
-
-      emit({
-        email: '',
-        role: 'crew',
-        crewId,
-        name: 'экипаж'
-      });
-
-      if (
-        localStorage.getItem('crewPushEnabled') === '1' &&
-        typeof Notification !== 'undefined' &&
-        Notification.permission === 'granted'
-      ) {
-        registerPush().catch(e =>
-          console.warn('Не удалось обновить push-регистрацию', e)
-        );
-      }
-
-      offs.push(
-        db.onValue(
-          at('crewCodes/' + code),
-          s => {
-            if (!s.exists()) au.signOut(auth);
-          },
-          () => au.signOut(auth)
-        )
-      );
-
-      timer = setTimeout(
-        () => au.signOut(auth),
-        data.expires - Date.now()
-      );
-    } catch (e) {
-      au.signOut(auth);
-    }
-  }
-
-  function watchPhotos() {
-    photoOffs.forEach(f => f());
-    photoOffs = [];
-
-    if (!photoCb) return;
-
-    const role = session && session.role;
-
-    for (const [kind, root] of [
-      ['tasks', 'crewTasks'],
-      ['accepted', 'crewAccepted']
-    ]) {
-      photoCb(kind, {});
-
-      if (!role) continue;
-
-      const own = role === 'crew';
-      const targetPath = own
-        ? root + '/' + safe(session.crewId)
-        : root;
-
-      photoOffs.push(
-        db.onValue(
-          at(targetPath),
-          snap => {
-            const v = snap.val() || {};
-
-            if (own) {
-              photoCb(kind, v);
-            } else {
-              const flat = {};
-
-              for (const [crewId, records] of Object.entries(v)) {
-                for (const [id, record] of Object.entries(records || {})) {
-                  flat[id] = Object.assign(
-                    {
-                      crewId: String(crewId),
-                      id: String(id)
-                    },
-                    record || {}
-                  );
-                }
-              }
-
-              photoCb(kind, flat);
-            }
-          },
-          () => photoCb(kind, null)
-        )
-      );
-    }
-  }
 }
 
 (async () => {
   try {
-    window.Store = configured
-      ? await firebaseStore()
-      : localStore();
+    window.Store = configured ? await firebaseStore() : localStore();
   } catch (e) {
     console.error('Не удалось подключить Firebase', e);
     window.Store = null;
   }
-
   if (window.Store) {
     window.dispatchEvent(new Event('store-ready'));
   }
