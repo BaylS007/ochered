@@ -47,7 +47,7 @@ button,input{font:inherit}
  position:relative;z-index:1;
  width:min(640px,100%);
  margin:auto;
- padding:calc(52px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+ padding:calc(54px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
 }
 
 header{display:flex;align-items:center;justify-content:space-between;padding:4px 0 14px}
@@ -76,7 +76,6 @@ h1{font-size:clamp(22px,5vw,30px);margin:6px 0 4px;letter-spacing:-.5px;font-wei
  border-radius:16px;
 }
 
-/* Компактные одинаковые вкладки без дат сверху */
 .tabs{
  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
  padding:4px;margin:10px 0 12px;
@@ -133,7 +132,7 @@ input[type=date]{color-scheme:dark}
 .flight-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .flight-name{font-size:17px;font-weight:800}
 .flight-city{font-size:14px;margin-top:4px}
-.flight-reg{font-size:11px;color:var(--muted);margin-top:3px}
+.flight-reg{font-size:12px;color:var(--muted);margin-top:3px}
 
 .status{
  font-size:11px;font-weight:800;padding:6px 9px;border-radius:8px;white-space:nowrap;
@@ -143,28 +142,28 @@ input[type=date]{color-scheme:dark}
 .status.landed{background:rgba(21,61,53,.78);color:var(--green)}
 .status.cancelled{background:rgba(72,37,45,.78);color:var(--red)}
 
-.flight-times{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px}
+.leg-block{margin-top:12px}
+.leg-title{
+ display:flex;justify-content:space-between;align-items:center;
+ font-size:11px;font-weight:800;letter-spacing:.6px;color:var(--muted);
+ margin-bottom:6px;
+}
+.leg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
 .time-box{
  background:rgba(13,27,42,.58);border:1px solid rgba(32,53,75,.75);
- border-radius:11px;padding:9px 8px;
+ border-radius:11px;padding:10px 8px;text-align:center;
 }
 .time-box.our-time{border-color:rgba(120,169,255,.45);background:rgba(22,42,70,.65)}
 .time-label{font-size:10px;color:var(--muted);margin-bottom:4px}
-.time-value{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
-
-.flight-extra{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5}
-.stand-pill{
- display:inline-block;margin-top:8px;padding:5px 10px;border-radius:8px;
- font-size:12px;font-weight:700;color:#dceaff;
- background:rgba(29,56,88,.68);border:1px solid rgba(120,169,255,.32);
-}
+.time-value{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
 
 .message{padding:26px 18px;text-align:center;color:var(--muted);font-size:13px}
 .footer{display:flex;justify-content:space-between;gap:12px;color:#7a8fa8;font-size:11px;padding:16px 2px 4px}
 
 @media(max-width:600px){
  .controls{grid-template-columns:1fr}
- .flight-times{grid-template-columns:1fr}
+ .leg-grid{grid-template-columns:repeat(3,1fr);gap:5px}
+ .time-value{font-size:14px}
  .footer{flex-direction:column}
 }
 </style>
@@ -287,30 +286,32 @@ function statusClass(raw){
  return "";
 }
 
-function formatTime(value){
+function formatTimeOnly(value){
  if(!value) return NO_DATA;
+ const m = String(value).match(/T(\d{2}:\d{2})/);
+ if(m) return m[1];
  const d = new Date(value);
  if(Number.isNaN(d.getTime())) return String(value);
  return new Intl.DateTimeFormat("ru-RU", {
-  day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false
+  hour:"2-digit", minute:"2-digit", hour12:false
  }).format(d);
 }
 
-function minus30Min(value){
+function minus30MinTimeOnly(value){
  if(!value) return NO_DATA;
  const d = new Date(value);
  if(Number.isNaN(d.getTime())) return NO_DATA;
  const shifted = new Date(d.getTime() - 30 * 60000);
  return new Intl.DateTimeFormat("ru-RU", {
-  day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false
+  hour:"2-digit", minute:"2-digit", hour12:false
  }).format(shifted);
 }
 
 function diffMinutes(plan, actual){
- if(!plan || !actual) return NO_DATA;
+ if(!plan || !actual) return "";
  const p = new Date(plan).getTime();
  const a = new Date(actual).getTime();
- if(Number.isNaN(p) || Number.isNaN(a)) return NO_DATA;
+ if(Number.isNaN(p) || Number.isNaN(a)) return "";
  const mins = Math.round((a - p) / 60000);
  return mins === 0 ? "0 мин" : (mins > 0 ? `+${mins} мин` : `${mins} мин`);
 }
@@ -337,6 +338,33 @@ function getAuthStore(){
  return null;
 }
 
+function renderLegBlock(title, leg){
+ const d = leg || {};
+ const factLabel = d.kind === "actual" ? "ФАКТ" : "РАСЧЁТ";
+ const diff = diffMinutes(d.scheduled, d.actualOrEstimated);
+ return `
+  <div class="leg-block">
+   <div class="leg-title">
+    <span>${escapeHtml(title)}</span>
+    <span>${escapeHtml(diff)}</span>
+   </div>
+   <div class="leg-grid">
+    <div class="time-box">
+     <div class="time-label">ПЛАН</div>
+     <div class="time-value">${escapeHtml(formatTimeOnly(d.scheduled))}</div>
+    </div>
+    <div class="time-box">
+     <div class="time-label">${escapeHtml(factLabel)}</div>
+     <div class="time-value">${escapeHtml(formatTimeOnly(d.actualOrEstimated))}</div>
+    </div>
+    <div class="time-box our-time">
+     <div class="time-label">НАШЕ ВРЕМЯ (−30 М)</div>
+     <div class="time-value">${escapeHtml(minus30MinTimeOnly(d.actualOrEstimated))}</div>
+    </div>
+   </div>
+  </div>`;
+}
+
 function renderFlights(){
  const filtered = flights.filter(f => {
   if(currentDir === "departure") return f.direction === "departure" || !!(f.departure && (f.departure.scheduled || f.departure.actualOrEstimated));
@@ -355,8 +383,8 @@ function renderFlights(){
  $("flightList").innerHTML = filtered.map(f => {
   const dep = f.departure || {};
   const arr = f.arrival || {};
-  const depFactLabel = dep.kind === "actual" ? "ВЫЛЕТ (ФАКТ)" : "ВЫЛЕТ (РАСЧЁТ)";
-  const parking = dep.parking || arr.parking || null;
+  const depCity = dep.airport || (f.direction === "arrival" ? "Нет данных" : "Санкт-Петербург");
+  const arrCity = arr.airport || (f.direction === "departure" ? "Нет данных" : "Санкт-Петербург");
   const regText = f.registration ? ` · Борт ${f.registration}` : "";
 
   return `
@@ -364,31 +392,13 @@ function renderFlights(){
     <div class="flight-top">
      <div>
       <div class="flight-name">${escapeHtml(showVal(f.flightNumber))} · ${escapeHtml(showVal(f.airline))}</div>
-      <div class="flight-city">${escapeHtml(showVal(dep.airport))} → ${escapeHtml(showVal(arr.airport))}</div>
+      <div class="flight-city">${escapeHtml(showVal(depCity))} → ${escapeHtml(showVal(arrCity))}</div>
       <div class="flight-reg">ВС: ${escapeHtml(showVal(f.aircraft))}${escapeHtml(regText)}</div>
      </div>
      <span class="status ${statusClass(f.status)}">${escapeHtml(translateStatus(f.status))}</span>
     </div>
-
-    <div class="flight-times">
-     <div class="time-box">
-      <div class="time-label">ВЫЛЕТ (ПЛАН)</div>
-      <div class="time-value">${escapeHtml(formatTime(dep.scheduled))}</div>
-     </div>
-     <div class="time-box">
-      <div class="time-label">${escapeHtml(depFactLabel)}</div>
-      <div class="time-value">${escapeHtml(formatTime(dep.actualOrEstimated))}</div>
-     </div>
-     <div class="time-box our-time">
-      <div class="time-label">НАШЕ ВРЕМЯ (−30 М)</div>
-      <div class="time-value">${escapeHtml(minus30Min(dep.actualOrEstimated))}</div>
-     </div>
-    </div>
-
-    <div class="flight-extra">
-     Прилёт план: ${escapeHtml(formatTime(arr.scheduled))} · Прилёт факт/расчёт: ${escapeHtml(formatTime(arr.actualOrEstimated))} · Отклонение вылета: ${escapeHtml(diffMinutes(dep.scheduled, dep.actualOrEstimated))}
-    </div>
-    ${parking ? `<div class="stand-pill">Стоянка: ${escapeHtml(parking)}</div>` : ""}
+    ${renderLegBlock("ВЫЛЕТ", dep)}
+    ${renderLegBlock("ПРИЛЁТ", arr)}
    </article>`;
  }).join("");
 }
