@@ -3,99 +3,151 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#091321">
+<meta name="theme-color" content="#0b1424">
 <title>PULKOVO RADAR — Табло рейсов</title>
 
 <style>
 :root{
  color-scheme:dark;
- --bg:#091321;
- --panel:#111f31;
- --panel2:#17283d;
- --line:#263a51;
- --text:#edf5ff;
- --muted:#91a5bd;
- --blue:#54c7ff;
+ --bg:#0b1424;
+ --panel:rgba(18,30,49,.55);
+ --panel-solid:rgba(16,28,46,.72);
+ --line:rgba(115,145,185,.28);
+ --text:#f4f7fb;
+ --muted:#aab7ca;
+ --blue:#78a9ff;
  --green:#42d6a0;
  --amber:#ffc56b;
  --red:#ff727c;
+ --accent:#78a9ff;
 }
 *{box-sizing:border-box}
+html,body{height:100%}
 body{
  margin:0;
  min-height:100vh;
- background:radial-gradient(ellipse at 50% -20%,#193956 0%,transparent 55%),var(--bg);
+ background:#0b1424;
  color:var(--text);
  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+ position:relative;
+ overflow-x:hidden;
 }
 button,input{font:inherit}
-.app{width:min(1100px,100%);margin:auto;padding:22px 18px 40px}
+
+/* Фон как в основном приложении */
+.bg{
+ position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+}
+.bg-photo{
+ position:absolute;inset:0;
+ background:url("airport-background.jpg") center center/cover no-repeat;
+ transform:scale(1.05);
+}
+@media (min-width:900px){
+ .bg-photo{background-image:url("airport-desktop.jpg")}
+}
+.bg-shade{
+ position:absolute;inset:0;
+ background:linear-gradient(180deg,rgba(5,13,27,.38),rgba(5,13,27,.52) 45%,rgba(5,13,27,.68));
+}
+
+.app{
+ position:relative;z-index:1;
+ width:min(620px,100%);
+ margin:auto;
+ padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+}
+
 header{
  display:flex;align-items:center;justify-content:space-between;
- padding:8px 0 24px;border-bottom:1px solid var(--line)
+ padding:6px 0 18px;
 }
-.brand{display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:11px}
 .logo{
- width:43px;height:43px;border-radius:14px;
+ width:40px;height:40px;border-radius:12px;
  display:grid;place-items:center;color:var(--blue);
- font-size:23px;background:#15334b;border:1px solid #28516e
+ font-size:20px;
+ background:rgba(16,28,46,.55);
+ border:1px solid rgba(125,155,195,.32);
+ backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
 }
-.brand-name{font-size:17px;font-weight:850;letter-spacing:2px}
-.brand-sub{font-size:11px;color:var(--muted);letter-spacing:2px;margin-top:4px}
+.brand-name{font-size:15px;font-weight:800;letter-spacing:1.5px}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:1.5px;margin-top:3px}
 .airport{
- border:1px solid #31516c;border-radius:10px;
- padding:8px 12px;color:var(--blue);font-weight:800;letter-spacing:2px
+ border:1px solid rgba(120,169,255,.35);
+ border-radius:10px;
+ padding:7px 11px;
+ color:var(--blue);
+ font-weight:800;
+ letter-spacing:1.5px;
+ background:rgba(16,28,46,.45);
+ backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
 }
-.intro{padding:30px 0 22px}
-.eyebrow{font-size:11px;color:var(--blue);letter-spacing:2px;font-weight:800}
-h1{font-size:clamp(27px,5vw,39px);margin:9px 0 8px;letter-spacing:-1px}
-.subtitle{color:var(--muted);font-size:14px}
+
+.intro{padding:8px 0 16px}
+.eyebrow{font-size:11px;color:var(--blue);letter-spacing:1.5px;font-weight:800}
+h1{font-size:clamp(24px,5vw,32px);margin:8px 0 6px;letter-spacing:-.5px;font-weight:800}
+.subtitle{color:var(--muted);font-size:13px}
+
+/* Стеклянные панели */
+.glass{
+ background:rgba(18,30,49,.42);
+ backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+ border:1px solid rgba(115,145,185,.28);
+ border-radius:16px;
+}
+
 .tabs{
- display:grid;grid-template-columns:1fr 1fr;gap:8px;
- background:#0d1b2b;padding:6px;border:1px solid var(--line);
- border-radius:15px;margin:12px 0 17px
+ display:grid;grid-template-columns:1fr 1fr;gap:6px;
+ padding:5px;
+ margin:10px 0 14px;
 }
 .tab{
- border:0;border-radius:11px;padding:14px 8px;
- color:var(--muted);background:transparent;font-weight:750;cursor:pointer
+ border:0;border-radius:12px;padding:13px 8px;
+ color:var(--muted);background:transparent;font-weight:750;cursor:pointer;
+ transition:background .2s,color .2s;
 }
-.tab.active{background:#1b3c56;color:#fff;box-shadow:inset 0 0 0 1px #32617e}
+.tab.active{
+ background:rgba(48,73,103,.65);
+ color:#fff;
+ box-shadow:inset 0 0 0 1px rgba(120,169,255,.35);
+}
 
-.search-panel{
- background:linear-gradient(145deg,#142438,#101c2c);
- border:1px solid var(--line);border-radius:16px;
- padding:14px;margin-bottom:12px
-}
+.search-panel{padding:14px;margin-bottom:12px}
 .search-title{
- font-size:12px;font-weight:800;letter-spacing:1px;
+ font-size:11px;font-weight:800;letter-spacing:1px;
  color:var(--muted);margin:0 0 10px
 }
 .controls{
- display:grid;grid-template-columns:minmax(0,1fr) 175px;
- gap:10px
+ display:grid;grid-template-columns:minmax(0,1fr) 150px;
+ gap:8px
 }
 .field{
- min-width:0;background:var(--panel);border:1px solid var(--line);
- border-radius:12px;padding:0 13px;display:flex;align-items:center;gap:9px
+ min-width:0;
+ background:rgba(16,28,46,.55);
+ border:1px solid rgba(125,155,195,.28);
+ border-radius:12px;
+ padding:0 12px;
+ display:flex;align-items:center;gap:8px;
 }
-.field span{color:var(--muted)}
+.field span{color:var(--muted);flex:none}
 input{
  width:100%;min-width:0;background:transparent;border:0;
- outline:0;color:var(--text);padding:14px 0
+ outline:0;color:var(--text);padding:13px 0
 }
 input::placeholder{color:#71869e}
 input[type=date],input[type=time]{color-scheme:dark}
 .time-filters{
- display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px
+ display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px
 }
-.filter-label{
- color:var(--muted);font-size:11px;margin:0 0 6px 2px
-}
+.filter-label{color:var(--muted);font-size:11px;margin:0 0 5px 2px}
 .filter-field{
- min-width:0;background:var(--panel);border:1px solid var(--line);
+ min-width:0;
+ background:rgba(16,28,46,.55);
+ border:1px solid rgba(125,155,195,.28);
  border-radius:12px;padding:0 12px
 }
-.filter-field input{padding:12px 0}
+.filter-field input{padding:11px 0}
 .filter-actions{
  display:flex;align-items:center;justify-content:space-between;
  gap:10px;margin-top:10px
@@ -108,7 +160,7 @@ input[type=date],input[type=time]{color-scheme:dark}
 
 .toolbar{
  display:flex;justify-content:space-between;align-items:center;
- gap:10px;margin:14px 0 18px
+ gap:10px;margin:12px 0 14px
 }
 .source{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
 .dot{
@@ -116,67 +168,80 @@ input[type=date],input[type=time]{color-scheme:dark}
  background:var(--green);box-shadow:0 0 10px #42d6a066
 }
 .refresh{
- border:1px solid #31516c;background:#142b40;color:var(--blue);
- padding:10px 14px;border-radius:11px;font-weight:700;cursor:pointer
+ border:1px solid rgba(120,169,255,.35);
+ background:rgba(30,55,90,.55);
+ color:var(--blue);
+ padding:10px 14px;border-radius:12px;font-weight:700;cursor:pointer;
+ backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
 }
 .refresh:disabled{opacity:.5}
+.refresh:active{transform:scale(.98)}
+
 .board{
- border:1px solid var(--line);border-radius:17px;
- background:linear-gradient(145deg,#142438,#101c2c);
- overflow:hidden;min-height:240px
+ overflow:hidden;min-height:240px;
 }
 .board-head{
  display:flex;justify-content:space-between;align-items:center;
- padding:17px 18px;border-bottom:1px solid var(--line);
- font-size:13px;font-weight:800;letter-spacing:.5px
+ padding:15px 16px;
+ border-bottom:1px solid rgba(115,145,185,.22);
+ font-size:13px;font-weight:800;letter-spacing:.4px
 }
 .board-head small{color:var(--muted);font-weight:500;letter-spacing:0}
-.flight{padding:16px 18px;border-bottom:1px solid var(--line)}
+
+.flight{
+ padding:15px 16px;
+ border-bottom:1px solid rgba(115,145,185,.18);
+}
 .flight:last-child{border-bottom:0}
 .flight-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.flight-name{font-size:18px;font-weight:850;letter-spacing:.4px}
-.flight-city{font-size:14px;margin-top:5px}
-.flight-code{font-size:11px;color:var(--muted);margin-top:3px}
+.flight-name{font-size:17px;font-weight:800;letter-spacing:.3px}
+.flight-city{font-size:14px;margin-top:4px}
+.flight-code{font-size:11px;color:var(--muted);margin-top:2px}
 .status{
  font-size:11px;font-weight:800;padding:6px 9px;border-radius:8px;
- white-space:nowrap;background:#26364a;color:#c5d5e7
+ white-space:nowrap;
+ background:rgba(38,54,74,.7);color:#c5d5e7
 }
-.status.delayed{background:#49351e;color:var(--amber)}
-.status.landed{background:#153d35;color:var(--green)}
-.status.cancelled{background:#48252d;color:var(--red)}
-.flight-times{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:15px}
-.time-box{background:#0d1b2a;border:1px solid #20354b;border-radius:10px;padding:9px}
-.time-label{font-size:10px;color:var(--muted);margin-bottom:5px}
-.time-value{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
-.flight-extra{font-size:11px;color:var(--muted);margin-top:10px}
+.status.delayed{background:rgba(73,53,30,.75);color:var(--amber)}
+.status.landed{background:rgba(21,61,53,.75);color:var(--green)}
+.status.cancelled{background:rgba(72,37,45,.75);color:var(--red)}
+
+.flight-times{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:13px}
+.time-box{
+ background:rgba(13,27,42,.55);
+ border:1px solid rgba(32,53,75,.7);
+ border-radius:11px;padding:9px 7px;
+}
+.time-label{font-size:10px;color:var(--muted);margin-bottom:4px}
+.time-value{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.flight-extra{font-size:11px;color:var(--muted);margin-top:9px}
+
 .empty{
- min-height:230px;display:flex;flex-direction:column;
- align-items:center;justify-content:center;text-align:center;padding:30px 20px
+ min-height:220px;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;text-align:center;padding:28px 18px
 }
 .empty-icon{
- width:62px;height:62px;border-radius:20px;display:grid;
- place-items:center;background:#18344c;border:1px solid #2b506c;
- color:var(--blue);font-size:28px;margin-bottom:17px
+ width:58px;height:58px;border-radius:18px;display:grid;
+ place-items:center;
+ background:rgba(24,52,76,.6);
+ border:1px solid rgba(43,80,108,.6);
+ color:var(--blue);font-size:26px;margin-bottom:15px
 }
-.empty h2{font-size:18px;margin:0 0 9px}
-.empty p{max-width:390px;color:var(--muted);font-size:13px;line-height:1.6;margin:0}
-.message{padding:28px 20px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+.empty h2{font-size:17px;margin:0 0 8px}
+.empty p{max-width:360px;color:var(--muted);font-size:13px;line-height:1.55;margin:0}
+.message{padding:26px 18px;text-align:center;color:var(--muted);font-size:13px;line-height:1.55}
+
 .footer{
  display:flex;justify-content:space-between;gap:12px;
- color:#71869e;font-size:11px;padding:20px 2px
+ color:#7a8fa8;font-size:11px;padding:16px 2px 4px
 }
+
 @media(max-width:520px){
- .app{padding:15px 13px 28px}
- header{padding-bottom:18px}
- .brand-name{font-size:15px}
- .intro{padding-top:25px}
  .controls{grid-template-columns:1fr}
  .toolbar{align-items:flex-start}
- .source{max-width:190px;line-height:1.4}
- .refresh{white-space:nowrap}
- .flight{padding:14px 12px}
+ .source{max-width:180px;line-height:1.35}
  .flight-times{gap:5px}
- .time-box{padding:8px 6px}
+ .time-box{padding:8px 5px}
  .time-value{font-size:14px}
  .time-label{font-size:9px}
  .footer{flex-direction:column}
@@ -190,6 +255,11 @@ input[type=date],input[type=time]{color-scheme:dark}
 </head>
 
 <body>
+<div class="bg" aria-hidden="true">
+ <div class="bg-photo"></div>
+ <div class="bg-shade"></div>
+</div>
+
 <div class="app">
 
 <header>
@@ -209,12 +279,12 @@ input[type=date],input[type=time]{color-scheme:dark}
  <div class="subtitle">Информация о прилётах и вылетах</div>
 </section>
 
-<nav class="tabs">
+<nav class="tabs glass">
  <button class="tab active" id="arrivals" onclick="setType('arrival')">↓ Прилёты</button>
  <button class="tab" id="departures" onclick="setType('departure')">↑ Вылеты</button>
 </nav>
 
-<section class="search-panel">
+<section class="search-panel glass">
  <div class="search-title">ПОИСК РЕЙСОВ</div>
 
  <div class="controls">
@@ -260,7 +330,7 @@ input[type=date],input[type=time]{color-scheme:dark}
  <button class="refresh" id="refresh" onclick="loadFlights()">↻ Обновить</button>
 </div>
 
-<main class="board">
+<main class="board glass">
  <div class="board-head">
   <span id="boardTitle">ПРИЛЁТЫ</span>
   <small id="boardDate"></small>
