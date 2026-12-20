@@ -10,8 +10,6 @@
 :root{
  color-scheme:dark;
  --bg:#0b1424;
- --panel:rgba(18,30,49,.55);
- --panel-solid:rgba(16,28,46,.72);
  --line:rgba(115,145,185,.28);
  --text:#f4f7fb;
  --muted:#aab7ca;
@@ -19,7 +17,6 @@
  --green:#42d6a0;
  --amber:#ffc56b;
  --red:#ff727c;
- --accent:#78a9ff;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -34,213 +31,140 @@ body{
 }
 button,input{font:inherit}
 
-/* Фон как в основном приложении */
-.bg{
- position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
-}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .bg-photo{
  position:absolute;inset:0;
  background:url("airport-background.jpg") center center/cover no-repeat;
  transform:scale(1.05);
 }
-@media (min-width:900px){
- .bg-photo{background-image:url("airport-desktop.jpg")}
-}
+@media (min-width:900px){.bg-photo{background-image:url("airport-desktop.jpg")}}
 .bg-shade{
  position:absolute;inset:0;
- background:linear-gradient(180deg,rgba(5,13,27,.38),rgba(5,13,27,.52) 45%,rgba(5,13,27,.68));
+ background:linear-gradient(180deg,rgba(5,13,27,.42),rgba(5,13,27,.58) 45%,rgba(5,13,27,.74));
 }
 
 .app{
  position:relative;z-index:1;
- width:min(620px,100%);
+ width:min(640px,100%);
  margin:auto;
- padding:calc(14px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
+ padding:calc(52px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom));
 }
 
-header{
- display:flex;align-items:center;justify-content:space-between;
- padding:6px 0 18px;
-}
+header{display:flex;align-items:center;justify-content:space-between;padding:4px 0 14px}
 .brand{display:flex;align-items:center;gap:11px}
 .logo{
- width:40px;height:40px;border-radius:12px;
- display:grid;place-items:center;color:var(--blue);
- font-size:20px;
- background:rgba(16,28,46,.55);
- border:1px solid rgba(125,155,195,.32);
- backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+ width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
+ color:var(--blue);font-size:20px;
+ background:rgba(16,28,46,.55);border:1px solid rgba(125,155,195,.32);
 }
 .brand-name{font-size:15px;font-weight:800;letter-spacing:1.5px}
-.brand-sub{font-size:10px;color:var(--muted);letter-spacing:1.5px;margin-top:3px}
+.brand-sub{font-size:10px;color:var(--muted);letter-spacing:1.5px;margin-top:2px}
 .airport{
- border:1px solid rgba(120,169,255,.35);
- border-radius:10px;
- padding:7px 11px;
- color:var(--blue);
- font-weight:800;
- letter-spacing:1.5px;
- background:rgba(16,28,46,.45);
- backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+ border:1px solid rgba(120,169,255,.35);border-radius:10px;padding:7px 11px;
+ color:var(--blue);font-weight:800;letter-spacing:1.5px;background:rgba(16,28,46,.45);
 }
 
-.intro{padding:8px 0 16px}
+.intro{padding:4px 0 12px}
 .eyebrow{font-size:11px;color:var(--blue);letter-spacing:1.5px;font-weight:800}
-h1{font-size:clamp(24px,5vw,32px);margin:8px 0 6px;letter-spacing:-.5px;font-weight:800}
+h1{font-size:clamp(22px,5vw,30px);margin:6px 0 4px;letter-spacing:-.5px;font-weight:800}
 .subtitle{color:var(--muted);font-size:13px}
 
-/* Стеклянные панели */
 .glass{
- background:rgba(18,30,49,.42);
+ background:rgba(18,30,49,.48);
  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
- border:1px solid rgba(115,145,185,.28);
+ border:1px solid var(--line);
  border-radius:16px;
 }
 
+/* Компактные одинаковые вкладки без дат сверху */
 .tabs{
  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
- padding:5px;
- margin:10px 0 14px;
+ padding:4px;margin:10px 0 12px;
 }
 .tab{
- border:0;border-radius:12px;padding:12px 8px;
- color:var(--muted);background:transparent;font-weight:750;cursor:pointer;
- transition:background .2s,color .2s;
+ height:38px;border:0;border-radius:10px;padding:0 8px;
+ color:var(--muted);background:transparent;font-size:13px;font-weight:750;
+ cursor:pointer;display:flex;align-items:center;justify-content:center;
+ transition:background .18s,color .18s;
 }
 .tab.active{
- background:rgba(48,73,103,.65);
- color:#fff;
+ background:rgba(48,73,103,.72);color:#fff;
  box-shadow:inset 0 0 0 1px rgba(120,169,255,.35);
 }
 
 .search-panel{padding:14px;margin-bottom:12px}
-.search-title{
- font-size:11px;font-weight:800;letter-spacing:1px;
- color:var(--muted);margin:0 0 10px
-}
-.controls{
- display:grid;grid-template-columns:minmax(0,1fr) 156px auto;
- gap:8px
-}
+.search-title{font-size:11px;font-weight:800;letter-spacing:1px;color:var(--muted);margin:0 0 10px}
+.controls{display:grid;grid-template-columns:minmax(0,1fr) 156px auto;gap:8px}
 .field{
- min-width:0;
- background:rgba(16,28,46,.55);
- border:1px solid rgba(125,155,195,.28);
- border-radius:12px;
- padding:0 12px;
- display:flex;align-items:center;gap:8px;
+ min-width:0;background:rgba(16,28,46,.58);border:1px solid rgba(125,155,195,.28);
+ border-radius:12px;padding:0 12px;display:flex;align-items:center;gap:8px;
 }
 .field span{color:var(--muted);flex:none}
-input{
- width:100%;min-width:0;background:transparent;border:0;
- outline:0;color:var(--text);padding:13px 0
-}
+input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:var(--text);padding:12px 0}
 input::placeholder{color:#71869e}
 input[type=date]{color-scheme:dark}
 
 .search-btn{
- border:1px solid rgba(120,169,255,.45);
- background:rgba(120,169,255,.88);
- color:#091321;
- padding:0 16px;
- min-height:46px;
- border-radius:12px;
- font-weight:800;
- cursor:pointer;
- white-space:nowrap;
+ border:1px solid rgba(120,169,255,.45);background:rgba(120,169,255,.9);
+ color:#091321;padding:0 16px;min-height:44px;border-radius:12px;font-weight:800;cursor:pointer;
 }
 .search-btn:disabled{opacity:.5;cursor:default}
-.search-btn:active{transform:scale(.98)}
 
-.filter-actions{
- display:flex;align-items:center;justify-content:space-between;
- gap:10px;margin-top:12px
-}
-.reset{
- border:0;background:transparent;color:var(--blue);
- font-size:12px;font-weight:700;padding:8px 0;cursor:pointer
-}
+.filter-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.reset{border:0;background:transparent;color:var(--blue);font-size:12px;font-weight:700;padding:6px 0;cursor:pointer}
 .result-count{font-size:11px;color:var(--muted)}
 
-.toolbar{
- display:flex;justify-content:space-between;align-items:center;
- gap:10px;margin:12px 0 14px
-}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 12px}
 .source{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}
-.dot{
- width:7px;height:7px;border-radius:50%;
- background:var(--blue);box-shadow:0 0 10px rgba(120,169,255,.55)
-}
-.dot.ok{background:var(--green);box-shadow:0 0 10px rgba(66,214,160,.6)}
-.dot.err{background:var(--red);box-shadow:0 0 10px rgba(255,114,124,.6)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--blue)}
+.dot.ok{background:var(--green)}
+.dot.err{background:var(--red)}
 
-.board{
- overflow:hidden;min-height:240px;
-}
+.board{overflow:hidden;min-height:200px}
 .board-head{
  display:flex;justify-content:space-between;align-items:center;
- padding:15px 16px;
- border-bottom:1px solid rgba(115,145,185,.22);
- font-size:13px;font-weight:800;letter-spacing:.4px
+ padding:14px 16px;border-bottom:1px solid rgba(115,145,185,.22);
+ font-size:13px;font-weight:800;
 }
-.board-head small{color:var(--muted);font-weight:500;letter-spacing:0}
+.board-head small{color:var(--muted);font-weight:500}
 
-.flight{
- padding:15px 16px;
- border-bottom:1px solid rgba(115,145,185,.18);
-}
+.flight{padding:15px 16px;border-bottom:1px solid rgba(115,145,185,.18)}
 .flight:last-child{border-bottom:0}
-.flight-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.flight-name{font-size:17px;font-weight:800;letter-spacing:.3px}
+.flight-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.flight-name{font-size:17px;font-weight:800}
 .flight-city{font-size:14px;margin-top:4px}
-.flight-code{font-size:11px;color:var(--muted);margin-top:2px}
-.status{
- font-size:11px;font-weight:800;padding:6px 9px;border-radius:8px;
- white-space:nowrap;
- background:rgba(38,54,74,.7);color:#c5d5e7
-}
-.status.delayed{background:rgba(73,53,30,.75);color:var(--amber)}
-.status.landed{background:rgba(21,61,53,.75);color:var(--green)}
-.status.cancelled{background:rgba(72,37,45,.75);color:var(--red)}
+.flight-reg{font-size:11px;color:var(--muted);margin-top:3px}
 
-.flight-times{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:13px}
-.time-box{
- background:rgba(13,27,42,.55);
- border:1px solid rgba(32,53,75,.7);
- border-radius:11px;padding:9px 7px;
+.status{
+ font-size:11px;font-weight:800;padding:6px 9px;border-radius:8px;white-space:nowrap;
+ background:rgba(38,54,74,.75);color:#c5d5e7;
 }
+.status.delayed{background:rgba(73,53,30,.78);color:var(--amber)}
+.status.landed{background:rgba(21,61,53,.78);color:var(--green)}
+.status.cancelled{background:rgba(72,37,45,.78);color:var(--red)}
+
+.flight-times{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:12px}
+.time-box{
+ background:rgba(13,27,42,.58);border:1px solid rgba(32,53,75,.75);
+ border-radius:11px;padding:9px 8px;
+}
+.time-box.our-time{border-color:rgba(120,169,255,.45);background:rgba(22,42,70,.65)}
 .time-label{font-size:10px;color:var(--muted);margin-bottom:4px}
 .time-value{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
-.flight-extra{font-size:11px;color:var(--muted);margin-top:9px;line-height:1.45}
 
-.empty{
- min-height:220px;display:flex;flex-direction:column;
- align-items:center;justify-content:center;text-align:center;padding:28px 18px
+.flight-extra{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5}
+.stand-pill{
+ display:inline-block;margin-top:8px;padding:5px 10px;border-radius:8px;
+ font-size:12px;font-weight:700;color:#dceaff;
+ background:rgba(29,56,88,.68);border:1px solid rgba(120,169,255,.32);
 }
-.empty-icon{
- width:58px;height:58px;border-radius:18px;display:grid;
- place-items:center;
- background:rgba(24,52,76,.6);
- border:1px solid rgba(43,80,108,.6);
- color:var(--blue);font-size:26px;margin-bottom:15px
-}
-.empty h2{font-size:17px;margin:0 0 8px}
-.empty p{max-width:360px;color:var(--muted);font-size:13px;line-height:1.55;margin:0}
-.message{padding:26px 18px;text-align:center;color:var(--muted);font-size:13px;line-height:1.55}
 
-.footer{
- display:flex;justify-content:space-between;gap:12px;
- color:#7a8fa8;font-size:11px;padding:16px 2px 4px
-}
+.message{padding:26px 18px;text-align:center;color:var(--muted);font-size:13px}
+.footer{display:flex;justify-content:space-between;gap:12px;color:#7a8fa8;font-size:11px;padding:16px 2px 4px}
 
 @media(max-width:600px){
  .controls{grid-template-columns:1fr}
- .toolbar{align-items:flex-start}
- .source{max-width:220px;line-height:1.35}
- .flight-times{gap:5px}
- .time-box{padding:8px 5px}
- .time-value{font-size:14px}
- .time-label{font-size:9px}
+ .flight-times{grid-template-columns:1fr}
  .footer{flex-direction:column}
 }
 </style>
@@ -253,7 +177,6 @@ input[type=date]{color-scheme:dark}
 </div>
 
 <div class="app">
-
 <header>
  <div class="brand">
   <div class="logo">✈</div>
@@ -268,34 +191,30 @@ input[type=date]{color-scheme:dark}
 <section class="intro">
  <div class="eyebrow">AERODATABOX · РУЧНОЙ ПОИСК</div>
  <h1>Поиск рейса</h1>
- <div class="subtitle">Запрос выполняется только по нажатию «Найти рейс»</div>
+ <div class="subtitle">Номер (DP570 / 570), город (Омск / Omsk / OMS) или хвост борта (220)</div>
 </section>
 
 <nav class="tabs glass" aria-label="Фильтр направлений">
  <button type="button" class="tab active" data-dir="all" onclick="setDir('all')">Все</button>
- <button type="button" class="tab" data-dir="arrival" onclick="setDir('arrival')">↓ Прилёты</button>
- <button type="button" class="tab" data-dir="departure" onclick="setDir('departure')">↑ Вылеты</button>
+ <button type="button" class="tab" data-dir="arrival" onclick="setDir('arrival')">Прилёты</button>
+ <button type="button" class="tab" data-dir="departure" onclick="setDir('departure')">Вылеты</button>
 </nav>
 
 <section class="search-panel glass">
- <div class="search-title">ПОИСК ПО ДАТЕ И НОМЕРУ РЕЙСА</div>
-
+ <div class="search-title">ПОИСК ПО ДАТЕ И ЗАПРОСУ</div>
  <form class="controls" id="searchForm" novalidate>
   <label class="field">
    <span>✈</span>
-   <input id="flightNumber" type="text"
-    placeholder="Номер рейса (например, FV6001)"
+   <input id="searchQuery" type="text"
+    placeholder="DP570, 570, Омск, OMS или 220"
     autocomplete="off" autocapitalize="characters" required>
   </label>
-
   <label class="field">
    <span>▦</span>
    <input id="flightDate" type="date" aria-label="Дата рейса" required>
   </label>
-
-  <button type="submit" class="search-btn" id="searchBtn">Найти рейс</button>
+  <button type="submit" class="search-btn" id="searchBtn">Найти</button>
  </form>
-
  <div class="filter-actions">
   <span class="result-count" id="resultCount">Запросов не выполнялось</span>
   <button class="reset" id="resetBtn" type="button">Очистить</button>
@@ -315,7 +234,7 @@ input[type=date]{color-scheme:dark}
   <small id="boardMeta"></small>
  </div>
  <div id="flightList" class="message">
-  Введите номер рейса и выберите дату, затем нажмите «Найти рейс». Автозагрузка отключена.
+  Введите запрос и дату, затем нажмите «Найти». Автозагрузка отключена.
  </div>
 </main>
 
@@ -323,28 +242,21 @@ input[type=date]{color-scheme:dark}
  <span>PULKOVO RADAR</span>
  <span id="updated">Источник: AeroDataBox через Worker</span>
 </footer>
-
 </div>
 
 <script>
-// Укажите реальный URL вашего Cloudflare Worker с AeroDataBox
 const WORKER_URL = "https://pulkovo-radar-led-api.evgeny55komolov.workers.dev/";
-const REQUEST_TIMEOUT_MS = 15000;
+const REQUEST_TIMEOUT_MS = 18000;
 const NO_DATA = "Нет данных";
 
 let flights = [];
 let currentDir = "all";
 let isSearching = false;
-
 const $ = id => document.getElementById(id);
 
-function escapeHtml(value){
- return String(value ?? "").replace(/[&<>"']/g, c => ({
-  "&":"&amp;",
-  "<":"&lt;",
-  ">":"&gt;",
-  '"':"&quot;",
-  "'":"&#39;"
+function escapeHtml(v){
+ return String(v ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
 }
 
@@ -354,23 +266,17 @@ function showVal(v){
  return s ? s : NO_DATA;
 }
 
-function formatDateTime(value){
- if(!value) return NO_DATA;
- const d = new Date(value);
- if(Number.isNaN(d.getTime())) return String(value);
- return new Intl.DateTimeFormat("ru-RU", {
-  day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false
- }).format(d);
-}
-
-function diffMinutes(plan, factOrEst){
- if(!plan || !factOrEst) return NO_DATA;
- const p = new Date(plan).getTime();
- const f = new Date(factOrEst).getTime();
- if(Number.isNaN(p) || Number.isNaN(f)) return NO_DATA;
- const mins = Math.round((f - p) / 60000);
- if(mins === 0) return "0 мин";
- return (mins > 0 ? "+" : "") + mins + " мин";
+function translateStatus(raw){
+ const s = String(raw || "").trim().toLowerCase();
+ if(!s) return NO_DATA;
+ if(s.includes("cancel")) return "Отменён";
+ if(s.includes("delay")) return "Задержан";
+ if(s.includes("land") || s.includes("arrived")) return "Прибыл";
+ if(s.includes("depart") || s.includes("tookoff")) return "Вылетел";
+ if(s.includes("enroute") || s.includes("active")) return "В полёте";
+ if(s.includes("expect") || s.includes("estim")) return "Ожидается";
+ if(s.includes("sched")) return "По расписанию";
+ return raw;
 }
 
 function statusClass(raw){
@@ -381,18 +287,43 @@ function statusClass(raw){
  return "";
 }
 
+function formatTime(value){
+ if(!value) return NO_DATA;
+ const d = new Date(value);
+ if(Number.isNaN(d.getTime())) return String(value);
+ return new Intl.DateTimeFormat("ru-RU", {
+  day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false
+ }).format(d);
+}
+
+function minus30Min(value){
+ if(!value) return NO_DATA;
+ const d = new Date(value);
+ if(Number.isNaN(d.getTime())) return NO_DATA;
+ const shifted = new Date(d.getTime() - 30 * 60000);
+ return new Intl.DateTimeFormat("ru-RU", {
+  day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", hour12:false
+ }).format(shifted);
+}
+
+function diffMinutes(plan, actual){
+ if(!plan || !actual) return NO_DATA;
+ const p = new Date(plan).getTime();
+ const a = new Date(actual).getTime();
+ if(Number.isNaN(p) || Number.isNaN(a)) return NO_DATA;
+ const mins = Math.round((a - p) / 60000);
+ return mins === 0 ? "0 мин" : (mins > 0 ? `+${mins} мин` : `${mins} мин`);
+}
+
 function setStatus(text, state){
  $("sourceStatus").textContent = text;
- const dot = $("statusDot");
- dot.className = "dot" + (state ? " " + state : "");
+ $("statusDot").className = "dot" + (state ? " " + state : "");
 }
 
 function setDir(dir){
  if(!["all","arrival","departure"].includes(dir)) return;
  currentDir = dir;
- document.querySelectorAll(".tabs .tab").forEach(b => {
-  b.classList.toggle("active", b.dataset.dir === dir);
- });
+ document.querySelectorAll(".tabs .tab").forEach(b => b.classList.toggle("active", b.dataset.dir === dir));
  renderFlights();
 }
 
@@ -408,44 +339,25 @@ function getAuthStore(){
 
 function renderFlights(){
  const filtered = flights.filter(f => {
-  if(currentDir === "departure") return !!(f.departure && (f.departure.scheduled || f.departure.actualOrEstimated));
-  if(currentDir === "arrival") return !!(f.arrival && (f.arrival.scheduled || f.arrival.actualOrEstimated));
+  if(currentDir === "departure") return f.direction === "departure" || !!(f.departure && (f.departure.scheduled || f.departure.actualOrEstimated));
+  if(currentDir === "arrival") return f.direction === "arrival" || !!(f.arrival && (f.arrival.scheduled || f.arrival.actualOrEstimated));
   return true;
  });
 
- $("resultCount").textContent = flights.length
-  ? `Показано: ${filtered.length} из ${flights.length}`
-  : "Запросов не выполнялось";
-
- if(!flights.length){
-  return;
- }
+ $("resultCount").textContent = flights.length ? `Показано: ${filtered.length} из ${flights.length}` : "Запросов не выполнялось";
+ if(!flights.length) return;
 
  if(!filtered.length){
-  $("flightList").innerHTML = `
-   <div class="empty">
-    <div class="empty-icon">✈</div>
-    <h2>Нет совпадений по фильтру</h2>
-    <p>Переключите вкладку направления или выполните новый поиск.</p>
-   </div>`;
+  $("flightList").innerHTML = '<div class="message">Нет совпадений по фильтру направления.</div>';
   return;
  }
 
  $("flightList").innerHTML = filtered.map(f => {
   const dep = f.departure || {};
   const arr = f.arrival || {};
-  const depKind = dep.kind === "actual" ? "ФАКТ" : (dep.kind === "estimated" ? "РАСЧЁТ" : "ФАКТ / РАСЧЁТ");
-  const cls = statusClass(f.status);
-
-  const depTermGate = [
-   dep.terminal ? `Терминал ${dep.terminal}` : null,
-   dep.gate ? `Выход ${dep.gate}` : null
-  ].filter(Boolean).join(", ");
-
-  const arrTermGate = [
-   arr.terminal ? `Терминал ${arr.terminal}` : null,
-   arr.gate ? `Выход ${arr.gate}` : null
-  ].filter(Boolean).join(", ");
+  const depFactLabel = dep.kind === "actual" ? "ВЫЛЕТ (ФАКТ)" : "ВЫЛЕТ (РАСЧЁТ)";
+  const parking = dep.parking || arr.parking || null;
+  const regText = f.registration ? ` · Борт ${f.registration}` : "";
 
   return `
    <article class="flight">
@@ -453,29 +365,30 @@ function renderFlights(){
      <div>
       <div class="flight-name">${escapeHtml(showVal(f.flightNumber))} · ${escapeHtml(showVal(f.airline))}</div>
       <div class="flight-city">${escapeHtml(showVal(dep.airport))} → ${escapeHtml(showVal(arr.airport))}</div>
-      <div class="flight-code">Вылет: ${escapeHtml(showVal(depTermGate))} · Прилёт: ${escapeHtml(showVal(arrTermGate))}</div>
+      <div class="flight-reg">ВС: ${escapeHtml(showVal(f.aircraft))}${escapeHtml(regText)}</div>
      </div>
-     <span class="status ${cls}">${escapeHtml(showVal(f.status))}</span>
+     <span class="status ${statusClass(f.status)}">${escapeHtml(translateStatus(f.status))}</span>
     </div>
 
     <div class="flight-times">
      <div class="time-box">
       <div class="time-label">ВЫЛЕТ (ПЛАН)</div>
-      <div class="time-value">${escapeHtml(formatDateTime(dep.scheduled))}</div>
+      <div class="time-value">${escapeHtml(formatTime(dep.scheduled))}</div>
      </div>
      <div class="time-box">
-      <div class="time-label">ПРИЛЁТ (ПЛАН)</div>
-      <div class="time-value">${escapeHtml(formatDateTime(arr.scheduled))}</div>
+      <div class="time-label">${escapeHtml(depFactLabel)}</div>
+      <div class="time-value">${escapeHtml(formatTime(dep.actualOrEstimated))}</div>
      </div>
-     <div class="time-box">
-      <div class="time-label">ВЫЛЕТ (${depKind})</div>
-      <div class="time-value">${escapeHtml(formatDateTime(dep.actualOrEstimated))}</div>
+     <div class="time-box our-time">
+      <div class="time-label">НАШЕ ВРЕМЯ (−30 М)</div>
+      <div class="time-value">${escapeHtml(minus30Min(dep.actualOrEstimated))}</div>
      </div>
     </div>
 
     <div class="flight-extra">
-     Воздушное судно: ${escapeHtml(showVal(f.aircraft))} · Прилёт (факт/расчёт): ${escapeHtml(formatDateTime(arr.actualOrEstimated))} · Разница вылета: ${escapeHtml(diffMinutes(dep.scheduled, dep.actualOrEstimated))}
+     Прилёт план: ${escapeHtml(formatTime(arr.scheduled))} · Прилёт факт/расчёт: ${escapeHtml(formatTime(arr.actualOrEstimated))} · Отклонение вылета: ${escapeHtml(diffMinutes(dep.scheduled, dep.actualOrEstimated))}
     </div>
+    ${parking ? `<div class="stand-pill">Стоянка: ${escapeHtml(parking)}</div>` : ""}
    </article>`;
  }).join("");
 }
@@ -484,25 +397,18 @@ async function searchFlight(e){
  e.preventDefault();
  if(isSearching) return;
 
- const flight = $("flightNumber").value.trim().toUpperCase().replace(/\s+/g, "");
+ const query = $("searchQuery").value.trim();
  const date = $("flightDate").value.trim();
-
- if(!flight || !date){
-  setStatus("Укажите номер рейса и дату", "err");
-  $("flightList").innerHTML = '<div class="message">Заполните оба поля: номер рейса и дату.</div>';
-  return;
- }
-
- if(WORKER_URL.includes("YOUR-SUBDOMAIN")){
-  setStatus("Не задан WORKER_URL", "err");
-  $("flightList").innerHTML = '<div class="message">Укажите реальный URL Cloudflare Worker в константе WORKER_URL.</div>';
+ if(!query || !date){
+  setStatus("Укажите запрос и дату", "err");
+  $("flightList").innerHTML = '<div class="message">Заполните оба поля: запрос и дату.</div>';
   return;
  }
 
  const store = getAuthStore();
  if(!store){
   setStatus("Нет авторизации", "err");
-  $("flightList").innerHTML = '<div class="message">Войдите в приложение, чтобы выполнять поиск рейсов.</div>';
+  $("flightList").innerHTML = '<div class="message">Войдите в приложение, чтобы выполнять поиск.</div>';
   return;
  }
 
@@ -510,79 +416,56 @@ async function searchFlight(e){
  $("searchBtn").disabled = true;
  $("searchBtn").textContent = "Поиск…";
  setStatus("Запрос к AeroDataBox…", "");
- $("flightList").innerHTML = '<div class="message">Ищем рейс…</div>';
+ $("flightList").innerHTML = '<div class="message">Ищем рейсы…</div>';
 
  const controller = new AbortController();
  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
  try{
   const idToken = await store.getIdToken();
-  if(!idToken){
-   throw new Error("Пустой токен авторизации. Войдите заново.");
-  }
+  if(!idToken) throw new Error("Пустой токен авторизации.");
 
   const res = await fetch(WORKER_URL, {
    method: "POST",
    mode: "cors",
    signal: controller.signal,
-   headers: {
-    "Content-Type": "application/json",
-    "Authorization": "Bearer " + idToken
-   },
-   body: JSON.stringify({ flight, date })
+   headers: { "Content-Type": "application/json", "Authorization": "Bearer " + idToken },
+   body: JSON.stringify({ query, date })
   });
 
   const data = await res.json().catch(() => ({}));
-  if(!res.ok){
-   throw new Error(data.error || ("HTTP " + res.status));
-  }
+  if(!res.ok) throw new Error(data.error || ("HTTP " + res.status));
 
   flights = Array.isArray(data.flights) ? data.flights : [];
   currentDir = "all";
-  document.querySelectorAll(".tabs .tab").forEach(b => {
-   b.classList.toggle("active", b.dataset.dir === "all");
-  });
+  document.querySelectorAll(".tabs .tab").forEach(b => b.classList.toggle("active", b.dataset.dir === "all"));
 
-  $("boardTitle").textContent = `РЕЙС ${flight}`;
+  $("boardTitle").textContent = `ПОИСК: ${query.toUpperCase()}`;
   $("boardMeta").textContent = date;
   setStatus(data.cached ? "Из серверного кэша" : "Данные получены", "ok");
   $("updated").textContent = `Обновлено: ${new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})} · AeroDataBox`;
 
   if(!flights.length){
-   $("resultCount").textContent = "Рейсы не найдены";
-   $("flightList").innerHTML = `
-    <div class="empty">
-     <div class="empty-icon">✈</div>
-     <h2>Рейсы не найдены</h2>
-     <p>По номеру ${escapeHtml(flight)} за ${escapeHtml(date)} данных нет.</p>
-    </div>`;
+   $("resultCount").textContent = "Совпадений не найдено";
+   $("flightList").innerHTML = `<div class="message">По запросу «${escapeHtml(query)}» за ${escapeHtml(date)} рейсов не найдено.</div>`;
    return;
   }
-
   renderFlights();
  }catch(err){
-  const isAbort = err && err.name === "AbortError";
-  const detail = isAbort
-   ? "Превышено время ожидания ответа от Worker."
-   : (err && err.message ? err.message : "Load failed");
+  const msg = err && err.name === "AbortError" ? "Превышено время ожидания ответа." : (err?.message || "Load failed");
   setStatus("Ошибка поиска", "err");
-  $("flightList").innerHTML = `
-   <div class="empty">
-    <div class="empty-icon">!</div>
-    <h2>Не удалось выполнить поиск</h2>
-    <p>${escapeHtml(detail)} Проверьте URL Worker, CORS и авторизацию.</p>
-   </div>`;
+  $("flightList").innerHTML = `<div class="message">Не удалось выполнить поиск: ${escapeHtml(msg)}</div>`;
  }finally{
   clearTimeout(timer);
   isSearching = false;
   $("searchBtn").disabled = false;
-  $("searchBtn").textContent = "Найти рейс";
+  $("searchBtn").textContent = "Найти";
  }
 }
 
 $("searchForm").addEventListener("submit", searchFlight);
 $("resetBtn").addEventListener("click", () => {
- $("flightNumber").value = "";
+ $("searchQuery").value = "";
  $("flightDate").value = "";
  flights = [];
  currentDir = "all";
@@ -590,7 +473,7 @@ $("resetBtn").addEventListener("click", () => {
  $("boardMeta").textContent = "";
  $("resultCount").textContent = "Запросов не выполнялось";
  setStatus("Ожидание ручного поиска", "");
- $("flightList").innerHTML = "Введите номер рейса и выберите дату, затем нажмите «Найти рейс». Автозагрузка отключена.";
+ $("flightList").innerHTML = "Введите запрос и дату, затем нажмите «Найти». Автозагрузка отключена.";
 });
 </script>
 </body>
