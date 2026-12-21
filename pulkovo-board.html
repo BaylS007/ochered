@@ -107,7 +107,7 @@ header{
 }
 
 .tabs{
- display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+ display:grid;grid-template-columns:repeat(2,1fr);gap:6px;
  padding:4px;margin:0 0 10px;
 }
 .tab{
@@ -229,8 +229,7 @@ input[type=date]{color-scheme:dark}
 </header>
 
 <nav class="tabs glass" aria-label="Фильтр направлений">
- <button type="button" class="tab active" data-dir="all" onclick="setDir('all')">Все</button>
- <button type="button" class="tab" data-dir="arrival" onclick="setDir('arrival')">Прилёты</button>
+ <button type="button" class="tab active" data-dir="arrival" onclick="setDir('arrival')">Прилёты</button>
  <button type="button" class="tab" data-dir="departure" onclick="setDir('departure')">Вылеты</button>
 </nav>
 
@@ -268,7 +267,8 @@ const REQUEST_TIMEOUT_MS = 18000;
 const NO_DATA = "Нет данных";
 
 let flights = [];
-let currentDir = "all";
+let currentDir = "arrival";
+let hasSearched = false;
 let isSearching = false;
 const $ = id => document.getElementById(id);
 
@@ -358,11 +358,25 @@ function diffMinutes(plan, actual){
  return mins === 0 ? "0 мин" : (mins > 0 ? `+${mins} мин` : `${mins} мин`);
 }
 
+function matchesDirection(f, dir){
+ const hasDep = !!(f.departure && (f.departure.scheduled || f.departure.actualOrEstimated));
+ const hasArr = !!(f.arrival && (f.arrival.scheduled || f.arrival.actualOrEstimated));
+ if(dir === "departure"){
+  return f.direction === "departure" || (hasDep && f.direction !== "arrival");
+ }
+ if(dir === "arrival"){
+  return f.direction === "arrival" || (hasArr && f.direction !== "departure");
+ }
+ return false;
+}
+
 function setDir(dir){
- if(!["all","arrival","departure"].includes(dir)) return;
+ if(!["arrival","departure"].includes(dir)) return;
  currentDir = dir;
  document.querySelectorAll(".tabs .tab").forEach(b => b.classList.toggle("active", b.dataset.dir === dir));
- renderFlights();
+ if(hasSearched){
+  renderFlights();
+ }
 }
 
 function getAuthStore(){
@@ -403,28 +417,29 @@ function renderLegBlock(title, leg){
 }
 
 function renderFlights(){
- const filtered = flights.filter(f => {
-  if(currentDir === "departure") return f.direction === "departure" || !!(f.departure && (f.departure.scheduled || f.departure.actualOrEstimated));
-  if(currentDir === "arrival") return f.direction === "arrival" || !!(f.arrival && (f.arrival.scheduled || f.arrival.actualOrEstimated));
-  return true;
- });
+ const dirLabel = currentDir === "arrival" ? "ПРИЛЁТЫ" : "ВЫЛЕТЫ";
+ const filtered = flights.filter(f => matchesDirection(f, currentDir));
 
- $("resultCount").textContent = flights.length ? `Показано: ${filtered.length} из ${flights.length}` : "Запросов не выполнялось";
- if(!flights.length) return;
+ $("resultCount").textContent = flights.length
+  ? `Показано (${dirLabel.toLowerCase()}): ${filtered.length} из ${flights.length}`
+  : "Совпадений не найдено";
+
+ $("boardPanel").hidden = false;
 
  if(!filtered.length){
-  $("boardPanel").hidden = false;
-  $("flightList").innerHTML = '<div class="message">Нет совпадений по фильтру направления.</div>';
+  $("flightList").innerHTML = `<div class="message">В разделе «${currentDir === "arrival" ? "Прилёты" : "Вылеты"}» рейсов не найдено.</div>`;
   return;
  }
 
- $("boardPanel").hidden = false;
  $("flightList").innerHTML = filtered.map(f => {
   const dep = f.departure || {};
   const arr = f.arrival || {};
-  const depCity = dep.airport || (f.direction === "arrival" ? "Нет данных" : "Санкт-Петербург");
-  const arrCity = arr.airport || (f.direction === "departure" ? "Нет данных" : "Санкт-Петербург");
+  const depCity = dep.airport || "Санкт-Петербург";
+  const arrCity = arr.airport || "Санкт-Петербург";
   const regText = f.registration ? ` · Борт ${f.registration}` : "";
+  const legHtml = currentDir === "arrival"
+   ? renderLegBlock("ПРИЛЁТ", arr)
+   : renderLegBlock("ВЫЛЕТ", dep);
 
   return `
    <article class="flight">
@@ -436,8 +451,7 @@ function renderFlights(){
      </div>
      <span class="status ${statusClass(f.status)}">${escapeHtml(translateStatus(f.status))}</span>
     </div>
-    ${renderLegBlock("ВЫЛЕТ", dep)}
-    ${renderLegBlock("ПРИЛЁТ", arr)}
+    ${legHtml}
    </article>`;
  }).join("");
 }
@@ -449,6 +463,7 @@ async function searchFlight(e){
  const query = $("searchQuery").value.trim();
  const date = $("flightDate").value.trim();
  if(!query || !date){
+  hasSearched = true;
   $("boardPanel").hidden = false;
   $("flightList").innerHTML = '<div class="message">Заполните оба поля: запрос и дату.</div>';
   return;
@@ -456,12 +471,14 @@ async function searchFlight(e){
 
  const store = getAuthStore();
  if(!store){
+  hasSearched = true;
   $("boardPanel").hidden = false;
   $("flightList").innerHTML = '<div class="message">Войдите в приложение, чтобы выполнять поиск.</div>';
   return;
  }
 
  isSearching = true;
+ hasSearched = true;
  $("searchBtn").disabled = true;
  $("searchBtn").textContent = "Поиск…";
  $("boardPanel").hidden = false;
@@ -479,17 +496,14 @@ async function searchFlight(e){
    mode: "cors",
    signal: controller.signal,
    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + idToken },
-   body: JSON.stringify({ query, date })
+   body: JSON.stringify({ query, date, direction: currentDir })
   });
 
   const data = await res.json().catch(() => ({}));
   if(!res.ok) throw new Error(data.error || ("HTTP " + res.status));
 
   flights = Array.isArray(data.flights) ? data.flights : [];
-  currentDir = "all";
-  document.querySelectorAll(".tabs .tab").forEach(b => b.classList.toggle("active", b.dataset.dir === "all"));
-
-  $("boardTitle").textContent = `ПОИСК: ${query.toUpperCase()}`;
+  $("boardTitle").textContent = `${currentDir === "arrival" ? "ПРИЛЁТ" : "ВЫЛЕТ"}: ${query.toUpperCase()}`;
   $("boardMeta").textContent = date;
 
   if(!flights.length){
@@ -516,7 +530,7 @@ $("resetBtn").addEventListener("click", () => {
  $("searchQuery").value = "";
  $("flightDate").value = todayLocalISO();
  flights = [];
- currentDir = "all";
+ hasSearched = false;
  $("boardTitle").textContent = "РЕЗУЛЬТАТ ПОИСКА";
  $("boardMeta").textContent = "";
  $("resultCount").textContent = "Запросов не выполнялось";
