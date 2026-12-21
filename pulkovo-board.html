@@ -271,6 +271,27 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .delay.late{background:rgba(73,53,30,.78);color:var(--amber)}
 .delay.early{background:rgba(21,61,53,.78);color:var(--green)}
 
+
+/* Полоска предыдущих рейсов */
+.past-strip{
+ display:block;width:100%;
+ margin:0 0 12px;padding:11px 16px;
+ border:1px solid var(--line);
+ border-radius:14px;
+ background:rgba(18,30,49,.55);
+ color:var(--muted);
+ font-size:12px;font-weight:750;letter-spacing:.04em;
+ text-align:center;cursor:pointer;
+ -webkit-tap-highlight-color:transparent;
+ transition:background .18s,color .18s,border-color .18s;
+}
+.past-strip:active{transform:scale(.99)}
+.past-strip:hover,.past-strip[aria-expanded="true"]{
+ color:var(--blue);
+ border-color:rgba(120,169,255,.45);
+ background:rgba(22,42,70,.65);
+}
+
 .message{padding:26px 18px;text-align:center;color:var(--muted);font-size:13px;line-height:1.5;background:rgba(18,30,49,.55);border:1px solid var(--line);border-radius:16px}
 
 @media(max-width:600px){
@@ -378,6 +399,7 @@ let flights = [];
 let currentDir = "arrival";
 let hasSearched = false;
 let isSearching = false;
+let showPastFlights = false;
 const $ = id => document.getElementById(id);
 
 function todayLocalISO(){
@@ -463,6 +485,31 @@ function diffMinutes(plan, actual){
  if(Number.isNaN(p) || Number.isNaN(a)) return "";
  const mins = Math.round((a - p) / 60000);
  return mins === 0 ? "0 мин" : (mins > 0 ? `+${mins} мин` : `${mins} мин`);
+}
+
+
+function legTimeMs(leg){
+ if(!leg) return null;
+ const raw = leg.actualOrEstimated || leg.scheduled;
+ if(!raw) return null;
+ const d = new Date(raw);
+ if(!Number.isNaN(d.getTime())) return d.getTime();
+ const m = String(raw).match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+ if(m){
+  return new Date(Number(m[1]), Number(m[2])-1, Number(m[3]), Number(m[4]), Number(m[5])).getTime();
+ }
+ return null;
+}
+
+function flightEventMs(f, dir){
+ const leg = dir === "arrival" ? (f.arrival || {}) : (f.departure || {});
+ return legTimeMs(leg);
+}
+
+function isPastFlight(f, dir, nowMs){
+ const t = flightEventMs(f, dir);
+ if(t == null) return false;
+ return t < nowMs;
 }
 
 function matchesDirection(f, dir){
@@ -570,24 +617,13 @@ function renderTimes(leg){
   </div>`;
 }
 
-function renderFlights(){
- const filtered = flights.filter(f => matchesDirection(f, currentDir));
-
- $("boardPanel").hidden = false;
-
- if(!filtered.length){
-  $("flightList").innerHTML = `<div class="message">В разделе «${currentDir === "arrival" ? "Прилёты" : "Вылеты"}» рейсов не найдено.</div>`;
-  return;
- }
-
- const kind = currentDir === "arrival" ? "ПРИЛЁТ" : "ВЫЛЕТ";
-
- $("flightList").innerHTML = filtered.map(f => {
+function renderFlightCard(f){
   const dep = f.departure || {};
   const arr = f.arrival || {};
   const depCity = dep.airport || "Санкт-Петербург";
   const arrCity = arr.airport || "Санкт-Петербург";
   const leg = currentDir === "arrival" ? arr : dep;
+  const kind = currentDir === "arrival" ? "ПРИЛЁТ" : "ВЫЛЕТ";
 
   const reg = String(f.registration || "").trim();
   const ac = String(f.aircraft || "").trim();
@@ -623,7 +659,54 @@ function renderFlights(){
      </div>` : ""}
     </div>
    </article>`;
- }).join("");
+}
+
+function renderFlights(){
+ const filtered = flights.filter(f => matchesDirection(f, currentDir));
+
+ $("boardPanel").hidden = false;
+
+ if(!filtered.length){
+  $("flightList").innerHTML = `<div class="message">В разделе «${currentDir === "arrival" ? "Прилёты" : "Вылеты"}» рейсов не найдено.</div>`;
+  return;
+ }
+
+ const nowMs = Date.now();
+ const past = [];
+ const upcoming = [];
+ for(const f of filtered){
+  if(isPastFlight(f, currentDir, nowMs)) past.push(f);
+  else upcoming.push(f);
+ }
+
+ const sortKey = f => flightEventMs(f, currentDir) ?? 0;
+ past.sort((a,b) => sortKey(a) - sortKey(b));
+ upcoming.sort((a,b) => sortKey(a) - sortKey(b));
+
+ let html = "";
+ if(past.length){
+  const label = showPastFlights
+   ? `Скрыть предыдущие рейсы (${past.length})`
+   : `Показать предыдущие рейсы (${past.length})`;
+  html += `<button type="button" class="past-strip" id="pastStripBtn" aria-expanded="${showPastFlights ? "true" : "false"}">${escapeHtml(label)}</button>`;
+  if(showPastFlights) html += past.map(renderFlightCard).join("");
+ }
+
+ if(upcoming.length){
+  html += upcoming.map(renderFlightCard).join("");
+ }else if(!showPastFlights && past.length){
+  html += `<div class="message">Актуальных рейсов нет. Откройте предыдущие, если нужно.</div>`;
+ }
+
+ $("flightList").innerHTML = html;
+
+ const strip = $("pastStripBtn");
+ if(strip){
+  strip.onclick = () => {
+   showPastFlights = !showPastFlights;
+   renderFlights();
+  };
+ }
 }
 
 async function searchFlight(e){
@@ -673,6 +756,7 @@ async function searchFlight(e){
   if(!res.ok) throw new Error(data.error || ("HTTP " + res.status));
 
   flights = Array.isArray(data.flights) ? data.flights : [];
+  showPastFlights = false;
   $("boardTitle").textContent = `${currentDir === "arrival" ? "ПРИЛЁТ" : "ВЫЛЕТ"}: ${query.toUpperCase()}`;
   $("boardMeta").textContent = date;
 
@@ -735,6 +819,7 @@ $("resetBtn").addEventListener("click", () => {
  syncDateChips();
  flights = [];
  hasSearched = false;
+ showPastFlights = false;
  $("boardTitle").textContent = "РЕЗУЛЬТАТ ПОИСКА";
  $("boardMeta").textContent = "";
  $("flightList").innerHTML = "";
