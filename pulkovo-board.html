@@ -249,6 +249,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 @keyframes flow{to{background-position:12px 0}}
 
 .p-times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.p-times.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .time-box{
  background:rgba(13,27,42,.6);border:1px solid rgba(32,53,75,.8);
  border-radius:12px;padding:10px 4px;text-align:center;
@@ -548,10 +549,11 @@ function delayInfo(plan, actual){
 function renderTimes(leg){
  const d = leg || {};
  const factLabel = d.kind === "actual" ? "ФАКТ" : "РАСЧЁТ";
- /* НАШЕ ВРЕМЯ = план − 30 мин, не от расчётного */
+ /* «Наше время» нужно только для вылета: план − 30 мин, не от расчётного */
+ const showOur = currentDir === "departure";
  const our = minus30MinTimeOnly(d.scheduled);
  return `
-  <div class="p-times">
+  <div class="p-times${showOur ? "" : " two"}">
    <div class="time-box">
     <div class="time-label">ПЛАН</div>
     <div class="time-value">${escapeHtml(formatTimeOnly(d.scheduled))}</div>
@@ -560,10 +562,11 @@ function renderTimes(leg){
     <div class="time-label">${escapeHtml(factLabel)}</div>
     <div class="time-value">${escapeHtml(formatTimeOnly(d.actualOrEstimated))}</div>
    </div>
+   ${showOur ? `
    <div class="time-box our-time">
     <div class="time-label">НАШЕ (−30 М)</div>
     <div class="time-value">${escapeHtml(our)}</div>
-   </div>
+   </div>` : ""}
   </div>`;
 }
 
