@@ -83,12 +83,12 @@ button,input{font:inherit}
  position:relative;z-index:1;
  width:min(640px,100%);
  margin:auto;
- padding:calc(8px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
+ padding:calc(12px + env(safe-area-inset-top)) 14px calc(92px + env(safe-area-inset-bottom));
 }
 
 header{
  display:flex;align-items:center;justify-content:space-between;
- gap:10px;padding:0 0 10px 86px;min-height:46px;
+ gap:10px;padding:0 0 10px;min-height:46px;
 }
 .brand{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0}
 .logo{
@@ -189,10 +189,13 @@ input[type=date]{color-scheme:dark}
 .message{padding:26px 18px;text-align:center;color:var(--muted);font-size:13px}
 
 @media(max-width:600px){
- header{padding-left:82px;gap:8px}
+ header{gap:8px}
  .clock-time{font-size:22px}
  .controls{grid-template-columns:1fr}
  .leg-grid{grid-template-columns:repeat(3,1fr);gap:5px}
+}
+@media(min-width:900px){
+ .app{padding-bottom:104px}
 }
 </style>
 </head>
