@@ -133,84 +133,154 @@ header{
  box-shadow:inset 0 0 0 1px rgba(120,169,255,.35);
 }
 
-.search-panel{padding:14px;margin-bottom:10px}
-.search-title{font-size:11px;font-weight:800;letter-spacing:1.2px;color:var(--muted);margin:0 0 12px}
-.controls{display:grid;gap:8px}
-.field{
- min-width:0;background:rgba(16,28,46,.58);border:1px solid rgba(125,155,195,.28);
- border-radius:14px;padding:0 14px;min-height:48px;display:flex;align-items:center;gap:10px;
+/* ───────── Билет: общая основа (поиск и карточки рейсов) ───────── */
+.pass{position:relative;margin:0 0 14px}
+.pass-top,.pass-stub{
+ position:relative;
+ background:rgba(18,30,49,.76);
+ border:1px solid var(--line);
 }
-.field span{color:var(--muted);flex:none;font-size:15px}
-input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:var(--text);padding:14px 0;font-size:15px;font-weight:650}
-input::placeholder{color:#71869e;font-weight:500}
-input[type=date]{color-scheme:dark}
+.pass-top{
+ border-bottom:0;border-radius:18px 18px 0 0;padding:15px 16px 20px;
+ -webkit-mask:radial-gradient(circle 10px at 0 100%,transparent 96%,#000 100%),radial-gradient(circle 10px at 100% 100%,transparent 96%,#000 100%);
+ -webkit-mask-composite:source-in;
+ mask:radial-gradient(circle 10px at 0 100%,transparent 96%,#000 100%),radial-gradient(circle 10px at 100% 100%,transparent 96%,#000 100%);
+ mask-composite:intersect;
+}
+.pass-stub{
+ border-top:0;border-radius:0 0 18px 18px;padding:22px 16px 15px;
+ -webkit-mask:radial-gradient(circle 10px at 0 0,transparent 96%,#000 100%),radial-gradient(circle 10px at 100% 0,transparent 96%,#000 100%);
+ -webkit-mask-composite:source-in;
+ mask:radial-gradient(circle 10px at 0 0,transparent 96%,#000 100%),radial-gradient(circle 10px at 100% 0,transparent 96%,#000 100%);
+ mask-composite:intersect;
+}
+.pass-stub::before{
+ content:"";position:absolute;left:18px;right:18px;top:0;
+ border-top:2px dashed rgba(135,165,205,.34);
+}
 
+/* ───────── Поиск ───────── */
+.search-pass{margin:0 0 14px}
+.search-pass .pass-top{border-top-color:rgba(120,169,255,.5)}
+.sp-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.search-title{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;letter-spacing:1.4px;color:var(--blue)}
+.search-title svg{width:16px;height:16px;flex:none}
+.reset{border:0;background:transparent;color:var(--blue);font-size:12px;font-weight:700;padding:6px 0;cursor:pointer}
+.cap{display:block;font-size:9.5px;font-weight:800;letter-spacing:1.3px;color:var(--muted);margin-bottom:4px}
+.field{
+ display:block;min-width:0;
+ background:rgba(16,28,46,.64);
+ border:1px solid rgba(125,155,195,.28);
+ border-radius:14px;padding:10px 14px 6px;
+}
+.field:focus-within{border-color:rgba(120,169,255,.7);box-shadow:0 0 0 3px rgba(120,169,255,.14)}
+.field-row{display:flex;align-items:center;gap:10px;min-width:0}
+.field-row svg{flex:none;width:20px;height:20px;color:var(--blue)}
+input{
+ width:100%;min-width:0;background:transparent;border:0;outline:0;color:var(--text);
+ padding:6px 0 8px;font-size:16px;font-weight:700;
+ -webkit-appearance:none;appearance:none;
+}
+input::placeholder{color:#71869e;font-weight:500}
+.field.big input{font-size:22px;font-weight:850;letter-spacing:.04em}
+input[type=date]{color-scheme:dark;text-align:left;min-height:36px;display:block}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}
+.chips-label{font-size:11px;color:var(--muted);margin-right:2px}
+.chip{
+ border:1px solid rgba(125,155,195,.3);background:rgba(30,50,80,.5);color:#c5d3e8;
+ border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer;
+ transition:background .18s,border-color .18s,color .18s;
+}
+.chip:active{transform:scale(.97)}
+.chip.active{background:rgba(48,73,103,.85);color:#fff;border-color:rgba(120,169,255,.6);box-shadow:0 0 12px rgba(120,169,255,.2)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.seg .chip{border-radius:11px;padding:9px 6px;text-align:center}
 .search-btn{
+ display:flex;align-items:center;justify-content:center;gap:10px;
  width:100%;border:0;background:linear-gradient(180deg,#8eb6ff,#6a9aef);
- color:#091321;padding:0 16px;min-height:48px;border-radius:14px;
- font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(80,130,220,.28);
+ color:#091321;padding:0 16px;min-height:50px;border-radius:14px;margin-top:14px;
+ font-size:16px;font-weight:800;letter-spacing:.3px;cursor:pointer;box-shadow:0 6px 18px rgba(80,130,220,.28);
+}
+.search-btn::before{
+ content:"";width:19px;height:19px;flex:none;
+ background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath transform='rotate(90 12 12)' fill='%23091321' d='M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z'/%3E%3C/svg%3E");
 }
 .search-btn:disabled{opacity:.5;cursor:default}
 .search-btn:active:not(:disabled){transform:scale(.99)}
 
-.filter-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:10px}
-.reset{border:0;background:transparent;color:var(--blue);font-size:12px;font-weight:700;padding:6px 0;cursor:pointer}
-
-.board{overflow:hidden;min-height:120px}
+/* ───────── Результаты ───────── */
+.board{min-height:0}
 .board[hidden]{display:none}
+.board.glass{background:none;border:0;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none}
 .board-head{
  display:flex;justify-content:space-between;align-items:center;
- padding:14px 16px;border-bottom:1px solid rgba(115,145,185,.22);
- font-size:13px;font-weight:800;letter-spacing:.3px;
+ padding:4px 4px 10px;font-size:12px;font-weight:800;letter-spacing:1.2px;color:var(--muted);
 }
-.board-head small{color:var(--muted);font-weight:500}
+.board-head small{font-weight:600;letter-spacing:0}
 
-.flight{padding:16px;border-bottom:1px solid rgba(115,145,185,.18)}
-.flight:last-child{border-bottom:0}
-.flight-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.flight-main{min-width:0;flex:1}
-.flight-num{font-size:20px;font-weight:850;letter-spacing:.2px;line-height:1.15}
-.flight-airline{font-size:13px;font-weight:650;color:var(--muted);margin-top:3px}
-.flight-city{font-size:14px;font-weight:650;margin-top:10px;line-height:1.35}
-.flight-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;margin-top:8px;font-size:12px;line-height:1.3}
-.flight-reg{font-size:14px;font-weight:800;color:var(--text);letter-spacing:.2px}
-.flight-ac{font-size:12px;font-weight:600;color:var(--muted)}
-.flight-delay{font-size:12px;font-weight:800;color:var(--amber);white-space:nowrap}
-
+.p-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.p-main{min-width:0;flex:1}
+.p-kind{font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--blue)}
+.p-num{font-size:26px;font-weight:850;line-height:1.1;margin-top:4px;letter-spacing:.2px;overflow-wrap:anywhere}
+.p-air{font-size:13px;font-weight:650;color:var(--muted);margin-top:3px}
 .status{
- flex:0 0 auto;font-size:11px;font-weight:800;padding:7px 10px;border-radius:10px;white-space:nowrap;
- background:rgba(38,54,74,.75);color:#c5d5e7;
+ flex:0 0 auto;font-size:11px;font-weight:800;padding:7px 11px;border-radius:10px;white-space:nowrap;
+ background:rgba(38,54,74,.78);color:#c5d5e7;border:1px solid rgba(125,155,195,.22);
 }
-.status.delayed{background:rgba(73,53,30,.78);color:var(--amber)}
-.status.landed{background:rgba(21,61,53,.78);color:var(--green)}
-.status.cancelled{background:rgba(72,37,45,.78);color:var(--red)}
+.status.delayed{background:rgba(73,53,30,.78);color:var(--amber);border-color:rgba(255,197,107,.3)}
+.status.landed{background:rgba(21,61,53,.78);color:var(--green);border-color:rgba(66,214,160,.3)}
+.status.cancelled{background:rgba(72,37,45,.78);color:var(--red);border-color:rgba(255,114,124,.3)}
 
-.leg-block{margin-top:14px}
-.leg-title{
- display:flex;justify-content:space-between;align-items:center;
- font-size:11px;font-weight:800;letter-spacing:.6px;color:var(--muted);
- margin-bottom:8px;
+.p-route{display:grid;grid-template-columns:minmax(0,1fr) minmax(48px,.8fr) minmax(0,1fr);align-items:center;gap:8px;margin-top:18px}
+.p-end{min-width:0}
+.p-end.r{text-align:right}
+.p-code{font-size:32px;font-weight:850;line-height:1;letter-spacing:.5px}
+.p-code.txt{font-size:19px;line-height:1.15;letter-spacing:0;overflow-wrap:break-word;word-break:normal}
+.p-city{font-size:12px;font-weight:650;color:var(--muted);margin-top:6px;line-height:1.25;overflow-wrap:break-word}
+.p-sub{font-size:11px;font-weight:600;color:#7f93ad;margin-top:3px;line-height:1.25;overflow-wrap:break-word}
+.p-line{display:flex;align-items:center;gap:6px;color:var(--blue);min-width:0}
+.p-line i{
+ flex:1;height:2px;min-width:6px;
+ background:repeating-linear-gradient(90deg,rgba(120,169,255,.6) 0 6px,transparent 6px 12px);
+ background-size:12px 2px;animation:flow 1.8s linear infinite;
 }
-.leg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.p-line svg{flex:none;width:21px;height:21px;filter:drop-shadow(0 0 6px rgba(120,169,255,.5))}
+@keyframes flow{to{background-position:12px 0}}
+
+.p-times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .time-box{
- background:rgba(13,27,42,.58);border:1px solid rgba(32,53,75,.75);
- border-radius:12px;padding:10px 6px;text-align:center;
+ background:rgba(13,27,42,.6);border:1px solid rgba(32,53,75,.8);
+ border-radius:12px;padding:10px 4px;text-align:center;
 }
 .time-box.our-time{
- border-color:rgba(120,169,255,.5);background:rgba(22,42,70,.72);
- box-shadow:inset 0 0 0 1px rgba(120,169,255,.12);
+ border-color:rgba(120,169,255,.55);background:rgba(22,42,70,.78);
+ box-shadow:0 0 14px rgba(120,169,255,.18);
 }
-.time-label{font-size:9px;color:var(--muted);margin-bottom:4px;font-weight:700;letter-spacing:.3px}
-.time-value{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.time-label{font-size:9px;color:var(--muted);margin-bottom:5px;font-weight:700;letter-spacing:.4px}
+.our-time .time-label{color:#9cc2ff}
+.time-value{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.p-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:13px;font-size:12px}
+.p-meta{min-width:0;color:var(--muted);font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.p-meta b{color:var(--text);font-weight:800;margin-right:6px;font-size:14px;letter-spacing:.2px}
+.delay{
+ flex:0 0 auto;font-size:12px;font-weight:800;padding:5px 10px;border-radius:9px;white-space:nowrap;
+ background:rgba(38,54,74,.78);color:#c5d5e7;
+}
+.delay.late{background:rgba(73,53,30,.78);color:var(--amber)}
+.delay.early{background:rgba(21,61,53,.78);color:var(--green)}
 
-.message{padding:26px 18px;text-align:center;color:var(--muted);font-size:13px;line-height:1.5}
+.message{padding:26px 18px;text-align:center;color:var(--muted);font-size:13px;line-height:1.5;background:rgba(18,30,49,.55);border:1px solid var(--line);border-radius:16px}
 
 @media(max-width:600px){
  header{gap:8px}
  .clock-time{font-size:20px}
- .leg-grid{gap:5px}
- .time-value{font-size:15px}
- .flight-num{font-size:18px}
+ .p-num{font-size:24px}
+ .p-code{font-size:28px}
+ .time-value{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){
+ .p-line i{animation:none}
 }
 </style>
 </head>
@@ -258,30 +328,43 @@ input[type=date]{color-scheme:dark}
  <button type="button" class="tab" data-dir="departure" onclick="setDir('departure')">Вылеты</button>
 </nav>
 
-<section class="search-panel glass">
- <div class="search-title">ПОИСК</div>
- <form class="controls" id="searchForm" novalidate>
-  <label class="field">
-   <span>✈</span>
-   <input id="searchQuery" type="text" autocomplete="off" autocapitalize="characters" placeholder="DP537, STW, Омск…" aria-label="Поиск" required>
+<form class="pass search-pass" id="searchForm" novalidate>
+ <div class="pass-top">
+  <div class="sp-head">
+   <div class="search-title"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path transform="rotate(90 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg><span>ПОИСК РЕЙСА</span></div>
+   <button class="reset" id="resetBtn" type="button">Очистить</button>
+  </div>
+  <label class="field big">
+   <span class="cap">РЕЙС · АЭРОПОРТ · ГОРОД</span>
+   <span class="field-row"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path transform="rotate(90 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg><input id="searchQuery" type="text" autocomplete="off" autocapitalize="characters" placeholder="DP537, STW, Омск…" aria-label="Поиск" required></span>
   </label>
-  <label class="field">
-   <span>▦</span>
-   <input id="flightDate" type="date" aria-label="Дата рейса" required>
-  </label>
-  <button type="submit" class="search-btn" id="searchBtn">Найти</button>
- </form>
- <div class="filter-actions">
-  <button class="reset" id="resetBtn" type="button">Очистить</button>
+  <div class="chips" id="exampleChips">
+   <span class="chips-label">Например:</span>
+   <button type="button" class="chip" data-q="DP537">DP537</button>
+   <button type="button" class="chip" data-q="STW">STW</button>
+   <button type="button" class="chip" data-q="Омск">Омск</button>
+  </div>
  </div>
-</section>
+ <div class="pass-stub">
+  <label class="field">
+   <span class="cap">ДАТА</span>
+   <span class="field-row"><input id="flightDate" type="date" aria-label="Дата рейса" required></span>
+  </label>
+  <div class="seg" id="dateChips">
+   <button type="button" class="chip" data-offset="-1">Вчера</button>
+   <button type="button" class="chip" data-offset="0">Сегодня</button>
+   <button type="button" class="chip" data-offset="1">Завтра</button>
+  </div>
+  <button type="submit" class="search-btn" id="searchBtn">Найти</button>
+ </div>
+</form>
 
 <main class="board glass" id="boardPanel" hidden>
  <div class="board-head">
   <span id="boardTitle">РЕЗУЛЬТАТ ПОИСКА</span>
   <small id="boardMeta"></small>
  </div>
- <div id="flightList" class="message"></div>
+ <div id="flightList"></div>
 </main>
 </div>
 
@@ -412,31 +495,74 @@ function getAuthStore(){
  return null;
 }
 
-function renderLegBlock(title, leg){
+const PLANE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path transform="rotate(90 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>';
+
+/* Коды аэропортов подставляются, только если их нет в данных. */
+const CITY_CODES = {
+ "санктпетербург":"LED","пулково":"LED","москва":"MOW","сочи":"AER","краснодар":"KRR","омск":"OMS",
+ "архангельск":"ARH","екатеринбург":"SVX","казань":"KZN","самара":"KUF","новосибирск":"OVB",
+ "тюмень":"TJM","уфа":"UFA","пермь":"PEE","минеральныеводы":"MRV","ростовнадону":"ROV",
+ "мурманск":"MMK","калининград":"KGD","владивосток":"VVO","иркутск":"IKT","челябинск":"CEK",
+ "нижнийновгород":"GOJ","волгоград":"VOG","воронеж":"VOZ","грозный":"GRV","махачкала":"MCX",
+ "сургут":"SGC","новыйуренгой":"NUX","якутск":"YKS","ставрополь":"STW","норильск":"NSK",
+ "красноярск":"KJA","хабаровск":"KHV","анапа":"AAQ","геленджик":"GDZ","петрозаводск":"PES",
+ "сыктывкар":"SCW","минск":"MSQ","ереван":"EVN","баку":"GYD","стамбул":"IST","дубай":"DXB",
+ "анталья":"AYT","ташкент":"TAS","алматы":"ALA","астана":"NQZ","тбилиси":"TBS"
+};
+
+function normCity(v){
+ return String(v || "").toLowerCase().replace(/ё/g, "е").replace(/[^a-zа-я0-9]/g, "");
+}
+
+function airportCode(leg, city){
+ const direct = String(leg.iata || leg.iataCode || leg.code || leg.icao || "").trim().toUpperCase();
+ if(direct) return direct;
+ return CITY_CODES[normCity(city)] || "";
+}
+
+function splitAirport(value){
+ const raw = showVal(value);
+ const m = raw.match(/^(.*?)\s*[(\[]([^)\]]+)[)\]]\s*$/);
+ return m && m[1].trim() ? {main: m[1].trim(), sub: m[2].trim()} : {main: raw, sub: ""};
+}
+
+function passEnd(city, code, right, leg){
+ const parts = splitAirport(city);
+ const finalCode = code || airportCode({}, parts.main);
+ const sub = parts.sub ? `<div class="p-sub">${escapeHtml(parts.sub)}</div>` : "";
+ return `<div class="p-end${right ? " r" : ""}">
+   ${finalCode
+    ? `<div class="p-code">${escapeHtml(finalCode)}</div><div class="p-city">${escapeHtml(parts.main)}</div>${sub}`
+    : `<div class="p-code txt">${escapeHtml(parts.main)}</div>${sub}`}
+  </div>`;
+}
+
+function delayInfo(plan, actual){
+ const text = diffMinutes(plan, actual);
+ if(!text) return {text:"", cls:""};
+ const p = new Date(plan).getTime(), a = new Date(actual).getTime();
+ const mins = Math.round((a - p) / 60000);
+ return {text, cls: mins > 0 ? "late" : (mins < 0 ? "early" : "")};
+}
+
+function renderTimes(leg){
  const d = leg || {};
  const factLabel = d.kind === "actual" ? "ФАКТ" : "РАСЧЁТ";
- const diff = diffMinutes(d.scheduled, d.actualOrEstimated);
  /* НАШЕ ВРЕМЯ = план − 30 мин, не от расчётного */
  const our = minus30MinTimeOnly(d.scheduled);
  return `
-  <div class="leg-block">
-   <div class="leg-title">
-    <span>${escapeHtml(title)}</span>
-    <span>${escapeHtml(diff)}</span>
+  <div class="p-times">
+   <div class="time-box">
+    <div class="time-label">ПЛАН</div>
+    <div class="time-value">${escapeHtml(formatTimeOnly(d.scheduled))}</div>
    </div>
-   <div class="leg-grid">
-    <div class="time-box">
-     <div class="time-label">ПЛАН</div>
-     <div class="time-value">${escapeHtml(formatTimeOnly(d.scheduled))}</div>
-    </div>
-    <div class="time-box">
-     <div class="time-label">${escapeHtml(factLabel)}</div>
-     <div class="time-value">${escapeHtml(formatTimeOnly(d.actualOrEstimated))}</div>
-    </div>
-    <div class="time-box our-time">
-     <div class="time-label">НАШЕ (−30 М)</div>
-     <div class="time-value">${escapeHtml(our)}</div>
-    </div>
+   <div class="time-box">
+    <div class="time-label">${escapeHtml(factLabel)}</div>
+    <div class="time-value">${escapeHtml(formatTimeOnly(d.actualOrEstimated))}</div>
+   </div>
+   <div class="time-box our-time">
+    <div class="time-label">НАШЕ (−30 М)</div>
+    <div class="time-value">${escapeHtml(our)}</div>
    </div>
   </div>`;
 }
@@ -451,37 +577,48 @@ function renderFlights(){
   return;
  }
 
+ const kind = currentDir === "arrival" ? "ПРИЛЁТ" : "ВЫЛЕТ";
+
  $("flightList").innerHTML = filtered.map(f => {
   const dep = f.departure || {};
   const arr = f.arrival || {};
   const depCity = dep.airport || "Санкт-Петербург";
   const arrCity = arr.airport || "Санкт-Петербург";
   const leg = currentDir === "arrival" ? arr : dep;
-  const legHtml = currentDir === "arrival"
-   ? renderLegBlock("ПРИЛЁТ", arr)
-   : renderLegBlock("ВЫЛЕТ", dep);
 
   const reg = String(f.registration || "").trim();
   const ac = String(f.aircraft || "").trim();
-  const delay = diffMinutes(leg.scheduled, leg.actualOrEstimated);
+  const delay = delayInfo(leg.scheduled, leg.actualOrEstimated);
 
   const metaParts = [];
-  if(reg) metaParts.push(`<span class="flight-reg">${escapeHtml(reg)}</span>`);
-  if(ac) metaParts.push(`<span class="flight-ac">${escapeHtml(ac)}</span>`);
-  if(delay) metaParts.push(`<span class="flight-delay">${escapeHtml(delay)}</span>`);
+  if(reg) metaParts.push(`<b>${escapeHtml(reg)}</b>`);
+  if(ac) metaParts.push(escapeHtml(ac));
 
   return `
-   <article class="flight">
-    <div class="flight-top">
-     <div class="flight-main">
-      <div class="flight-num">${escapeHtml(showVal(f.flightNumber))}</div>
-      <div class="flight-airline">${escapeHtml(showVal(f.airline))}</div>
-      <div class="flight-city">${escapeHtml(showVal(depCity))} → ${escapeHtml(showVal(arrCity))}</div>
-      ${metaParts.length ? `<div class="flight-meta">${metaParts.join("")}</div>` : ""}
+   <article class="pass">
+    <div class="pass-top">
+     <div class="p-head">
+      <div class="p-main">
+       <div class="p-kind">${kind}</div>
+       <div class="p-num">${escapeHtml(showVal(f.flightNumber))}</div>
+       <div class="p-air">${escapeHtml(showVal(f.airline))}</div>
+      </div>
+      <span class="status ${statusClass(f.status)}">${escapeHtml(translateStatus(f.status))}</span>
      </div>
-     <span class="status ${statusClass(f.status)}">${escapeHtml(translateStatus(f.status))}</span>
+     <div class="p-route">
+      ${passEnd(depCity, airportCode(dep, depCity), false)}
+      <div class="p-line"><i></i>${PLANE_SVG}<i></i></div>
+      ${passEnd(arrCity, airportCode(arr, arrCity), true)}
+     </div>
     </div>
-    ${legHtml}
+    <div class="pass-stub">
+     ${renderTimes(leg)}
+     ${(metaParts.length || delay.text) ? `
+     <div class="p-foot">
+      <div class="p-meta">${metaParts.join(" ")}</div>
+      ${delay.text ? `<span class="delay ${delay.cls}">${escapeHtml(delay.text)}</span>` : ""}
+     </div>` : ""}
+    </div>
    </article>`;
  }).join("");
 }
@@ -554,10 +691,45 @@ async function searchFlight(e){
  }
 }
 
+function shiftISO(offset){
+ const n = new Date();
+ n.setDate(n.getDate() + offset);
+ const y = n.getFullYear();
+ const m = String(n.getMonth() + 1).padStart(2, "0");
+ const d = String(n.getDate()).padStart(2, "0");
+ return `${y}-${m}-${d}`;
+}
+
+function syncDateChips(){
+ const value = $("flightDate").value;
+ document.querySelectorAll("#dateChips .chip").forEach(b => {
+  b.classList.toggle("active", shiftISO(Number(b.dataset.offset)) === value);
+ });
+}
+
+document.querySelectorAll("#dateChips .chip").forEach(b => {
+ b.addEventListener("click", () => {
+  $("flightDate").value = shiftISO(Number(b.dataset.offset));
+  syncDateChips();
+ });
+});
+
+document.querySelectorAll("#exampleChips .chip").forEach(b => {
+ b.addEventListener("click", () => {
+  $("searchQuery").value = b.dataset.q;
+  $("searchQuery").focus();
+ });
+});
+
+$("flightDate").addEventListener("input", syncDateChips);
+$("flightDate").addEventListener("change", syncDateChips);
+syncDateChips();
+
 $("searchForm").addEventListener("submit", searchFlight);
 $("resetBtn").addEventListener("click", () => {
  $("searchQuery").value = "";
  $("flightDate").value = todayLocalISO();
+ syncDateChips();
  flights = [];
  hasSearched = false;
  $("boardTitle").textContent = "РЕЗУЛЬТАТ ПОИСКА";
