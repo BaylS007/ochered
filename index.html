@@ -161,11 +161,18 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 .tab-placeholder button{margin-top:18px}
 .bg-photo{transition:none}
 .bg-photo::after{content:"";position:absolute;inset:0;background-position:center;background-size:cover;background-repeat:no-repeat;opacity:1;transition:none;will-change:auto}
-body[data-tab="queue"] .bg-photo::after{background-image:url("bg-queue.png");opacity:1}
-body[data-tab="tasks"] .bg-photo::after{background-image:url("bg-tasks.png");opacity:1}
-body[data-tab="history"] .bg-photo::after{background-image:url("bg-history.png");opacity:1}
-body[data-tab="profile"] .bg-photo::after{background-image:url("bg-profile.png");opacity:1}
-@media(min-width:900px){.bottom-nav{bottom:8px;border-bottom:1px solid rgba(135,175,225,.24);border-radius:18px;padding-bottom:6px}.tab-placeholder{min-height:420px}}
+body[data-tab="queue"] .bg-photo::after,
+body[data-tab="tasks"] .bg-photo::after,
+body[data-tab="history"] .bg-photo::after,
+body[data-tab="profile"] .bg-photo::after{background-image:url("airport-background.jpg");opacity:1}
+@media(min-width:900px){
+  .bottom-nav{bottom:8px;border-bottom:1px solid rgba(135,175,225,.24);border-radius:18px;padding-bottom:6px}
+  .tab-placeholder{min-height:420px}
+  body[data-tab="queue"] .bg-photo::after{background-image:url("bg-queue.png")}
+  body[data-tab="tasks"] .bg-photo::after{background-image:url("bg-tasks.png")}
+  body[data-tab="history"] .bg-photo::after{background-image:url("bg-history.png")}
+  body[data-tab="profile"] .bg-photo::after{background-image:url("bg-profile.png")}
+}
 @media(prefers-reduced-motion:reduce){.nav-tab,.nav-tab.active .nav-icon,.bg-photo::after{animation:none!important;transition:none!important}}.hist-backdrop{position:fixed;inset:0;z-index:30;display:flex;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));background:rgba(2,8,18,.35);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .hist-backdrop[hidden]{display:none}
 .hist-sheet{flex:1;min-height:0;width:100%;max-width:620px;margin:0 auto;display:flex;flex-direction:column;background:rgba(16,29,49,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(135,165,205,.38);border-radius:20px;padding:16px;box-shadow:0 18px 60px rgba(0,0,0,.4)}
