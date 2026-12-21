@@ -148,9 +148,8 @@ input[type=date]{color-scheme:dark}
 }
 .search-btn:disabled{opacity:.5;cursor:default}
 
-.filter-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.filter-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:10px}
 .reset{border:0;background:transparent;color:var(--blue);font-size:12px;font-weight:700;padding:6px 0;cursor:pointer}
-.result-count{font-size:11px;color:var(--muted)}
 
 .board{overflow:hidden;min-height:120px}
 .board[hidden]{display:none}
@@ -258,7 +257,6 @@ input[type=date]{color-scheme:dark}
   <button type="submit" class="search-btn" id="searchBtn">Найти</button>
  </form>
  <div class="filter-actions">
-  <span class="result-count" id="resultCount">Запросов не выполнялось</span>
   <button class="reset" id="resetBtn" type="button">Очистить</button>
  </div>
 </section>
@@ -426,12 +424,7 @@ function renderLegBlock(title, leg){
 }
 
 function renderFlights(){
- const dirLabel = currentDir === "arrival" ? "ПРИЛЁТЫ" : "ВЫЛЕТЫ";
  const filtered = flights.filter(f => matchesDirection(f, currentDir));
-
- $("resultCount").textContent = flights.length
-  ? `Показано (${dirLabel.toLowerCase()}): ${filtered.length} из ${flights.length}`
-  : "Совпадений не найдено";
 
  $("boardPanel").hidden = false;
 
@@ -516,7 +509,6 @@ async function searchFlight(e){
   $("boardMeta").textContent = date;
 
   if(!flights.length){
-   $("resultCount").textContent = "Совпадений не найдено";
    $("boardPanel").hidden = false;
    $("flightList").innerHTML = `<div class="message">По запросу «${escapeHtml(query)}» за ${escapeHtml(date)} рейсов не найдено.</div>`;
    return;
@@ -542,7 +534,6 @@ $("resetBtn").addEventListener("click", () => {
  hasSearched = false;
  $("boardTitle").textContent = "РЕЗУЛЬТАТ ПОИСКА";
  $("boardMeta").textContent = "";
- $("resultCount").textContent = "Запросов не выполнялось";
  $("flightList").innerHTML = "";
  $("boardPanel").hidden = true;
 });
