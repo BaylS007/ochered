@@ -40,7 +40,7 @@ button,input{font:inherit}
 @media (min-width:900px){.bg-photo{background-image:url("airport-desktop.jpg")}}
 .bg-shade{
  position:absolute;inset:0;
- background:linear-gradient(180deg,rgba(5,13,27,.42),rgba(5,13,27,.58) 45%,rgba(5,13,27,.74));
+ background:linear-gradient(180deg,rgba(5,13,27,.24),rgba(5,13,27,.36) 45%,rgba(5,13,27,.52));
 }
 
 /* Летающие облачка из index.html */
@@ -69,18 +69,32 @@ button,input{font:inherit}
   .cloud{animation:none!important;opacity:.2;left:10%!important}
 }
 
+/* Фиксированные часы в правом верхнем углу */
+.clock{
+ position:fixed;
+ top:calc(10px + env(safe-area-inset-top));
+ right:14px;
+ z-index:20;
+ text-align:right;
+ line-height:1.05;
+ font-variant-numeric:tabular-nums;
+ pointer-events:none;
+}
+.clock-time{font-size:26px;font-weight:700;letter-spacing:.01em}
+.clock-date{font-size:11px;font-weight:700;color:var(--muted);margin-top:3px}
+
 .app{
  position:relative;z-index:1;
  width:min(640px,100%);
  margin:auto;
- padding:calc(10px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
+ padding:calc(64px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
 }
 
 header{
- display:flex;align-items:flex-start;justify-content:space-between;
+ display:flex;align-items:center;justify-content:space-between;
  gap:10px;padding:0 0 10px;
 }
-.brand{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;padding-top:46px}
+.brand{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0}
 .logo{
  flex:0 0 34px;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
  color:var(--blue);font-size:17px;
@@ -95,12 +109,8 @@ header{
  line-height:1.05;
 }
 
-.clock{flex:0 0 auto;text-align:right;line-height:1.05;font-variant-numeric:tabular-nums;padding-top:2px}
-.clock-time{font-size:26px;font-weight:700;letter-spacing:.01em}
-.clock-date{font-size:11px;font-weight:700;color:var(--muted);margin-top:3px}
-
 .glass{
- background:rgba(18,30,49,.48);
+ background:rgba(18,30,49,.44);
  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
  border:1px solid var(--line);
  border-radius:16px;
@@ -216,15 +226,16 @@ input[type=date]{color-scheme:dark}
  <div class="bg-shade"></div>
 </div>
 
+<div class="clock" aria-live="off">
+ <div class="clock-time" id="clockTime">--:--</div>
+ <div class="clock-date" id="clockDate"></div>
+</div>
+
 <div class="app">
 <header>
  <div class="brand">
   <div class="logo">✈</div>
   <div class="brand-name">KOMOLOV • PULKOVO • RADAR</div>
- </div>
- <div class="clock" aria-live="off">
-  <div class="clock-time" id="clockTime">--:--</div>
-  <div class="clock-date" id="clockDate"></div>
  </div>
 </header>
 
@@ -280,7 +291,6 @@ function todayLocalISO(){
  return `${y}-${m}-${d}`;
 }
 
-// Часы как в очереди экипажа
 (function(){
  const t = $("clockTime"), d = $("clockDate");
  function tick(){
@@ -292,7 +302,6 @@ function todayLocalISO(){
  tick();
 })();
 
-// Автоподстановка сегодняшней даты без автозапроса
 $("flightDate").value = todayLocalISO();
 
 function escapeHtml(v){
