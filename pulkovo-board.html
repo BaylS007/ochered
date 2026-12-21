@@ -222,8 +222,36 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .p-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .p-main{min-width:0;flex:1}
 .p-kind{font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--blue)}
-.p-num{font-size:26px;font-weight:850;line-height:1.1;margin-top:4px;letter-spacing:.2px;overflow-wrap:anywhere}
+.p-num-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:4px}
+.p-num{font-size:26px;font-weight:850;line-height:1.1;letter-spacing:.2px;overflow-wrap:anywhere}
 .p-air{font-size:13px;font-weight:650;color:var(--muted);margin-top:3px}
+
+.flight-live-badge{
+ display:inline-flex;align-items:center;gap:5px;
+ padding:4px 10px;border-radius:999px;
+ border:1px solid rgba(120,169,255,.58);
+ background:rgba(48,125,215,.22);color:#d7ebff;
+ font-size:12px;font-weight:800;line-height:1.15;white-space:nowrap;
+ cursor:pointer;
+ -webkit-tap-highlight-color:transparent;
+ transition:background .15s,border-color .15s,transform .12s;
+}
+.flight-live-badge:active{transform:scale(.96)}
+.flight-live-badge:hover{background:rgba(68,148,238,.32);border-color:rgba(155,198,255,.85)}
+
+.flight-eta-popover{
+ position:fixed;z-index:2000;width:min(310px,calc(100vw - 24px));
+ padding:12px 14px;border-radius:14px;
+ background:rgba(14,24,42,.97);border:1px solid rgba(130,185,245,.42);
+ color:#eef6ff;box-shadow:0 14px 36px rgba(0,0,0,.55);
+ font-size:13px;line-height:1.4;
+ backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.flight-eta-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800}
+.flight-eta-close{border:0;background:transparent;color:var(--muted);font-size:16px;line-height:1;padding:0 2px;cursor:pointer}
+.flight-eta-row{margin-top:6px;color:var(--muted)}
+.flight-eta-row strong{color:var(--text)}
+
 .status{
  flex:0 0 auto;font-size:11px;font-weight:800;padding:7px 11px;border-radius:10px;white-space:nowrap;
  background:rgba(38,54,74,.78);color:#c5d5e7;border:1px solid rgba(125,155,195,.22);
@@ -270,7 +298,6 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 }
 .delay.late{background:rgba(73,53,30,.78);color:var(--amber)}
 .delay.early{background:rgba(21,61,53,.78);color:var(--green)}
-
 
 /* Полоска предыдущих рейсов */
 .past-strip{
@@ -396,6 +423,7 @@ const REQUEST_TIMEOUT_MS = 18000;
 const NO_DATA = "Нет данных";
 
 let flights = [];
+let renderedFlights = [];
 let currentDir = "arrival";
 let hasSearched = false;
 let isSearching = false;
@@ -487,7 +515,6 @@ function diffMinutes(plan, actual){
  return mins === 0 ? "0 мин" : (mins > 0 ? `+${mins} мин` : `${mins} мин`);
 }
 
-
 function legTimeMs(leg){
  if(!leg) return null;
  const raw = leg.actualOrEstimated || leg.scheduled;
@@ -524,8 +551,78 @@ function matchesDirection(f, dir){
  return false;
 }
 
+function isFlightInAir(f){
+ if(!f) return false;
+ const s = String(f.status || "").trim().toLowerCase();
+ const inAir = s.includes("enroute") || s.includes("active") || s.includes("airborne") || s.includes("в полёте") || s.includes("в полете");
+ const hasAircraft = Boolean((f.registration && String(f.registration).trim()) || (f.aircraft && String(f.aircraft).trim()));
+ return inAir && hasAircraft;
+}
+
+function formatArrivalEtaText(f){
+ const arr = f && f.arrival ? f.arrival : null;
+ const raw = arr && (arr.actualOrEstimated || arr.scheduled);
+ if(!raw) return "Расчётное время посадки не передаётся";
+ const hm = formatTimeOnly(raw);
+ if(!hm || hm === NO_DATA) return "Расчётное время посадки не передаётся";
+ const kind = arr.kind === "actual" ? "факт" : "расчётное";
+ return `${kind} ${hm}`;
+}
+
+function closeFlightEtaPopover(){
+ const old = document.getElementById("flightEtaPopover");
+ if(old) old.remove();
+}
+
+function openFlightEtaPopover(anchorEl, index){
+ const f = renderedFlights[index];
+ if(!f) return;
+ const existing = document.getElementById("flightEtaPopover");
+ const sameAnchor = existing && existing.dataset.idx === String(index);
+ closeFlightEtaPopover();
+ if(sameAnchor) return;
+
+ const dep = f.departure || {};
+ const arr = f.arrival || {};
+ const board = [f.registration, f.aircraft].map(v => String(v || "").trim()).filter(Boolean).join(" · ") || NO_DATA;
+
+ const pop = document.createElement("div");
+ pop.id = "flightEtaPopover";
+ pop.className = "flight-eta-popover";
+ pop.dataset.idx = String(index);
+ pop.setAttribute("role", "dialog");
+ pop.innerHTML = `
+  <div class="flight-eta-head">
+   <span>${escapeHtml(showVal(f.flightNumber))} · ${escapeHtml(dep.airport || "LED")} → ${escapeHtml(arr.airport || NO_DATA)}</span>
+   <button type="button" class="flight-eta-close" aria-label="Закрыть">✕</button>
+  </div>
+  <div class="flight-eta-row">Борт / ВС: <strong>${escapeHtml(board)}</strong></div>
+  <div class="flight-eta-row">Посадка: <strong>${escapeHtml(formatArrivalEtaText(f))}</strong></div>
+ `;
+ document.body.appendChild(pop);
+
+ pop.querySelector(".flight-eta-close").addEventListener("click", closeFlightEtaPopover);
+
+ const r = anchorEl.getBoundingClientRect();
+ const left = Math.min(window.innerWidth - pop.offsetWidth - 12, Math.max(12, r.left));
+ const top = Math.min(window.innerHeight - pop.offsetHeight - 12, r.bottom + 8);
+ pop.style.left = `${left}px`;
+ pop.style.top = `${top}px`;
+}
+
+document.addEventListener("click", e => {
+ if(e.target.closest("#flightEtaPopover") || e.target.closest(".flight-live-badge")) return;
+ closeFlightEtaPopover();
+});
+document.addEventListener("keydown", e => {
+ if(e.key === "Escape") closeFlightEtaPopover();
+});
+window.addEventListener("scroll", closeFlightEtaPopover, { passive: true });
+window.addEventListener("resize", closeFlightEtaPopover);
+
 function setDir(dir){
  if(!["arrival","departure"].includes(dir)) return;
+ closeFlightEtaPopover();
  currentDir = dir;
  document.querySelectorAll(".tabs .tab").forEach(b => b.classList.toggle("active", b.dataset.dir === dir));
  if(hasSearched){
@@ -617,7 +714,7 @@ function renderTimes(leg){
   </div>`;
 }
 
-function renderFlightCard(f){
+function renderFlightCard(f, renderIdx){
   const dep = f.departure || {};
   const arr = f.arrival || {};
   const depCity = dep.airport || "Санкт-Петербург";
@@ -628,6 +725,7 @@ function renderFlightCard(f){
   const reg = String(f.registration || "").trim();
   const ac = String(f.aircraft || "").trim();
   const delay = delayInfo(leg.scheduled, leg.actualOrEstimated);
+  const showLiveBadge = currentDir === "departure" && isFlightInAir(f);
 
   const metaParts = [];
   if(reg) metaParts.push(`<b>${escapeHtml(reg)}</b>`);
@@ -639,7 +737,10 @@ function renderFlightCard(f){
      <div class="p-head">
       <div class="p-main">
        <div class="p-kind">${kind}</div>
-       <div class="p-num">${escapeHtml(showVal(f.flightNumber))}</div>
+       <div class="p-num-row">
+        <div class="p-num">${escapeHtml(showVal(f.flightNumber))}</div>
+        ${showLiveBadge ? `<button type="button" class="flight-live-badge" data-eta-idx="${renderIdx}">✈ Летит</button>` : ""}
+       </div>
        <div class="p-air">${escapeHtml(showVal(f.airline))}</div>
       </div>
       <span class="status ${statusClass(f.status)}">${escapeHtml(translateStatus(f.status))}</span>
@@ -662,6 +763,8 @@ function renderFlightCard(f){
 }
 
 function renderFlights(){
+ closeFlightEtaPopover();
+ renderedFlights = [];
  const filtered = flights.filter(f => matchesDirection(f, currentDir));
 
  $("boardPanel").hidden = false;
@@ -689,11 +792,19 @@ function renderFlights(){
    ? `Скрыть предыдущие рейсы (${past.length})`
    : `Показать предыдущие рейсы (${past.length})`;
   html += `<button type="button" class="past-strip" id="pastStripBtn" aria-expanded="${showPastFlights ? "true" : "false"}">${escapeHtml(label)}</button>`;
-  if(showPastFlights) html += past.map(renderFlightCard).join("");
+  if(showPastFlights){
+   html += past.map(f => {
+    const idx = renderedFlights.push(f) - 1;
+    return renderFlightCard(f, idx);
+   }).join("");
+  }
  }
 
  if(upcoming.length){
-  html += upcoming.map(renderFlightCard).join("");
+  html += upcoming.map(f => {
+   const idx = renderedFlights.push(f) - 1;
+   return renderFlightCard(f, idx);
+  }).join("");
  }else if(!showPastFlights && past.length){
   html += `<div class="message">Актуальных рейсов нет. Откройте предыдущие, если нужно.</div>`;
  }
@@ -708,6 +819,14 @@ function renderFlights(){
   };
  }
 }
+
+$("flightList").addEventListener("click", e => {
+ const btn = e.target.closest("[data-eta-idx]");
+ if(!btn) return;
+ e.preventDefault();
+ e.stopPropagation();
+ openFlightEtaPopover(btn, Number(btn.dataset.etaIdx));
+});
 
 async function searchFlight(e){
  e.preventDefault();
@@ -761,12 +880,16 @@ async function searchFlight(e){
   $("boardMeta").textContent = date;
 
   if(!flights.length){
+   renderedFlights = [];
+   closeFlightEtaPopover();
    $("boardPanel").hidden = false;
    $("flightList").innerHTML = `<div class="message">По запросу «${escapeHtml(query)}» за ${escapeHtml(date)} рейсов не найдено.</div>`;
    return;
   }
   renderFlights();
  }catch(err){
+  renderedFlights = [];
+  closeFlightEtaPopover();
   const msg = err && err.name === "AbortError" ? "Превышено время ожидания ответа." : (err?.message || "Load failed");
   $("boardPanel").hidden = false;
   $("flightList").innerHTML = `<div class="message">Не удалось выполнить поиск: ${escapeHtml(msg)}</div>`;
@@ -814,10 +937,12 @@ syncDateChips();
 
 $("searchForm").addEventListener("submit", searchFlight);
 $("resetBtn").addEventListener("click", () => {
+ closeFlightEtaPopover();
  $("searchQuery").value = "";
  $("flightDate").value = todayLocalISO();
  syncDateChips();
  flights = [];
+ renderedFlights = [];
  hasSearched = false;
  showPastFlights = false;
  $("boardTitle").textContent = "РЕЗУЛЬТАТ ПОИСКА";
