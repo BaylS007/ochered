@@ -292,49 +292,69 @@ body.local .auth-btn{display:none}
 .bottom-nav .pulkovo-board-btn.active{color:#fff;background:linear-gradient(180deg,rgba(120,169,255,.48),rgba(73,139,220,.28));border-color:rgba(160,210,255,.78);box-shadow:0 0 18px rgba(120,169,255,.42)}
 .bottom-nav .pulkovo-board-btn:active{transform:scale(.98)}
 
-/* Радар Пулково (встроенный экран) */
+/* Радар Пулково — оформление в стиле первого скриншота */
 .pulkovo-screen{position:fixed;inset:0;bottom:calc(114px + env(safe-area-inset-bottom));z-index:1000;background:transparent;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:calc(18px + env(safe-area-inset-top)) 14px 18px}
 .pulkovo-screen[hidden]{display:none!important}
 .radar-wrap{max-width:620px;margin:0 auto}
-.radar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 14px}
-.radar-head h2{font-size:22px;margin:0}
-.radar-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
-.radar-card{background:rgba(18,30,49,.42);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(125,155,195,.32);border-radius:18px;padding:15px;margin:12px 0;box-shadow:0 12px 32px rgba(0,0,0,.22)}
-.radar-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.radar-field{display:flex;flex-direction:column;gap:5px}
-.radar-field label{font-size:12px;font-weight:700;color:var(--muted)}
-.radar-field input{width:100%;background:rgba(10,20,36,.72);border:1px solid rgba(135,165,205,.38);border-radius:12px;padding:12px;color:var(--text);font-size:16px}
-.radar-dir{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.radar-dir button{min-height:44px;background:rgba(24,38,60,.65);color:#cfe0f7;border:1px solid rgba(135,165,205,.32);font-weight:700}
-.radar-dir button.active{background:rgba(120,169,255,.88);color:#0d192b;border-color:rgba(180,215,255,.85)}
-.radar-submit{width:100%;margin-top:12px;min-height:48px;font-size:15px;font-weight:750;background:rgba(120,169,255,.92);color:#0d192b;border:1px solid rgba(180,215,255,.65)}
-.radar-status{margin-top:10px;font-size:13.5px;color:#cfe0f7;min-height:20px}
+.radar-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 14px}
+.radar-brand{display:flex;align-items:center;gap:10px;min-width:0}
+.radar-brand-ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(28,48,78,.62);border:1px solid rgba(145,180,225,.36);color:#d7e8ff;flex:0 0 auto}
+.radar-brand-ico svg{width:19px;height:19px;display:block}
+.radar-brand-title{font-size:13.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#eef5ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.radar-clock{text-align:right;line-height:1.12;font-variant-numeric:tabular-nums;flex:0 0 auto}
+.radar-clock-time{font-size:24px;font-weight:750;color:#f4f7fb}
+.radar-clock-date{font-size:12px;font-weight:650;color:#b9c8de;margin-top:2px}
+.radar-seg{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:4px;border-radius:18px;background:rgba(16,29,49,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(135,168,210,.34);box-shadow:0 10px 28px rgba(0,0,0,.22)}
+.radar-seg button{min-height:46px;border-radius:14px;background:transparent;color:#c3d3ea;font-size:15px;font-weight:750;border:1px solid transparent;box-shadow:none}
+.radar-seg button.active{background:rgba(44,68,104,.82);color:#fff;border-color:rgba(165,202,255,.52);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.radar-ticket{margin-top:14px;padding:18px 16px;border-radius:24px;background:rgba(16,29,49,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(135,168,210,.34);box-shadow:0 16px 40px rgba(0,0,0,.28)}
+.radar-ticket-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.radar-ticket-title{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#d8e7ff}
+.radar-ticket-title svg{width:17px;height:17px;flex:0 0 auto}
+.radar-clear{padding:0;background:transparent;color:#9cc3ff;font-size:14px;font-weight:700;border:0;box-shadow:none}
+.radar-field-card{border-radius:18px;padding:13px 14px;background:rgba(11,22,39,.66);border:1px solid rgba(125,160,205,.28)}
+.radar-field-label{display:block;font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#9fb2cd;margin-bottom:8px}
+.radar-input-row{display:flex;align-items:center;gap:10px}
+.radar-input-row svg{width:19px;height:19px;color:#8cb8ff;flex:0 0 auto}
+.radar-input-row input,.radar-field-card input[type="date"]{width:100%;min-height:30px;background:transparent;border:0;padding:2px 0;color:#f4f7fb;font-size:18px;font-weight:700;outline:none;-webkit-appearance:none;appearance:none}
+.radar-input-row input::placeholder{color:#9ab0cc;font-weight:600;font-size:16px}
+.radar-perf{position:relative;margin:14px -16px;border-top:2px dashed rgba(155,188,230,.32)}
+.radar-perf::before,.radar-perf::after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:rgba(9,18,34,.92);border:1px solid rgba(135,168,210,.32)}
+.radar-perf::before{left:-11px}
+.radar-perf::after{right:-11px}
+.radar-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.radar-quick button{min-height:42px;border-radius:13px;background:rgba(20,35,58,.62);color:#dce8fa;border:1px solid rgba(135,168,210,.3);font-size:14px;font-weight:700}
+.radar-quick button.active{border-color:rgba(130,180,255,.85);background:rgba(44,74,116,.68);color:#fff;box-shadow:0 0 0 1px rgba(130,180,255,.35)}
+.radar-submit{width:100%;margin-top:14px;min-height:54px;border-radius:18px;display:inline-flex;align-items:center;justify-content:center;gap:9px;font-size:17px;font-weight:800;background:#95beff;color:#0b1628;border:1px solid rgba(190,220,255,.7);box-shadow:0 10px 26px rgba(45,95,175,.32)}
+.radar-submit svg{width:19px;height:19px;flex:0 0 auto}
+.radar-status{margin-top:10px;font-size:13.5px;color:#cfe0f7;min-height:18px;text-align:center}
 .radar-status.err{color:#ff8f9b;font-weight:700}
+.radar-result-card{margin-top:14px;padding:16px;border-radius:22px;background:rgba(16,29,49,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(135,168,210,.34)}
 .radar-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(135,165,205,.22);padding-bottom:12px;margin-bottom:12px}
-.radar-flight{font-size:24px;font-weight:800;letter-spacing:.02em;line-height:1.1}
+.radar-flight{font-size:23px;font-weight:800;line-height:1.1}
 .radar-airline{font-size:14px;color:#c5d3e8;margin-top:4px}
 .radar-badge{flex:0 0 auto;padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:800;background:rgba(120,169,255,.22);border:1px solid rgba(120,169,255,.55);color:#dceaff;white-space:nowrap}
-.radar-route{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(11,22,39,.52);border:1px solid rgba(125,155,195,.22);margin-bottom:12px}
-.radar-city{font-size:17px;font-weight:750}
+.radar-route{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(11,22,39,.55);border:1px solid rgba(125,155,195,.22);margin-bottom:12px}
+.radar-city{font-size:16.5px;font-weight:750}
 .radar-code{font-size:12px;color:var(--muted);font-weight:700;margin-top:2px}
 .radar-arrow{font-size:18px;color:#78a9ff;font-weight:800}
 .radar-times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.radar-box{padding:10px;border-radius:12px;background:rgba(11,22,39,.48);border:1px solid rgba(125,155,195,.2)}
+.radar-box{padding:10px;border-radius:12px;background:rgba(11,22,39,.52);border:1px solid rgba(125,155,195,.2)}
 .radar-box small{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
 .radar-box strong{font-size:16px;font-variant-numeric:tabular-nums}
 .radar-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.radar-meta-item{padding:9px 11px;border-radius:12px;background:rgba(11,22,39,.38);border:1px solid rgba(125,155,195,.18);font-size:13.5px}
+.radar-meta-item{padding:9px 11px;border-radius:12px;background:rgba(11,22,39,.42);border:1px solid rgba(125,155,195,.18);font-size:13.5px}
 .radar-meta-item span{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
 .radar-raw{margin-top:12px;border-top:1px solid rgba(135,165,205,.22);padding-top:10px}
 .radar-raw summary{cursor:pointer;font-size:13px;font-weight:700;color:#9bc8ff;user-select:none}
 .radar-raw-list{margin-top:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:12.5px}
-.radar-raw-item{padding:7px 9px;border-radius:10px;background:rgba(10,20,36,.45);border:1px solid rgba(125,155,195,.16)}
+.radar-raw-item{padding:7px 9px;border-radius:10px;background:rgba(10,20,36,.48);border:1px solid rgba(125,155,195,.16)}
 .radar-raw-item span{color:var(--muted);display:block;font-size:11px}
 @media(min-width:900px){
   .pulkovo-screen{bottom:126px}
 }
 @media(max-width:480px){
-  .radar-grid,.radar-meta,.radar-raw-list{grid-template-columns:1fr}
+  .radar-meta,.radar-raw-list{grid-template-columns:1fr}
 }
 </style>
 <script src="firebase-config.js"></script>
@@ -424,32 +444,58 @@ body.local .auth-btn{display:none}
 
 <div class="pulkovo-screen" id="pulkovoBoardScreen" hidden>
   <div class="radar-wrap">
-    <div class="radar-head">
-      <div>
-        <h2>Радар Пулково</h2>
-        <div class="radar-sub">Поиск рейса по запросу — без автообновления</div>
+    <div class="radar-topbar">
+      <div class="radar-brand">
+        <div class="radar-brand-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path transform="rotate(45 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+        </div>
+        <div class="radar-brand-title">KOMOLOV · PULKOVO · RADAR</div>
       </div>
-      <button type="button" class="secondary" id="radarBackBtn">В очередь</button>
+      <div class="radar-clock" aria-live="off">
+        <div class="radar-clock-time" id="radarClockTime">--:--</div>
+        <div class="radar-clock-date" id="radarClockDate"></div>
+      </div>
     </div>
 
-    <form class="radar-card" id="radarForm" novalidate>
-      <div class="radar-grid">
-        <div class="radar-field">
-          <label for="radarFlight">Номер рейса</label>
-          <input id="radarFlight" type="text" placeholder="Например: FV6809" autocomplete="off" autocapitalize="characters">
+    <div class="radar-seg" role="group" aria-label="Направление рейса">
+      <button type="button" class="active" data-dir="arrival">Прилёты</button>
+      <button type="button" data-dir="departure">Вылеты</button>
+    </div>
+
+    <form class="radar-ticket" id="radarForm" novalidate>
+      <div class="radar-ticket-head">
+        <div class="radar-ticket-title">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path transform="rotate(45 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+          <span>ПОИСК РЕЙСА</span>
         </div>
-        <div class="radar-field">
-          <label for="radarDate">Дата</label>
-          <input id="radarDate" type="date">
+        <button type="button" class="radar-clear" id="radarClearBtn">Очистить</button>
+      </div>
+
+      <div class="radar-field-card">
+        <label class="radar-field-label" for="radarFlight">РЕЙС · АЭРОПОРТ · ГОРОД</label>
+        <div class="radar-input-row">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path transform="rotate(45 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+          <input id="radarFlight" type="text" placeholder="FV6809" autocomplete="off" autocapitalize="characters">
         </div>
       </div>
 
-      <div class="radar-dir" role="group" aria-label="Направление рейса">
-        <button type="button" class="active" data-dir="arrival">Прилёт</button>
-        <button type="button" data-dir="departure">Вылет</button>
+      <div class="radar-perf" aria-hidden="true"></div>
+
+      <div class="radar-field-card">
+        <label class="radar-field-label" for="radarDate">ДАТА</label>
+        <input id="radarDate" type="date">
       </div>
 
-      <button type="submit" class="radar-submit" id="radarSubmit">Найти рейс</button>
+      <div class="radar-quick" role="group" aria-label="Быстрый выбор даты">
+        <button type="button" data-offset="-1">Вчера</button>
+        <button type="button" class="active" data-offset="0">Сегодня</button>
+        <button type="button" data-offset="1">Завтра</button>
+      </div>
+
+      <button type="submit" class="radar-submit" id="radarSubmit">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path transform="rotate(45 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+        <span>Найти</span>
+      </button>
       <div class="radar-status" id="radarStatus" role="status" aria-live="polite"></div>
     </form>
 
@@ -984,9 +1030,14 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
 
 (function(){
  const t=document.getElementById('clockTime'),d=document.getElementById('clockDate');
+ const rt=document.getElementById('radarClockTime'),rd=document.getElementById('radarClockDate');
  function tick(){const n=new Date();
-  t.textContent=n.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false});
-  d.textContent=n.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'});
+  const timeStr=n.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false});
+  const dateStr=n.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'});
+  t.textContent=timeStr;
+  d.textContent=dateStr;
+  if(rt)rt.textContent=timeStr;
+  if(rd)rd.textContent=dateStr;
   setTimeout(tick,(60-n.getSeconds())*1000-n.getMilliseconds()+50)}
  tick();
 })();
@@ -1137,35 +1188,70 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
 // ----- Радар Пулково (поиск только по кнопке, без автозапросов и polling)
 (function(){
  const RADAR_WORKER='https://radar-pulkovo.evgeny55komolov.workers.dev';
+ const screen=document.getElementById('pulkovoBoardScreen');
  const form=document.getElementById('radarForm');
  const flightInput=document.getElementById('radarFlight');
  const dateInput=document.getElementById('radarDate');
+ const clearBtn=document.getElementById('radarClearBtn');
  const statusEl=document.getElementById('radarStatus');
  const resultEl=document.getElementById('radarResult');
  const submitBtn=document.getElementById('radarSubmit');
- const backBtn=document.getElementById('radarBackBtn');
- const dirButtons=form?[...form.querySelectorAll('.radar-dir button')]:[];
+ const segButtons=screen?[...screen.querySelectorAll('.radar-seg button')]:[];
+ const quickButtons=screen?[...screen.querySelectorAll('.radar-quick button')]:[];
  let direction='arrival';
  let activeCtrl=null;
 
- function todayIso(){
+ function isoByOffset(days){
   const n=new Date();
+  n.setDate(n.getDate()+days);
   const y=n.getFullYear();
   const m=String(n.getMonth()+1).padStart(2,'0');
   const d=String(n.getDate()).padStart(2,'0');
   return y+'-'+m+'-'+d;
  }
- if(dateInput&&!dateInput.value)dateInput.value=todayIso();
 
- dirButtons.forEach(btn=>{
+ function syncQuickButtons(){
+  const val=dateInput&&dateInput.value;
+  const map={[-1]:isoByOffset(-1),[0]:isoByOffset(0),[1]:isoByOffset(1)};
+  quickButtons.forEach(b=>{
+   const off=Number(b.dataset.offset);
+   b.classList.toggle('active',val===map[off]);
+  });
+ }
+
+ if(dateInput&&!dateInput.value){dateInput.value=isoByOffset(0);syncQuickButtons()}
+ if(dateInput)dateInput.addEventListener('change',syncQuickButtons);
+
+ segButtons.forEach(btn=>{
   btn.addEventListener('click',()=>{
    direction=btn.dataset.dir==='departure'?'departure':'arrival';
-   dirButtons.forEach(b=>b.classList.toggle('active',b===btn));
+   segButtons.forEach(b=>b.classList.toggle('active',b===btn));
   });
  });
 
- if(backBtn){
-  backBtn.addEventListener('click',()=>{if(window.__selectAppTab)window.__selectAppTab('queue')});
+ quickButtons.forEach(btn=>{
+  btn.addEventListener('click',()=>{
+   if(!dateInput)return;
+   dateInput.value=isoByOffset(Number(btn.dataset.offset)||0);
+   syncQuickButtons();
+  });
+ });
+
+ function setStatus(text,isErr){
+  if(!statusEl)return;
+  statusEl.textContent=text||'';
+  statusEl.classList.toggle('err',!!isErr);
+ }
+
+ if(clearBtn){
+  clearBtn.addEventListener('click',()=>{
+   if(activeCtrl){activeCtrl.abort();activeCtrl=null}
+   if(flightInput)flightInput.value='';
+   if(dateInput){dateInput.value=isoByOffset(0);syncQuickButtons()}
+   setStatus('',false);
+   if(resultEl)resultEl.innerHTML='';
+   if(flightInput)flightInput.focus();
+  });
  }
 
  function fmtTime(v){
@@ -1178,24 +1264,13 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   return s;
  }
 
- function setStatus(text,isErr){
-  if(!statusEl)return;
-  statusEl.textContent=text||'';
-  statusEl.classList.toggle('err',!!isErr);
- }
-
  function renderRawExtras(raw){
   if(!raw||typeof raw!=='object')return '';
   const pairs=[];
   const map=[
-   ['STA','STA'],
-   ['ETA','ETA'],
-   ['ATA','ATA'],
-   ['STD','STD'],
-   ['ETD','ETD'],
-   ['ATD','ATD'],
-   ['parking','Стоянка'],
-   ['stand','Стоянка'],
+   ['STA','STA'],['ETA','ETA'],['ATA','ATA'],
+   ['STD','STD'],['ETD','ETD'],['ATD','ATD'],
+   ['parking','Стоянка'],['stand','Стоянка'],
    ['baggageBelt','Лента багажа'],
    ['baggageStart','Начало выдачи багажа'],
    ['baggageEnd','Окончание выдачи багажа']
@@ -1211,9 +1286,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    if(seen.has(k)||v==null||typeof v==='object')continue;
    const val=String(v).trim();
    if(!val)continue;
-   if(/park|stand|bag|belt|mail|cargo|manifest|gate|term/i.test(k)){
-    pairs.push([k,val]);
-   }
+   if(/park|stand|bag|belt|mail|cargo|manifest|gate|term/i.test(k))pairs.push([k,val]);
   }
   if(!pairs.length)return '';
   return '<details class="radar-raw"><summary>Дополнительные данные источника ('+pairs.length+')</summary><div class="radar-raw-list">'
@@ -1240,7 +1313,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    ['ВС / Борт',ac],
    ['Направление',isArr?'Прилёт':'Вылет']
   ];
-  resultEl.innerHTML='<div class="radar-card">'
+  resultEl.innerHTML='<div class="radar-result-card">'
    +'<div class="radar-top"><div><div class="radar-flight">'+escapeHtml(flightNo)+'</div><div class="radar-airline">'+escapeHtml(airline)+'</div></div><div class="radar-badge">'+escapeHtml(statusRu)+'</div></div>'
    +'<div class="radar-route"><div><div class="radar-city">'+escapeHtml(leftCity)+'</div><div class="radar-code">'+(isArr?'Отправление':'Пункт вылета')+'</div></div><div class="radar-arrow">→</div><div style="text-align:right"><div class="radar-city">'+escapeHtml(rightCity)+'</div><div class="radar-code">'+(isArr?'Прибытие':'Назначение')+'</div></div></div>'
    +'<div class="radar-times">'
@@ -1271,26 +1344,14 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
     const url=RADAR_WORKER+'/search?flight='+encodeURIComponent(flight)+'&date='+encodeURIComponent(date)+'&direction='+encodeURIComponent(direction);
     const res=await fetch(url,{signal:ctrl.signal});
     const data=await res.json().catch(()=>null);
-    if(!res.ok||!data){
-     setStatus('Ошибка сервера ('+res.status+'). Попробуйте ещё раз.',true);
-     return;
-    }
-    if(data.status && data.status!=='ok'){
-     setStatus(data.message||data.error||'Рейс не найден.',true);
-     return;
-    }
-    if(!data.flight && !data.airline && !data.status_ru){
-     setStatus('Рейс не найден.',true);
-     return;
-    }
+    if(!res.ok||!data){setStatus('Ошибка сервера ('+res.status+'). Попробуйте ещё раз.',true);return}
+    if(data.status && data.status!=='ok'){setStatus(data.message||data.error||'Рейс не найден.',true);return}
+    if(!data.flight && !data.airline && !data.status_ru){setStatus('Рейс не найден.',true);return}
     renderFlight(data);
     setStatus('Данные получены.',false);
    }catch(err){
-    if(err&&err.name==='AbortError'){
-     setStatus('Превышено время ожидания ответа от сервера.',true);
-    }else{
-     setStatus('Не удалось получить данные рейса. Проверьте интернет.',true);
-    }
+    if(err&&err.name==='AbortError')setStatus('Превышено время ожидания ответа от сервера.',true);
+    else setStatus('Не удалось получить данные рейса. Проверьте интернет.',true);
    }finally{
     clearTimeout(timer);
     if(activeCtrl===ctrl)activeCtrl=null;
