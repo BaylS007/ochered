@@ -1352,14 +1352,12 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    const aircraft=safeText(data.aircraft,'—');
    const reg=safeText(data.registration,'—');
    const stand=safeText(data.stand,'—');
-   const gate=safeText(data.gate,'—');
    const updated=safeText(data.updated_at,'')?fmtTime(data.updated_at):(lastUpdatedText||'—');
    const meta=[
     ['ВС',aircraft],
     ['Регистрация',reg],
     ['Стоянка',stand]
    ];
-   if(isDep)meta.push(['Выход (Gate)',gate]);
    meta.push(['Обновлено',updated]);
 
    return '<div class="radar-result-card">'
