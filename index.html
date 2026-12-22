@@ -1199,7 +1199,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  const submitBtn=document.getElementById('radarSubmit');
  const segButtons=screen?[...screen.querySelectorAll('.radar-seg button')]:[];
  const quickButtons=screen?[...screen.querySelectorAll('.radar-quick button')]:[];
- let direction='arrival';
+ let direction='all';
  let activeCtrl=null;
 
  function isoByOffset(days){
@@ -1223,9 +1223,9 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  if(dateInput&&!dateInput.value){dateInput.value=isoByOffset(0);syncQuickButtons()}
  if(dateInput)dateInput.addEventListener('change',syncQuickButtons);
 
- segButtons.forEach(btn=>{
+segButtons.forEach(btn=>{
   btn.addEventListener('click',()=>{
-   direction=btn.dataset.dir==='departure'?'departure':'arrival';
+   direction=btn.dataset.dir;
    segButtons.forEach(b=>b.classList.toggle('active',b===btn));
   });
  });
