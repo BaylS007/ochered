@@ -1,1 +1,15 @@
 
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 220">
+  <g fill="none" stroke-linecap="round">
+    <path d="M65 145 C125 105 170 65 235 38" stroke="#e63946" stroke-width="17"/>
+    <path d="M65 145 C130 125 185 105 250 78" stroke="#ffffff" stroke-width="13"/>
+    <path d="M65 145 C135 145 195 140 265 118" stroke="#315b9a" stroke-width="17"/>
+  </g>
+  <text x="285" y="130" font-family="Arial,sans-serif"
+        font-size="66" font-weight="bold" letter-spacing="2"
+        fill="#ffffff">РОССИЯ</text>
+  <text x="290" y="165" font-family="Arial,sans-serif"
+        font-size="20" letter-spacing="5" fill="#ffffff">
+    AIRLINES
+  </text>
+</svg>
