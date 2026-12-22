@@ -38,10 +38,7 @@ body.locked main,body.locked .bottom-nav,body.locked .auth-btn,body.locked .my-t
 @media (prefers-reduced-motion:reduce){
   .cloud{animation:none!important;opacity:.2;left:10%!important}
 }
-main{position:relative;z-index:1}
-
-
-main{max-width:620px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 14px calc(154px + env(safe-area-inset-bottom))}
+main{position:relative;z-index:1;max-width:620px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 14px calc(130px + env(safe-area-inset-bottom))}
 h1{font-size:25px;margin:0}.panel{background:rgba(18,30,49,.16);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);border:1px solid rgba(115,145,185,.28);border-radius:18px;padding:15px;margin:13px 0}
 h2{font-size:17px;margin:0}.row{display:flex;gap:8px;align-items:center}
 input{min-width:0;flex:1;background:#101a2a;border:1px solid #40516b;color:var(--text);padding:13px 12px;border-radius:12px;font-size:16px}
@@ -143,15 +140,108 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 .roster-sec{font-size:12px;font-weight:700;color:var(--muted);margin:14px 0 6px}
 .del-card{margin-left:2px;flex:0 0 auto;width:26px;height:26px;min-width:26px;padding:0;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;color:#ffb3bb;background:rgba(255,90,105,.16);border:1px solid rgba(255,140,150,.4);box-shadow:none}
 .history-btn{position:static;z-index:auto;min-width:0;width:100%;height:48px;padding:0 8px;border-radius:14px;font-size:14px;font-weight:750;background:rgba(120,169,255,.85);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22);white-space:nowrap}
-.bottom-nav{position:fixed;z-index:1100;pointer-events:auto;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));bottom:0;padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;align-items:stretch;max-width:620px;margin:0 auto;background:linear-gradient(180deg,rgba(13,25,44,.52),rgba(7,15,29,.68));border:1px solid rgba(135,175,225,.24);border-bottom:0;border-radius:20px 20px 0 0;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 -6px 24px rgba(0,0,0,.22)}
-.nav-tab{position:relative;min-width:0;min-height:48px;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid rgba(135,175,225,.22);border-radius:13px;background:rgba(16,29,49,.28);color:rgba(197,213,236,.76);font-size:11px;font-weight:650;letter-spacing:.01em;box-shadow:none;transition:color .22s ease,background .22s ease,border-color .22s ease,transform .22s ease}
+
+/* ===== НИЖНЯЯ НАВИГАЦИЯ (плавающая стеклянная капсула + центральная кнопка) ===== */
+.bottom-nav{
+  position:fixed;
+  z-index:1100;
+  pointer-events:auto;
+  left:calc(12px + env(safe-area-inset-left));
+  right:calc(12px + env(safe-area-inset-right));
+  bottom:calc(10px + env(safe-area-inset-bottom));
+  height:70px;
+  padding:0 6px;
+  display:grid;
+  grid-template-columns:1fr 1fr 96px 1fr 1fr;
+  align-items:center;
+  max-width:620px;
+  margin:0 auto;
+  background:linear-gradient(180deg,rgba(18,32,54,.68),rgba(10,20,36,.82));
+  border:1px solid rgba(140,178,228,.28);
+  border-radius:24px;
+  backdrop-filter:blur(22px);
+  -webkit-backdrop-filter:blur(22px);
+  box-shadow:0 14px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.10);
+}
+.nav-tab{
+  position:relative;
+  min-width:0;
+  height:56px;
+  padding:4px 2px 2px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  border:0;
+  border-radius:14px;
+  background:transparent;
+  color:rgba(205,219,240,.72);
+  font-size:11px;
+  font-weight:600;
+  letter-spacing:.01em;
+  box-shadow:none;
+  transition:color .2s ease,transform .18s ease;
+}
 .nav-tab .nav-icon{width:24px;height:24px;display:grid;place-items:center}
 .nav-tab svg{width:22px;height:22px;display:block}
-.nav-tab.active{color:#a9d2ff;background:linear-gradient(180deg,rgba(73,139,220,.26),rgba(52,104,174,.14));border-color:rgba(120,169,255,.45);text-shadow:0 0 12px rgba(120,169,255,.55);animation:none}
-.nav-tab.active .nav-icon{filter:drop-shadow(0 0 7px rgba(93,169,255,.8));animation:nav-icon-pulse 2.6s ease-in-out infinite}
-.nav-tab:active{transform:scale(.96)}
+.nav-tab.active{
+  color:#dcebff;
+  background:transparent;
+  text-shadow:0 0 12px rgba(120,169,255,.55);
+}
+.nav-tab.active .nav-icon{
+  color:var(--accent);
+  filter:drop-shadow(0 0 8px rgba(120,169,255,.78));
+}
+.nav-tab:active{transform:scale(.94)}
+
+/* Центральная круглая кнопка ТАБЛО ПУЛКОВО */
+.bottom-nav .pulkovo-board-btn{
+  position:relative;
+  justify-self:center;
+  align-self:center;
+  width:90px;
+  height:90px;
+  margin-top:-14px;
+  padding:0;
+  border-radius:50%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  border:2px solid rgba(185,215,255,.72);
+  background:radial-gradient(circle at 50% 24%,rgba(120,169,255,.55) 0%,rgba(46,96,178,.82) 52%,rgba(18,38,72,.96) 100%);
+  color:#f4f7fb;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.04em;
+  line-height:1.1;
+  text-transform:uppercase;
+  text-align:center;
+  box-shadow:0 0 26px rgba(120,169,255,.45),0 10px 26px rgba(0,0,0,.55),inset 0 2px 10px rgba(255,255,255,.28);
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+.bottom-nav .pulkovo-board-btn svg{
+  width:28px;
+  height:28px;
+  flex:none;
+  display:block;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.35));
+}
+.bottom-nav .pulkovo-board-btn span{
+  display:block;
+  line-height:1.12;
+  white-space:normal;
+}
+.bottom-nav .pulkovo-board-btn.active{
+  border-color:#e4f0ff;
+  box-shadow:0 0 34px rgba(120,169,255,.78),0 10px 28px rgba(0,0,0,.6),inset 0 2px 14px rgba(255,255,255,.38);
+}
+.bottom-nav .pulkovo-board-btn:active{transform:scale(.95)}
+
 @keyframes nav-enter{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
-@keyframes nav-icon-pulse{0%,100%{filter:drop-shadow(0 0 3px rgba(93,169,255,.35))}50%{filter:drop-shadow(0 0 9px rgba(93,169,255,.9))}}
 .tab-placeholder{position:relative;z-index:1;min-height:55vh;margin:12px 0;padding:28px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:rgba(14,27,46,.42);border:1px solid rgba(135,165,205,.25);border-radius:20px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .tab-placeholder[hidden]{display:none!important}
 .tab-placeholder-icon{width:62px;height:62px;display:grid;place-items:center;margin-bottom:16px;border:1px solid rgba(120,169,255,.38);border-radius:19px;background:rgba(65,125,205,.14);color:#9bc8ff;box-shadow:0 0 24px rgba(80,145,230,.12)}
@@ -167,7 +257,7 @@ body[data-tab="history"] .bg-photo::after,
 body[data-tab="profile"] .bg-photo::after,
 body[data-tab="board"] .bg-photo::after{background-image:url("airport-background.jpg");opacity:1}
 @media(min-width:900px){
-  .bottom-nav{bottom:8px;border-bottom:1px solid rgba(135,175,225,.24);border-radius:18px;padding-bottom:6px}
+  .bottom-nav{bottom:14px}
   .tab-placeholder{min-height:420px}
   body[data-tab="queue"] .bg-photo::after{background-image:url("bg-queue.png")}
   body[data-tab="tasks"] .bg-photo::after{background-image:url("bg-tasks.png")}
@@ -175,7 +265,9 @@ body[data-tab="board"] .bg-photo::after{background-image:url("airport-background
   body[data-tab="profile"] .bg-photo::after{background-image:url("bg-profile.png")}
   body[data-tab="board"] .bg-photo::after{background-image:url("airport-desktop.jpg")}
 }
-@media(prefers-reduced-motion:reduce){.nav-tab,.nav-tab.active .nav-icon,.bg-photo::after{animation:none!important;transition:none!important}}.hist-backdrop{position:fixed;inset:0;z-index:30;display:flex;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));background:rgba(2,8,18,.35);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+@media(prefers-reduced-motion:reduce){.nav-tab,.nav-tab.active .nav-icon,.bg-photo::after{animation:none!important;transition:none!important}}
+
+.hist-backdrop{position:fixed;inset:0;z-index:30;display:flex;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));background:rgba(2,8,18,.35);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .hist-backdrop[hidden]{display:none}
 .hist-sheet{flex:1;min-height:0;width:100%;max-width:620px;margin:0 auto;display:flex;flex-direction:column;background:rgba(16,29,49,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(135,165,205,.38);border-radius:20px;padding:16px;box-shadow:0 18px 60px rgba(0,0,0,.4)}
 .hist-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
@@ -285,15 +377,8 @@ body.local .auth-btn{display:none}
 .my-tasks-btn{position:static;z-index:auto;min-width:0;width:100%;height:48px;padding:0 8px;border-radius:14px;background:rgba(120,169,255,.9);color:#0d192b;border:1px solid rgba(160,200,255,.5);box-shadow:0 6px 18px rgba(0,0,0,.22);font-weight:750;white-space:nowrap}
 @media(max-width:520px){.task-flight-top{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,5.2rem)}.task-flight-bottom{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}.task-flight input{padding:9px 6px;font-size:12px}.task-flight input[type=time]{padding:9px 4px;font-size:12px}.task-sheet{padding:12px}}
 
-/* Табло Пулково: широкая полоса во всю длину под вкладками */
-.bottom-nav .pulkovo-board-btn{grid-column:1/-1;width:100%;min-height:48px;height:48px;margin:3px 0 0;padding:0 14px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;border:1px solid rgba(120,169,255,.32);border-radius:14px;background:linear-gradient(180deg,rgba(73,139,220,.28),rgba(52,104,174,.14));color:#b6dbff;font-size:13.5px;font-weight:750;letter-spacing:.08em;text-shadow:0 0 12px rgba(120,169,255,.45);box-shadow:0 2px 12px rgba(40,90,160,.18);transition:transform .22s ease,background .22s ease,border-color .22s ease}
-.bottom-nav .pulkovo-board-btn svg{width:21px;height:21px;flex:none;display:block}
-.bottom-nav .pulkovo-board-btn span{line-height:1;white-space:nowrap}
-.bottom-nav .pulkovo-board-btn.active{color:#fff;background:linear-gradient(180deg,rgba(120,169,255,.48),rgba(73,139,220,.28));border-color:rgba(160,210,255,.78);box-shadow:0 0 18px rgba(120,169,255,.42)}
-.bottom-nav .pulkovo-board-btn:active{transform:scale(.98)}
-
-/* Радар Пулково */
-.pulkovo-screen{position:fixed;inset:0;bottom:calc(114px + env(safe-area-inset-bottom));z-index:1000;background:transparent;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:calc(18px + env(safe-area-inset-top)) 14px 18px}
+/* ===== РАДАР ПУЛКОВО ===== */
+.pulkovo-screen{position:fixed;inset:0;bottom:calc(104px + env(safe-area-inset-bottom));z-index:1000;background:transparent;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:calc(18px + env(safe-area-inset-top)) 14px 24px}
 .pulkovo-screen[hidden]{display:none!important}
 body[data-tab="board"] .app-header{display:none!important}
 .radar-wrap{max-width:620px;margin:0 auto}
@@ -308,7 +393,7 @@ body[data-tab="board"] .app-header{display:none!important}
 .radar-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:4px;border-radius:18px;background:rgba(16,29,49,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(135,168,210,.34);box-shadow:0 10px 28px rgba(0,0,0,.22)}
 .radar-seg button{min-height:46px;border-radius:14px;background:transparent;color:#c3d3ea;font-size:15px;font-weight:750;border:1px solid transparent;box-shadow:none}
 .radar-seg button.active{background:rgba(44,68,104,.82);color:#fff;border-color:rgba(165,202,255,.52);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
-.radar-ticket{margin-top:14px;padding:18px 16px;border-radius:24px;background:rgba(16,29,49,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(135,168,210,.34);box-shadow:0 16px 40px rgba(0,0,0,.28)}
+.radar-ticket{margin-top:14px;padding:18px 16px;border-radius:24px;background:rgba(16,29,49,.56);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(135,168,210,.34);box-shadow:0 16px 40px rgba(0,0,0,.28)}
 .radar-ticket-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
 .radar-ticket-title{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#d8e7ff}
 .radar-ticket-title svg{width:17px;height:17px;flex:0 0 auto}
@@ -332,35 +417,97 @@ body[data-tab="board"] .app-header{display:none!important}
 .radar-submit svg{width:19px;height:19px;flex:0 0 auto}
 .radar-status{margin-top:10px;font-size:13.5px;color:#cfe0f7;min-height:18px;text-align:center}
 .radar-status.err{color:#ff8f9b;font-weight:700}
-.radar-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:10px 14px;border-radius:16px;background:rgba(16,29,49,.52);border:1px solid rgba(135,168,210,.28);font-size:13px;color:#d6e5fa}
-.radar-summary strong{color:#fff}
+
+/* Шапка найденных рейсов как на скриншоте */
+.radar-summary{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:18px;margin-bottom:12px;padding:0 2px;background:transparent;border:0}
+.radar-summary-title{font-size:26px;font-weight:750;color:#f4f7fb;line-height:1.15;letter-spacing:-.01em}
+.radar-summary-title strong{color:var(--accent);font-weight:800}
+.radar-summary-sub{display:flex;align-items:center;gap:10px;font-size:14px;color:rgba(218,230,248,.82);font-variant-numeric:tabular-nums}
+.radar-summary-ico{width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgba(16,29,49,.56);border:1px solid rgba(145,180,225,.32);color:#dceaff;flex:0 0 auto}
+.radar-summary-ico svg{width:15px;height:15px;display:block}
+
 .radar-warn{margin-top:10px;padding:10px 13px;border-radius:14px;background:rgba(110,72,22,.45);border:1px solid rgba(255,190,85,.55);color:#ffe2a8;font-size:13px;font-weight:650}
-.radar-list{display:grid;gap:12px;margin-top:12px}
-.radar-result-card{padding:16px;border-radius:22px;background:rgba(16,29,49,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(135,168,210,.34)}
-.radar-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;border-bottom:1px solid rgba(135,165,205,.22);padding-bottom:12px;margin-bottom:12px}
-.radar-flight{font-size:23px;font-weight:800;line-height:1.1}
-.radar-airline{font-size:14px;color:#c5d3e8;margin-top:4px}
-.radar-badge{flex:0 0 auto;padding:6px 11px;border-radius:999px;font-size:12.5px;font-weight:800;background:rgba(120,169,255,.22);border:1px solid rgba(120,169,255,.55);color:#dceaff;white-space:nowrap}
-.radar-route{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(11,22,39,.55);border:1px solid rgba(125,155,195,.22);margin-bottom:12px}
-.radar-city{font-size:16.5px;font-weight:750}
-.radar-code{font-size:12px;color:var(--muted);font-weight:700;margin-top:2px}
-.radar-arrow{font-size:18px;color:#78a9ff;font-weight:800}
-.radar-times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
-.radar-box{padding:10px;border-radius:12px;background:rgba(11,22,39,.52);border:1px solid rgba(125,155,195,.2)}
-.radar-box small{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
-.radar-box strong{font-size:15px;font-variant-numeric:tabular-nums}
-.radar-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.radar-meta-item{padding:9px 11px;border-radius:12px;background:rgba(11,22,39,.42);border:1px solid rgba(125,155,195,.18);font-size:13.5px}
-.radar-meta-item span{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+.radar-list{display:grid;gap:14px;margin-top:10px}
+
+/* Карточка рейса (стеклянный стиль как на скриншоте в цветах приложения) */
+.radar-result-card{
+  padding:18px 16px;
+  border-radius:26px;
+  background:linear-gradient(165deg,rgba(20,35,58,.62),rgba(11,22,39,.52));
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border:1px solid rgba(155,190,235,.32);
+  box-shadow:0 18px 42px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.10);
+}
+.radar-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.radar-flight{font-size:26px;font-weight:800;line-height:1.1;color:#f4f7fb;letter-spacing:.01em}
+.radar-airline{font-size:13.5px;color:#b8c7dd;margin-top:4px}
+.radar-badge{
+  flex:0 0 auto;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:8px 14px;
+  border-radius:999px;
+  font-size:12.5px;
+  font-weight:700;
+  background:rgba(28,50,82,.56);
+  border:1px solid rgba(120,169,255,.45);
+  color:#dceaff;
+  white-space:nowrap;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+.radar-badge::before{
+  content:"";
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 8px var(--accent);
+  flex:0 0 7px;
+}
+
+.radar-route{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 2px 16px}
+.radar-city{font-size:17px;font-weight:750;color:#f4f7fb;line-height:1.2}
+.radar-code{font-size:14.5px;color:#b8c7dd;font-weight:600;margin-top:3px}
+.radar-route-mid{flex:1;min-width:54px;display:flex;align-items:center;gap:6px;color:var(--accent)}
+.radar-route-line{flex:1;height:1px;background:rgba(155,190,235,.42)}
+.radar-route-mid svg{width:19px;height:19px;flex:0 0 auto;display:block;color:var(--accent)}
+.radar-route-arrow{font-size:15px;line-height:1;color:rgba(220,234,255,.85)}
+
+.radar-times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:16px}
+.radar-box{
+  padding:13px 8px;
+  border-radius:16px;
+  background:rgba(18,32,54,.52);
+  border:1px solid rgba(155,190,235,.28);
+  text-align:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+.radar-box small{display:block;font-size:11.5px;color:#c3d3ea;margin-bottom:6px;font-weight:500}
+.radar-box strong{display:block;font-size:21px;font-weight:750;color:#f4f7fb;font-variant-numeric:tabular-nums;line-height:1.1}
+.radar-box .radar-tz{display:block;font-size:10.5px;color:#9fb2cd;margin-top:4px;font-weight:600;letter-spacing:.04em}
+
+.radar-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px;padding-top:4px}
+.radar-meta-item{display:flex;align-items:center;gap:10px;min-width:0}
+.radar-meta-ico{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:var(--accent);flex:0 0 28px}
+.radar-meta-ico svg{width:19px;height:19px;display:block}
+.radar-meta-txt{min-width:0}
+.radar-meta-txt span{display:block;font-size:11.5px;color:#a9bdd8;line-height:1.15;margin-bottom:2px}
+.radar-meta-txt strong{display:block;font-size:14.5px;font-weight:750;color:#f4f7fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 .radar-prev-wrap{margin-top:14px}
 .radar-prev-toggle{width:100%;min-height:46px;padding:11px 14px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(16,29,49,.54);border:1px solid rgba(135,168,210,.3);color:#dce8fa;font-size:14px;font-weight:750;box-shadow:none}
 .radar-prev-toggle span:last-child{color:#9cc3ff;font-variant-numeric:tabular-nums}
 .radar-prev-list{margin-top:10px;opacity:.88}
+
 @media(min-width:900px){
-  .pulkovo-screen{bottom:126px}
+  .pulkovo-screen{bottom:118px}
 }
-@media(max-width:480px){
-  .radar-meta{grid-template-columns:1fr}
+@media(max-width:380px){
+  .radar-box strong{font-size:18px}
+  .bottom-nav{grid-template-columns:1fr 1fr 84px 1fr 1fr}
+  .bottom-nav .pulkovo-board-btn{width:80px;height:80px;font-size:9px}
 }
 </style>
 <script src="firebase-config.js"></script>
@@ -434,17 +581,19 @@ body[data-tab="board"] .app-header{display:none!important}
 <button type="button" class="auth-btn" id="authBtn" aria-label="Вход" title="Вход" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
 <button type="button" class="my-tasks-btn" id="myTasksBtn" hidden>Мои задания</button>
 <button type="button" class="history-btn" id="historyBtn" hidden>История</button>
+
 <nav class="bottom-nav" aria-label="Основная навигация">
- <button type="button" class="nav-tab active" data-tab="queue" aria-current="page"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="2.5" cy="6" r=".5" fill="currentColor"/><circle cx="2.5" cy="12" r=".5" fill="currentColor"/><circle cx="2.5" cy="18" r=".5" fill="currentColor"/></svg></span><span>Очередь</span></button>
- <button type="button" class="nav-tab" data-tab="tasks"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h10M9 12h10M9 19h10"/><path d="M4 5l1.5 1.5L7.5 4M4 12l1.5 1.5L7.5 11M4 19l1.5 1.5L7.5 18"/></svg></span><span>Задания</span></button>
- <button type="button" class="nav-tab" data-tab="history"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><span>История</span></button>
- <button type="button" class="nav-tab" data-tab="profile"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span><span>Профиль</span></button>
+ <button type="button" class="nav-tab active" data-tab="queue" aria-current="page"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg></span><span>Очередь</span></button>
+ <button type="button" class="nav-tab" data-tab="tasks"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 4.5h6"/><path d="M9 12l2 2 4-4"/></svg></span><span>Задания</span></button>
  <button type="button" class="pulkovo-board-btn" id="pulkovoBoardBtn" data-tab="board">
-  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path transform="rotate(45 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 16h16M7 19h10"/>
+    <path d="M4.5 11.5l14.5-4.5c.8-.25 1.5.3 1.3 1.1-.15.5-.55.9-1.05 1.05L14 10.8l-3.8 3.2-1.4-.4 1.6-2.4-3.7 1.1-1.3-.4-.9-1.4.8-.3.9.6z" fill="currentColor" stroke="none"/>
   </svg>
-  <span>ТАБЛО ПУЛКОВО</span>
+  <span>ТАБЛО<br>ПУЛКОВО</span>
  </button>
+ <button type="button" class="nav-tab" data-tab="history"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span>История</span></button>
+ <button type="button" class="nav-tab" data-tab="profile"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span><span>Профиль</span></button>
 </nav>
 
 <div class="pulkovo-screen" id="pulkovoBoardScreen" hidden>
@@ -1213,6 +1362,13 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  let isFetching=false;
  let showPreviousFlights=false;
 
+ const META_ICONS={
+  aircraft:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.2-1.1.7l-1.2 1.2 6.3 3.7-2.8 2.8-2.5-.5-1 1 3.3 2 2 3.3 1-1-.5-2.5 2.8-2.8 3.7 6.3 1.2-1.2c.5-.2.8-.6.7-1.1z"/></svg>',
+  stand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>',
+  reg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h4M7 14h6"/></svg>',
+  time:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+ };
+
  function safeText(v,fallback){
   if(v==null)return fallback||'';
   if(typeof v==='string'||typeof v==='number'||typeof v==='boolean'){
@@ -1334,6 +1490,11 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   return m?(m[1]+' МСК'):s;
  }
 
+ function fmtTimeOnly(v){
+  const t=fmtTime(v);
+  return t==='—'?'—':t.replace(/\s*МСК$/i,'');
+ }
+
  function isRadarOpen(){
   return !!(screen&&!screen.hidden&&document.visibilityState==='visible');
  }
@@ -1373,9 +1534,10 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   const isDep=dir==='departure';
   const city=safeText(data.city,'—');
   const codeRaw=safeText(data.city_code,'');
-  const code=codeRaw?(' ('+codeRaw+')'):'';
-  const leftCity=isDep?'Санкт-Петербург (LED)':(city+code);
-  const rightCity=isDep?(city+code):'Санкт-Петербург (LED)';
+  const leftName=isDep?'Санкт-Петербург':city;
+  const leftCode=isDep?'(LED)':(codeRaw?'('+codeRaw+')':'');
+  const rightName=isDep?city:'Санкт-Петербург';
+  const rightCode=isDep?(codeRaw?'('+codeRaw+')':''):'(LED)';
   const flightNo=safeText(data.flight,qText||'Рейс');
   const airline=safeText(data.airline,'Авиакомпания не указана');
   const statusRu=safeText(data.status_ru,'Статус уточняется');
@@ -1384,21 +1546,25 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   const stand=safeText(data.stand,'—');
   const updated=safeText(data.updated_at,'')?fmtTime(data.updated_at):(lastUpdatedText||'—');
   const meta=[
-   ['ВС',aircraft],
-   ['Регистрация',reg],
-   ['Стоянка',stand],
-   ['Обновлено',updated]
+   [META_ICONS.aircraft,'ВС',aircraft],
+   [META_ICONS.stand,'Стоянка',stand],
+   [META_ICONS.reg,'Регистрация',reg],
+   [META_ICONS.time,'Обновлено',updated]
   ];
 
   return '<div class="radar-result-card">'
    +'<div class="radar-top"><div><div class="radar-flight">'+escapeHtml(flightNo)+'</div><div class="radar-airline">'+escapeHtml(airline)+'</div></div><div class="radar-badge">'+escapeHtml(statusRu)+'</div></div>'
-   +'<div class="radar-route"><div><div class="radar-city">'+escapeHtml(leftCity)+'</div><div class="radar-code">'+(isDep?'Вылет':'Прилёт')+'</div></div><div class="radar-arrow">→</div><div style="text-align:right"><div class="radar-city">'+escapeHtml(rightCity)+'</div><div class="radar-code">'+(isDep?'Назначение':'Прибытие')+'</div></div></div>'
-   +'<div class="radar-times">'
-    +'<div class="radar-box"><small>По расписанию</small><strong>'+escapeHtml(fmtTime(data.scheduled))+'</strong></div>'
-    +'<div class="radar-box"><small>Расчётное</small><strong>'+escapeHtml(fmtTime(data.estimated))+'</strong></div>'
-    +'<div class="radar-box"><small>Фактическое</small><strong>'+escapeHtml(fmtTime(data.actual))+'</strong></div>'
+   +'<div class="radar-route">'
+    +'<div><div class="radar-city">'+escapeHtml(leftName)+'</div><div class="radar-code">'+escapeHtml(leftCode)+'</div></div>'
+    +'<div class="radar-route-mid" aria-hidden="true"><span class="radar-route-line"></span><svg viewBox="0 0 24 24" fill="currentColor"><path transform="rotate(90 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg><span class="radar-route-line"></span><span class="radar-route-arrow">→</span></div>'
+    +'<div style="text-align:right"><div class="radar-city">'+escapeHtml(rightName)+'</div><div class="radar-code">'+escapeHtml(rightCode)+'</div></div>'
    +'</div>'
-   +'<div class="radar-meta">'+meta.map(([l,v])=>'<div class="radar-meta-item"><span>'+escapeHtml(l)+'</span><strong>'+escapeHtml(v)+'</strong></div>').join('')+'</div>'
+   +'<div class="radar-times">'
+    +'<div class="radar-box"><small>По расписанию</small><strong>'+escapeHtml(fmtTimeOnly(data.scheduled))+'</strong><span class="radar-tz">МСК</span></div>'
+    +'<div class="radar-box"><small>Расчётное</small><strong>'+escapeHtml(fmtTimeOnly(data.estimated))+'</strong><span class="radar-tz">МСК</span></div>'
+    +'<div class="radar-box"><small>Фактическое</small><strong>'+escapeHtml(fmtTimeOnly(data.actual))+'</strong><span class="radar-tz">МСК</span></div>'
+   +'</div>'
+   +'<div class="radar-meta">'+meta.map(([ico,l,v])=>'<div class="radar-meta-item"><span class="radar-meta-ico" aria-hidden="true">'+ico+'</span><div class="radar-meta-txt"><span>'+escapeHtml(l)+'</span><strong>'+escapeHtml(v)+'</strong></div></div>').join('')+'</div>'
    +'</div>';
  }
 
@@ -1417,7 +1583,11 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    else upcoming.push(item);
   });
 
-  const summaryHtml='<div class="radar-summary"><span>Найдено рейсов: <strong>'+sorted.length+'</strong></span><span>Обновлено: <strong>'+escapeHtml(lastUpdatedText||'—')+'</strong></span></div>';
+  const summaryHtml='<div class="radar-summary">'
+   +'<div class="radar-summary-title">Найдено рейсов: <strong>'+sorted.length+'</strong></div>'
+   +'<div class="radar-summary-sub"><span>Обновлено: '+escapeHtml(lastUpdatedText||'—')+'</span>'
+   +'<span class="radar-summary-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></span></div>'
+   +'</div>';
   const warnHtml=lastWarning?'<div class="radar-warn">'+escapeHtml(lastWarning)+'</div>':'';
   const upcomingHtml=upcoming.length
    ?('<div class="radar-list">'+upcoming.map(d=>renderFlight(d,qText)).join('')+'</div>')
