@@ -1552,8 +1552,10 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  }
 
 function getAirlineLogo(data,flightNo,airline){
-  const code=(String(flightNo||'').trim().toUpperCase().match(/^([A-Z0-9]{2})/)||[])[1]||'';
-  const name=String(airline||'').toLowerCase();
+  const sourceFlight=flightNo||(data&&data.flight)||'';
+  const sourceAirline=airline||(data&&data.airline)||'';
+  const code=(String(sourceFlight).trim().toUpperCase().match(/^([A-Z0-9]{2})/)||[])[1]||'';
+  const name=String(sourceAirline).toLowerCase().replace(/\s+/g,' ').trim();
 
   const logos={
     FV:'rossiya.svg',
@@ -1562,25 +1564,49 @@ function getAirlineLogo(data,flightNo,airline){
     DP:'pobeda.svg',
     S7:'s7.svg',
     U6:'ural.svg',
-    5N:'smartavia.svg',
+    '5N':'smartavia.svg',
     WZ:'redwings.svg',
     Y7:'nordstar.svg',
-    A4:'azimuth.svg'
+    A4:'azimuth.svg',
+    HY:'uzbekistan.svg',
+    UT:'utair.svg',
+    TK:'turkish.svg',
+    DV:'skat.svg',
+    QR:'qatar.svg',
+    PC:'pegasus.svg',
+    EK:'emirates.svg',
+    MU:'china-eastern.svg',
+    B2:'belavia.svg',
+    ZF:'azur.svg',
+    CA:'air-china.svg',
+    KC:'astana.svg'
   };
 
   let file=logos[code];
 
-  if(!file){
-    if(name.includes('россия'))file=logos.FV;
-    else if(name.includes('аэрофлот'))file=logos.SU;
+  if(!file&&name){
+    if(name.includes('россия')||name.includes('rossiya'))file=logos.FV;
+    else if(name.includes('аэрофлот')||name.includes('aeroflot'))file=logos.SU;
     else if(name.includes('норд винд')||name.includes('nordwind'))file=logos.N4;
-    else if(name.includes('победа'))file=logos.DP;
-    else if(name.includes('урал'))file=logos.U6;
-    else if(name.includes('смарт'))file=logos['5N'];
-    else if(name.includes('red wings'))file=logos.WZ;
-    else if(name.includes('нордстар'))file=logos.Y7;
-    else if(name.includes('азимут'))file=logos.A4;
+    else if(name.includes('победа')||name.includes('pobeda'))file=logos.DP;
     else if(name.includes('s7'))file=logos.S7;
+    else if(name.includes('урал')||name.includes('ural'))file=logos.U6;
+    else if(name.includes('смарт')||name.includes('smartavia'))file=logos['5N'];
+    else if(name.includes('red wings')||name.includes('ред вингс'))file=logos.WZ;
+    else if(name.includes('нордстар')||name.includes('nordstar'))file=logos.Y7;
+    else if(name.includes('азимут')||name.includes('azimuth'))file=logos.A4;
+    else if(name.includes('uzbekistan')||name.includes('узбекистан'))file=logos.HY;
+    else if(name.includes('utair')||name.includes('ютэйр')||name.includes('ютейр'))file=logos.UT;
+    else if(name.includes('turkish')||name.includes('турецк'))file=logos.TK;
+    else if(name.includes('skat')||name.includes('скат'))file=logos.DV;
+    else if(name.includes('qatar')||name.includes('катар'))file=logos.QR;
+    else if(name.includes('pegasus')||name.includes('пегасус'))file=logos.PC;
+    else if(name.includes('emirates')||name.includes('эмирейтс'))file=logos.EK;
+    else if(name.includes('china eastern'))file=logos.MU;
+    else if(name.includes('belavia')||name.includes('белавиа'))file=logos.B2;
+    else if(name.includes('azur')||name.includes('азур'))file=logos.ZF;
+    else if(name.includes('air china'))file=logos.CA;
+    else if(name.includes('astana')||name.includes('астана'))file=logos.KC;
   }
 
   return file?'logos/'+file:'';
