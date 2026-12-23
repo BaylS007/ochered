@@ -1765,35 +1765,72 @@ function getAirlineLogo(data,flightNo,airline){
   return [];
  }
 
+ function fetchRadar(url,signal){
+  return new Promise((resolve,reject)=>{
+   const ctrls=[];
+   let failed=0,done=false,hedge=null;
+   const finish=(fn,v)=>{
+    if(done)return;
+    done=true;
+    clearTimeout(hedge);
+    signal.removeEventListener('abort',onAbort);
+    ctrls.forEach(c=>c.abort());
+    fn(v);
+   };
+   const onAbort=()=>finish(reject,new DOMException('Aborted','AbortError'));
+   const start=()=>{
+    const c=new AbortController();
+    ctrls.push(c);
+    (async()=>{
+     const res=await fetch(url,{signal:c.signal,cache:'no-store'});
+     const text=await res.text();
+     let data=null;
+     try{data=JSON.parse(text)}catch(e){}
+     if(res.ok&&!data)throw new Error('bad body');
+     return {res,data};
+    })().then(v=>finish(resolve,v),err=>{
+     if(done)return;
+     failed++;
+     if(ctrls.length<2){clearTimeout(hedge);start()}
+     else if(failed===2)finish(reject,err);
+    });
+   };
+   signal.addEventListener('abort',onAbort);
+   start();
+   // нет ответа за 7 с: второй запрос, первый не отменяется
+   hedge=setTimeout(()=>{if(!done&&ctrls.length<2)start()},7000);
+  });
+ }
+
  async function runSearch(params,opts={}){
   const isManual=!opts.silent;
   if(!isManual&&isFetching)return;
   if(isManual){
    stopAutoRefresh();
-   if(activeCtrl){activeCtrl.abort();activeCtrl=null}
+   if(activeCtrl)activeCtrl.abort();
   }
   const reqId=++activeReqId;
   const ctrl=new AbortController();
   activeCtrl=ctrl;
   isFetching=true;
-  let timedOut=false;
-  if(submitBtn)submitBtn.disabled=true;
-  if(refreshBtn)refreshBtn.disabled=true;
   if(isManual){
+   if(submitBtn)submitBtn.disabled=true;
+   if(refreshBtn)refreshBtn.disabled=true;
    setStatus('Ищем «'+params.query+'»…',false);
   }
-  const timer=setTimeout(()=>{timedOut=true;ctrl.abort()},20000);
+  const timer=setTimeout(()=>ctrl.abort(),20000);
   try{
    const qs='query='+encodeURIComponent(params.query)
     +'&date='+encodeURIComponent(params.date)
     +'&direction='+encodeURIComponent(params.direction);
-   const res=await fetch(RADAR_WORKER+'/search?'+qs,{signal:ctrl.signal});
-   const data=await res.json().catch(()=>null);
+   const {res,data}=await fetchRadar(RADAR_WORKER+'/search?'+qs,ctrl.signal);
    if(reqId!==activeReqId)return;
    if(!res.ok||!data){
-    const msg='Ошибка сервера ('+res.status+'). Показаны последние сохранённые данные.';
-    if(lastResults.length){lastWarning=msg;renderCards();setStatus(msg,true)}
-    else setStatus('Ошибка сервера ('+res.status+'). Попробуйте ещё раз.',true);
+    if(isManual){
+     const msg='Ошибка сервера ('+res.status+').';
+     if(lastResults.length){lastWarning=msg+' Показаны последние сохранённые данные.';renderCards();setStatus(lastWarning,true)}
+     else setStatus(msg+' Попробуйте ещё раз.',true);
+    }
     return;
    }
    const items=extractResults(data);
@@ -1819,9 +1856,8 @@ function getAirlineLogo(data,flightNo,airline){
    renderCards();
    setStatus('Найдено рейсов: '+items.length+' · Обновлено: '+lastUpdatedText,false);
   }catch(err){
-   if(reqId!==activeReqId)return;
-   if(err&&err.name==='AbortError'&&!timedOut)return;
-   const msg=(err&&err.name==='AbortError')
+   if(reqId!==activeReqId||!isManual)return;
+   const msg=ctrl.signal.aborted
     ?'Превышено время ожидания ответа.'
     :'Временная ошибка обновления. Проверьте интернет.';
    if(lastResults.length){
