@@ -1437,6 +1437,51 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   'china eastern','му','mu','air china','ca','china southern','cz','hainan','hu','sichuan','3u','xiamen','mf','beijing capital','jd','juneyao','ho','spring','9c','shenzhen','zh','chengdu','eu','tianjin','gs','loong','gj'
  ];
 
+ const RADAR_ALIASES={
+  'урал':['Уральские авиалинии'],
+  'уральск':['Уральские авиалинии'],
+  'уральские':['Уральские авиалинии'],
+  'сибирь':['S7'],
+  'сибир':['S7'],
+  'сибирские':['S7'],
+  's7':['S7'],
+  'калина':['KGD'],
+  'калининград':['KGD'],
+  'kgd':['KGD'],
+  'китаец':['China Eastern','Air China','China Southern','Hainan','Sichuan','Xiamen','Juneyao','Spring','Shenzhen'],
+  'китай':['China Eastern','Air China','China Southern','Hainan','Sichuan','Xiamen','Juneyao','Spring','Shenzhen'],
+  'китайские':['China Eastern','Air China','China Southern','Hainan','Sichuan','Xiamen','Juneyao','Spring','Shenzhen']
+ };
+
+ function expandRadarQueries(rawQuery){
+  const q=String(rawQuery||'').trim().replace(/\s+/g,' ');
+  if(!q)return [''];
+  const key=q.toLowerCase();
+  if(RADAR_ALIASES[key])return RADAR_ALIASES[key];
+  for(const [alias,targets] of Object.entries(RADAR_ALIASES)){
+   if(alias.length>=4&&key.includes(alias))return targets;
+  }
+  return [q];
+ }
+
+ function dedupeFlights(items){
+  const seen=new Set();
+  const out=[];
+  for(const item of items){
+   const k=[
+    safeText(item.direction,''),
+    safeText(item.flight,'').toUpperCase(),
+    safeText(item.scheduled,''),
+    safeText(item.city_code,'').toUpperCase(),
+    safeText(item.registration,'').toUpperCase()
+   ].join('|');
+   if(seen.has(k))continue;
+   seen.add(k);
+   out.push(item);
+  }
+  return out;
+ }
+
  function safeText(v,fallback){
   if(v==null)return fallback||'';
   if(typeof v==='string'||typeof v==='number'||typeof v==='boolean'){
@@ -1812,41 +1857,46 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   if(submitBtn)submitBtn.disabled=true;
   if(isManual)setStatus('Ищем рейсы…',false);
   const timer=setTimeout(()=>{timedOut=true;ctrl.abort()},20000);
+  const queries=expandRadarQueries(params.query);
   try{
-   const qs='query='+encodeURIComponent(params.query)
-    +'&date='+encodeURIComponent(params.date)
-    +'&direction='+encodeURIComponent(params.direction);
-   const res=await fetch(RADAR_WORKER+'/search?'+qs,{signal:ctrl.signal});
-   const data=await res.json().catch(()=>null);
+   const responses=await Promise.all(queries.map(async q=>{
+    const qs='query='+encodeURIComponent(q)
+     +'&date='+encodeURIComponent(params.date)
+     +'&direction='+encodeURIComponent(params.direction);
+    const res=await fetch(RADAR_WORKER+'/search?'+qs,{signal:ctrl.signal});
+    const data=await res.json().catch(()=>null);
+    return {ok:res.ok,status:res.status,data};
+   }));
    if(reqId!==activeReqId)return;
-   if(!res.ok||!data){
-    const msg='Ошибка сервера ('+res.status+'). Показаны последние сохранённые данные.';
+
+   const okResponses=responses.filter(r=>r.ok&&r.data);
+   if(!okResponses.length){
+    const st=(responses[0]&&responses[0].status)||0;
+    const msg='Ошибка сервера ('+st+'). Показаны последние сохранённые данные.';
     if(lastResults.length){lastWarning=msg;renderCards();setStatus(msg,true)}
-    else setStatus('Ошибка сервера ('+res.status+'). Попробуйте ещё раз.',true);
+    else setStatus('Ошибка сервера ('+st+'). Попробуйте ещё раз.',true);
     return;
    }
-   const items=extractResults(data);
-   const errMsg=safeText(data.message||data.error,'');
-   if(!items.length){
-    if(data.status&&data.status!=='ok'&&lastResults.length){
-     lastWarning=errMsg||'Частичная ошибка обновления.';
-     renderCards();
-     setStatus(lastWarning,true);
-    }else{
-     lastResults=[];
-     lastWarning='';
-     showPreviousFlights=false;
-     resultEl.innerHTML='';
-     setStatus(errMsg||'Рейсы не найдены.',true);
-    }
+
+   const merged=dedupeFlights(okResponses.flatMap(r=>extractResults(r.data)));
+   const firstErr=safeText(responses.find(r=>r.data&&(r.data.message||r.data.error))?.data?.message||'','');
+   const hasPartialError=responses.some(r=>!r.ok||(r.data&&(r.data.partial_error||r.data.warning)));
+
+   if(!merged.length){
+    lastResults=[];
+    lastWarning='';
+    showPreviousFlights=false;
+    resultEl.innerHTML='';
+    setStatus(firstErr||'Рейсы не найдены.',true);
     return;
    }
-   lastResults=items;
+
+   lastResults=merged;
    if(isManual)showPreviousFlights=false;
    lastUpdatedText=formatMskNow();
-   lastWarning=(data.partial_error||data.warning)?safeText(data.warning||data.message,'Частичные данные источника.'):'';
+   lastWarning=hasPartialError?'Частичные данные источника.':'';
    renderCards();
-   setStatus('Найдено рейсов: '+items.length+' · Обновлено: '+lastUpdatedText,false);
+   setStatus('Найдено рейсов: '+merged.length+' · Обновлено: '+lastUpdatedText,false);
   }catch(err){
    if(reqId!==activeReqId)return;
    if(err&&err.name==='AbortError'&&!timedOut)return;
