@@ -398,8 +398,7 @@ body[data-tab="board"] .app-header{display:none!important}
 .radar-ticket-title{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#d8e7ff}
 .radar-ticket-title svg{width:17px;height:17px;flex:0 0 auto}
 .radar-head-actions{display:flex;align-items:center;gap:12px}
-.radar-clear,.radar-refresh{padding:0;background:transparent;color:#9cc3ff;font-size:13.5px;font-weight:700;border:0;box-shadow:none;white-space:nowrap}
-.radar-refresh:disabled{opacity:.45}
+.radar-clear{padding:0;background:transparent;color:#9cc3ff;font-size:13.5px;font-weight:700;border:0;box-shadow:none;white-space:nowrap}
 .radar-field-card{border-radius:18px;padding:13px 14px;background:rgba(11,22,39,.66);border:1px solid rgba(125,160,205,.28)}
 .radar-field-label{display:block;font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#9fb2cd;margin-bottom:8px}
 .radar-input-row{display:flex;align-items:center;gap:10px}
@@ -563,8 +562,10 @@ body[data-tab="board"] .app-header{display:none!important}
 .radar-meta-txt{min-width:0}
 .radar-meta-txt span{display:block;font-size:11.5px;color:#a9bdd8;line-height:1.15;margin-bottom:2px}
 .radar-meta-txt strong{display:block;font-size:14.5px;font-weight:750;color:#f4f7fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.radar-reg-link{color:inherit;text-decoration:underline;text-decoration-color:rgba(120,169,255,.55);text-underline-offset:3px}
+.radar-reg-link:hover{color:#dceaff;text-decoration-color:var(--accent)}
 
-.radar-prev-wrap{margin-top:14px}
+.radar-prev-wrap{margin-top:14px;margin-bottom:12px}
 .radar-prev-toggle{width:100%;min-height:46px;padding:11px 14px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(16,29,49,.54);border:1px solid rgba(135,168,210,.3);color:#dce8fa;font-size:14px;font-weight:750;box-shadow:none}
 .radar-prev-toggle span:last-child{color:#9cc3ff;font-variant-numeric:tabular-nums}
 .radar-prev-list{margin-top:10px;opacity:.88}
@@ -695,7 +696,6 @@ body[data-tab="board"] .app-header{display:none!important}
           <span>ПОИСК РЕЙСА</span>
         </div>
         <div class="radar-head-actions">
-          <button type="button" class="radar-refresh" id="radarRefreshBtn" disabled>Обновить</button>
           <button type="button" class="radar-clear" id="radarClearBtn">Очистить</button>
         </div>
       </div>
@@ -1411,13 +1411,12 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
 // ----- Радар Пулково
 (function(){
  const RADAR_WORKER='https://radar-pulkovo.evgeny55komolov.workers.dev';
- const REFRESH_MS=30000;
+ const REFRESH_MS=45000;
  const screen=document.getElementById('pulkovoBoardScreen');
  const form=document.getElementById('radarForm');
  const flightInput=document.getElementById('radarFlight');
  const dateInput=document.getElementById('radarDate');
  const clearBtn=document.getElementById('radarClearBtn');
- const refreshBtn=document.getElementById('radarRefreshBtn');
  const statusEl=document.getElementById('radarStatus');
  const resultEl=document.getElementById('radarResult');
  const submitBtn=document.getElementById('radarSubmit');
@@ -1441,6 +1440,10 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   time:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
  };
 
+ const CHINESE_AIRLINE_TOKENS=[
+  'china eastern','му','mu','air china','ca','china southern','cz','hainan','hu','sichuan','3u','xiamen','mf','beijing capital','jd','juneyao','ho','spring','9c','shenzhen','zh','chengdu','eu','tianjin','gs','loong','gj'
+ ];
+
  function safeText(v,fallback){
   if(v==null)return fallback||'';
   if(typeof v==='string'||typeof v==='number'||typeof v==='boolean'){
@@ -1452,6 +1455,10 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    if(typeof cand==='string'&&cand.trim())return cand.trim();
   }
   return fallback||'';
+ }
+
+ function normCompact(s){
+  return String(s||'').toLowerCase().replace(/[\s\-–—_]+/g,'').trim();
  }
 
  function isoByOffset(days){
@@ -1479,6 +1486,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   btn.addEventListener('click',()=>{
    direction=btn.dataset.dir||'all';
    segButtons.forEach(b=>b.classList.toggle('active',b===btn));
+   if(lastResults.length)renderCards();
   });
  });
 
@@ -1584,18 +1592,63 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   },REFRESH_MS);
  }
 
+ function matchesExtendedQuery(item,rawQuery){
+  const q=String(rawQuery||'').trim().toLowerCase();
+  if(!q)return true;
+  const qCompact=normCompact(q);
+  const flight=safeText(item.flight,'').toLowerCase();
+  const flightCompact=normCompact(flight);
+  const airline=safeText(item.airline,'').toLowerCase();
+  const airlineCompact=normCompact(airline);
+  const city=safeText(item.city,'').toLowerCase();
+  const code=safeText(item.city_code,'').toLowerCase();
+  const reg=safeText(item.registration,'').toLowerCase();
+  const regCompact=normCompact(reg);
+  const stand=safeText(item.stand,'').toLowerCase();
+  const standCompact=normCompact(stand);
+  const gate=safeText(item.gate,'').toLowerCase();
+  const flightPrefix=(flightCompact.match(/^[a-z0-9]{2}/)||[])[0]||'';
+
+  if(q==='урал'||q.includes('уральск')){
+   return airline.includes('урал')||airline.includes('ural')||flightPrefix==='u6';
+  }
+  if(q==='сибирь'||qCompact==='s7'||q.includes('сибир')){
+   return airline.includes('s7')||airline.includes('сибир')||flightPrefix==='s7';
+  }
+  if(q==='китаец'||q.includes('китай')){
+   return airline.includes('китай')||airline.includes('china')||airline.includes('hainan')||airline.includes('sichuan')||airline.includes('xiamen')||airline.includes('juneyao')||airline.includes('spring')||airline.includes('shenzhen')||CHINESE_AIRLINE_TOKENS.some(t=>flightPrefix===t);
+  }
+  if(q==='калина'||q.includes('калининград')||q==='kgd'){
+   return city.includes('калининград')||code==='kgd';
+  }
+
+  if(flightCompact.includes(qCompact))return true;
+  if(standCompact&&standCompact===qCompact)return true;
+  if(gate&&normCompact(gate)===qCompact)return true;
+  if(qCompact.length===3&&regCompact.endsWith(qCompact))return true;
+  if(regCompact&&regCompact.includes(qCompact))return true;
+  if(airline.includes(q)||airlineCompact.includes(qCompact))return true;
+  if(city.includes(q)||code===q)return true;
+  return false;
+ }
+
  function relevanceScore(item,rawQuery){
   const q=String(rawQuery||'').trim().toUpperCase();
   if(!q)return 0;
+  const qCompact=normCompact(q);
   const digits=q.replace(/\D/g,'');
   const flight=safeText(item.flight,'').toUpperCase();
+  const flightCompact=normCompact(flight);
   const reg=safeText(item.registration,'').toUpperCase();
+  const regCompact=normCompact(reg);
+  const standCompact=normCompact(item.stand);
   const city=safeText(item.city,'').toUpperCase();
   const code=safeText(item.city_code,'').toUpperCase();
   let score=0;
-  if(flight===q||flight.replace(/\s+/g,'')===q.replace(/\s+/g,''))score+=100;
+  if(flight===q||flightCompact===qCompact)score+=100;
   else if(digits&&flight.endsWith(digits))score+=70;
-  if(digits&&reg.endsWith(digits))score+=60;
+  if(standCompact&&standCompact===qCompact)score+=65;
+  if(qCompact.length===3&&regCompact.endsWith(qCompact))score+=60;
   if(code===q)score+=50;
   if(city===q||city.includes(q))score+=30;
   return score;
@@ -1662,6 +1715,13 @@ function getAirlineLogo(data,flightNo,airline){
   return file?'logos/'+file:'';
 }
 
+ function aircraftTrackerUrl(reg){
+  const clean=String(reg||'').toUpperCase().replace(/[^A-Z0-9-]/g,'');
+  if(!clean)return '';
+  const slug=clean.replace(/-/g,'').toLowerCase();
+  return 'https://www.flightradar24.com/data/aircraft/'+encodeURIComponent(slug);
+ }
+
  function renderFlight(data,qText){
   const dir=safeText(data.direction,'')||(direction==='departure'?'departure':'arrival');
   const isDep=dir==='departure';
@@ -1681,13 +1741,19 @@ function getAirlineLogo(data,flightNo,airline){
   const statusRu=safeText(data.status_ru,'Статус уточняется');
   const aircraft=safeText(data.aircraft,'—');
   const reg=safeText(data.registration,'—');
-  const stand=safeText(data.stand,'—');
+  const regUrl=reg!=='—'?aircraftTrackerUrl(reg):'';
+  const regHtml=regUrl
+   ?'<a class="radar-reg-link" href="'+escapeHtml(regUrl)+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(reg)+'</a>'
+   :escapeHtml(reg);
+  const gate=safeText(data.gate,'');
+  const standRaw=safeText(data.stand,'—');
+  const stand=gate&&standRaw!=='—'?(standRaw+' · Выход '+gate):(gate?('Выход '+gate):standRaw);
   const updated=safeText(data.updated_at,'')?fmtTime(data.updated_at):(lastUpdatedText||'—');
   const meta=[
-   [META_ICONS.aircraft,'ВС',aircraft],
-   [META_ICONS.stand,'Стоянка',stand],
-   [META_ICONS.reg,'Регистрация',reg],
-   [META_ICONS.time,'Обновлено',updated]
+   [META_ICONS.aircraft,'ВС',escapeHtml(aircraft)],
+   [META_ICONS.stand,'Стоянка',escapeHtml(stand)],
+   [META_ICONS.reg,'Регистрация',regHtml],
+   [META_ICONS.time,'Обновлено',escapeHtml(updated)]
   ];
 
   return '<div class="radar-result-card"'+(airlineLogo?'':' data-no-logo="1"')+'>'
@@ -1707,7 +1773,7 @@ function getAirlineLogo(data,flightNo,airline){
     +'<div class="radar-box"><small>Расчётное</small><strong>'+escapeHtml(fmtTimeOnly(data.estimated))+'</strong><span class="radar-tz">МСК</span></div>'
     +'<div class="radar-box"><small>Фактическое</small><strong>'+escapeHtml(fmtTimeOnly(data.actual))+'</strong><span class="radar-tz">МСК</span></div>'
    +'</div>'
-   +'<div class="radar-meta">'+meta.map(([ico,l,v])=>'<div class="radar-meta-item"><span class="radar-meta-ico" aria-hidden="true">'+ico+'</span><div class="radar-meta-txt"><span>'+escapeHtml(l)+'</span><strong>'+escapeHtml(v)+'</strong></div></div>').join('')+'</div>'
+   +'<div class="radar-meta">'+meta.map(([ico,l,v])=>'<div class="radar-meta-item"><span class="radar-meta-ico" aria-hidden="true">'+ico+'</span><div class="radar-meta-txt"><span>'+escapeHtml(l)+'</span><strong>'+v+'</strong></div></div>').join('')+'</div>'
    +'</div>';
  }
 
@@ -1718,7 +1784,23 @@ function getAirlineLogo(data,flightNo,airline){
    return;
   }
   const qText=lastQuery?lastQuery.query:'';
-  const sorted=[...lastResults].sort((a,b)=>relevanceScore(b,qText)-relevanceScore(a,qText));
+  let filtered=lastResults.filter(item=>{
+   const dir=safeText(item.direction,'').toLowerCase();
+   if(direction==='arrival'&&dir&&dir!=='arrival')return false;
+   if(direction==='departure'&&dir&&dir!=='departure')return false;
+   return matchesExtendedQuery(item,qText);
+  });
+  if(!filtered.length)filtered=[...lastResults];
+
+  const sorted=[...filtered].sort((a,b)=>{
+   if(direction==='all'){
+    const ta=parseMskDate(a.scheduled);
+    const tb=parseMskDate(b.scheduled);
+    if(ta!==null&&tb!==null&&ta!==tb)return ta-tb;
+   }
+   return relevanceScore(b,qText)-relevanceScore(a,qText);
+  });
+
   const upcoming=[];
   const previous=[];
   sorted.forEach(item=>{
@@ -1732,9 +1814,6 @@ function getAirlineLogo(data,flightNo,airline){
    +'<span class="radar-summary-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></span></div>'
    +'</div>';
   const warnHtml=lastWarning?'<div class="radar-warn">'+escapeHtml(lastWarning)+'</div>':'';
-  const upcomingHtml=upcoming.length
-   ?('<div class="radar-list">'+upcoming.map(d=>renderFlight(d,qText)).join('')+'</div>')
-   :'<div class="radar-warn">Предстоящих рейсов не найдено. Проверьте предыдущие рейсы ниже.</div>';
 
   let prevHtml='';
   if(previous.length){
@@ -1747,7 +1826,11 @@ function getAirlineLogo(data,flightNo,airline){
    +'</div>';
   }
 
-  resultEl.innerHTML=summaryHtml+warnHtml+upcomingHtml+prevHtml;
+  const upcomingHtml=upcoming.length
+   ?('<div class="radar-list">'+upcoming.map(d=>renderFlight(d,qText)).join('')+'</div>')
+   :'';
+
+  resultEl.innerHTML=summaryHtml+warnHtml+prevHtml+upcomingHtml;
   const toggleBtn=document.getElementById('radarPrevToggle');
   if(toggleBtn){
    toggleBtn.onclick=()=>{
@@ -1765,72 +1848,34 @@ function getAirlineLogo(data,flightNo,airline){
   return [];
  }
 
- function fetchRadar(url,signal){
-  return new Promise((resolve,reject)=>{
-   const ctrls=[];
-   let failed=0,done=false,hedge=null;
-   const finish=(fn,v)=>{
-    if(done)return;
-    done=true;
-    clearTimeout(hedge);
-    signal.removeEventListener('abort',onAbort);
-    ctrls.forEach(c=>c.abort());
-    fn(v);
-   };
-   const onAbort=()=>finish(reject,new DOMException('Aborted','AbortError'));
-   const start=()=>{
-    const c=new AbortController();
-    ctrls.push(c);
-    (async()=>{
-     const res=await fetch(url,{signal:c.signal,cache:'no-store'});
-     const text=await res.text();
-     let data=null;
-     try{data=JSON.parse(text)}catch(e){}
-     if(res.ok&&!data)throw new Error('bad body');
-     return {res,data};
-    })().then(v=>finish(resolve,v),err=>{
-     if(done)return;
-     failed++;
-     if(ctrls.length<2){clearTimeout(hedge);start()}
-     else if(failed===2)finish(reject,err);
-    });
-   };
-   signal.addEventListener('abort',onAbort);
-   start();
-   // нет ответа за 7 с: второй запрос, первый не отменяется
-   hedge=setTimeout(()=>{if(!done&&ctrls.length<2)start()},7000);
-  });
- }
-
  async function runSearch(params,opts={}){
   const isManual=!opts.silent;
   if(!isManual&&isFetching)return;
   if(isManual){
    stopAutoRefresh();
-   if(activeCtrl)activeCtrl.abort();
+   if(activeCtrl){activeCtrl.abort();activeCtrl=null}
   }
   const reqId=++activeReqId;
   const ctrl=new AbortController();
   activeCtrl=ctrl;
   isFetching=true;
+  let timedOut=false;
+  if(submitBtn)submitBtn.disabled=true;
   if(isManual){
-   if(submitBtn)submitBtn.disabled=true;
-   if(refreshBtn)refreshBtn.disabled=true;
    setStatus('Ищем «'+params.query+'»…',false);
   }
-  const timer=setTimeout(()=>ctrl.abort(),20000);
+  const timer=setTimeout(()=>{timedOut=true;ctrl.abort()},20000);
   try{
    const qs='query='+encodeURIComponent(params.query)
     +'&date='+encodeURIComponent(params.date)
     +'&direction='+encodeURIComponent(params.direction);
-   const {res,data}=await fetchRadar(RADAR_WORKER+'/search?'+qs,ctrl.signal);
+   const res=await fetch(RADAR_WORKER+'/search?'+qs,{signal:ctrl.signal});
+   const data=await res.json().catch(()=>null);
    if(reqId!==activeReqId)return;
    if(!res.ok||!data){
-    if(isManual){
-     const msg='Ошибка сервера ('+res.status+').';
-     if(lastResults.length){lastWarning=msg+' Показаны последние сохранённые данные.';renderCards();setStatus(lastWarning,true)}
-     else setStatus(msg+' Попробуйте ещё раз.',true);
-    }
+    const msg='Ошибка сервера ('+res.status+'). Показаны последние сохранённые данные.';
+    if(lastResults.length){lastWarning=msg;renderCards();setStatus(msg,true)}
+    else setStatus('Ошибка сервера ('+res.status+'). Попробуйте ещё раз.',true);
     return;
    }
    const items=extractResults(data);
@@ -1856,8 +1901,9 @@ function getAirlineLogo(data,flightNo,airline){
    renderCards();
    setStatus('Найдено рейсов: '+items.length+' · Обновлено: '+lastUpdatedText,false);
   }catch(err){
-   if(reqId!==activeReqId||!isManual)return;
-   const msg=ctrl.signal.aborted
+   if(reqId!==activeReqId)return;
+   if(err&&err.name==='AbortError'&&!timedOut)return;
+   const msg=(err&&err.name==='AbortError')
     ?'Превышено время ожидания ответа.'
     :'Временная ошибка обновления. Проверьте интернет.';
    if(lastResults.length){
@@ -1873,7 +1919,6 @@ function getAirlineLogo(data,flightNo,airline){
     activeCtrl=null;
     isFetching=false;
     if(submitBtn)submitBtn.disabled=false;
-    if(refreshBtn)refreshBtn.disabled=!lastQuery;
    }
   }
  }
@@ -1890,20 +1935,11 @@ function getAirlineLogo(data,flightNo,airline){
    showPreviousFlights=false;
    lastUpdatedText='';
    if(submitBtn)submitBtn.disabled=false;
-   if(refreshBtn)refreshBtn.disabled=true;
    if(flightInput)flightInput.value='';
    if(dateInput){dateInput.value=isoByOffset(0);syncQuickButtons()}
    setStatus('',false);
    if(resultEl)resultEl.innerHTML='';
    if(flightInput)flightInput.focus();
-  });
- }
-
- if(refreshBtn){
-  refreshBtn.addEventListener('click',async()=>{
-   if(!lastQuery)return;
-   await runSearch(lastQuery,{silent:false});
-   startAutoRefresh();
   });
  }
 
@@ -1915,7 +1951,6 @@ function getAirlineLogo(data,flightNo,airline){
    if(!query){setStatus('Введите номер рейса, регистрацию, город или код аэропорта.',true);flightInput.focus();return}
    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){setStatus('Выберите корректную дату.',true);dateInput.focus();return}
    lastQuery={query,date,direction};
-   if(refreshBtn)refreshBtn.disabled=false;
    await runSearch(lastQuery,{silent:false});
    startAutoRefresh();
   });
@@ -1947,7 +1982,6 @@ function getAirlineLogo(data,flightNo,airline){
   if(activeCtrl){activeCtrl.abort();activeCtrl=null}
   isFetching=false;
   if(submitBtn)submitBtn.disabled=false;
-  if(refreshBtn)refreshBtn.disabled=!lastQuery;
   setStatus('',false);
  };
 })();
