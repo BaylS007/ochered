@@ -429,7 +429,7 @@ body[data-tab="board"] .app-header{display:none!important}
 .radar-warn{margin-top:10px;padding:10px 13px;border-radius:14px;background:rgba(110,72,22,.45);border:1px solid rgba(255,190,85,.55);color:#ffe2a8;font-size:13px;font-weight:650}
 .radar-list{display:grid;gap:14px;margin-top:10px}
 
-/* Карточка рейса — двухслойный хедер с рамкой под логотип */
+/* Карточка рейса — двухслойный хедер с рамкой и отдельной плашкой логотипа */
 .radar-result-card{
   position:relative;
   isolation:isolate;
@@ -459,49 +459,51 @@ body[data-tab="board"] .app-header{display:none!important}
   position:relative;
   z-index:1;
 }
-.radar-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.radar-top{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:16px}
 .radar-brand-frame{
   position:relative;
-  flex:1;
+  width:100%;
   min-width:0;
-  display:flex;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(118px,46%);
   align-items:center;
-  justify-content:space-between;
   gap:10px;
-  padding:10px 13px;
-  border-radius:18px;
+  padding:8px 10px 8px 14px;
+  border-radius:20px;
   overflow:hidden;
-  background:linear-gradient(135deg,rgba(28,48,78,.62),rgba(13,25,44,.52));
-  border:1px solid rgba(155,190,235,.28);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.09);
+  background:linear-gradient(135deg,rgba(28,48,78,.68),rgba(13,25,44,.58));
+  border:1px solid rgba(155,190,235,.30);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
 }
 .radar-brand-frame::before{
   content:"";
   position:absolute;
   inset:0;
-  z-index:1;
+  z-index:0;
   pointer-events:none;
-  background:linear-gradient(90deg,rgba(14,27,47,.94) 0%,rgba(14,27,47,.72) 44%,rgba(14,27,47,.12) 100%);
+  background:linear-gradient(90deg,rgba(14,27,47,.95) 0%,rgba(16,31,54,.78) 54%,rgba(28,50,84,.48) 100%);
 }
 .radar-brand-frame::after{
   content:"";
-  position:absolute;
-  top:6px;
-  right:10px;
-  bottom:6px;
-  width:56%;
-  z-index:0;
+  position:relative;
+  z-index:2;
+  align-self:stretch;
+  min-height:54px;
+  border-radius:14px;
   pointer-events:none;
+  background-color:rgba(9,19,36,.88);
   background-image:var(--airline-logo,none);
   background-repeat:no-repeat;
-  background-position:right 12px center;
-  background-size:contain;
-  opacity:.82;
-  filter:drop-shadow(0 2px 10px rgba(4,12,26,.45));
-  -webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.45) 26%,#000 58%);
-  mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.45) 26%,#000 58%);
+  background-position:center;
+  background-size:calc(100% - 16px) calc(100% - 12px);
+  border:1px solid rgba(175,208,250,.32);
+  box-shadow:0 6px 18px rgba(3,9,20,.42),inset 0 1px 0 rgba(255,255,255,.12);
+  opacity:1;
+  filter:drop-shadow(0 2px 8px rgba(0,0,0,.45)) contrast(1.08);
+  -webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.48) 0%,#000 18%);
+  mask-image:linear-gradient(90deg,rgba(0,0,0,.48) 0%,#000 18%);
 }
-.radar-brand-frame.no-logo::before,
+.radar-brand-frame.no-logo{grid-template-columns:minmax(0,1fr);padding:10px 14px}
 .radar-brand-frame.no-logo::after{display:none}
 .radar-brand-copy{position:relative;z-index:2;min-width:0}
 .radar-flight{font-size:26px;font-weight:800;line-height:1.1;color:#f4f7fb;letter-spacing:.01em;text-shadow:0 1px 8px rgba(4,12,26,.65)}
@@ -571,9 +573,7 @@ body[data-tab="board"] .app-header{display:none!important}
   .pulkovo-screen{bottom:118px}
 }
 @media(max-width:520px){
-  .radar-top{flex-wrap:wrap;gap:10px}
-  .radar-brand-frame{flex:1 1 100%}
-  .radar-badge{align-self:flex-start}
+  .radar-brand-frame{grid-template-columns:minmax(0,1fr) minmax(108px,45%)}
 }
 @media(max-width:380px){
   .radar-box strong{font-size:18px}
