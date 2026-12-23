@@ -390,7 +390,7 @@ body[data-tab="board"] .app-header{display:none!important}
 .radar-clock{text-align:right;line-height:1.12;font-variant-numeric:tabular-nums;flex:0 0 auto}
 .radar-clock-time{font-size:24px;font-weight:750;color:#f4f7fb}
 .radar-clock-date{font-size:12px;font-weight:650;color:#b9c8de;margin-top:2px}
-.radar-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:4px;border-radius:18px;background:rgba(16,29,49,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(135,168,210,.34);box-shadow:0 10px 28px rgba(0,0,0,.22)}
+.radar-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;padding:4px;border-radius:18px;background:rgba(16,29,49,.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(135,168,210,.34);box-shadow:0 10px 28px rgba(0,0,0,.22)}
 .radar-seg button{min-height:46px;border-radius:14px;background:transparent;color:#c3d3ea;font-size:15px;font-weight:750;border:1px solid transparent;box-shadow:none}
 .radar-seg button.active{background:rgba(44,68,104,.82);color:#fff;border-color:rgba(165,202,255,.52);box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
 .radar-ticket{margin-top:14px;padding:18px 16px;border-radius:24px;background:rgba(16,29,49,.56);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(135,168,210,.34);box-shadow:0 16px 40px rgba(0,0,0,.28)}
@@ -691,8 +691,7 @@ body[data-tab="board"] .app-header{display:none!important}
     </div>
 
     <div class="radar-seg" role="group" aria-label="Направление рейса">
-      <button type="button" class="active" data-dir="all" aria-pressed="true">Все</button>
-      <button type="button" data-dir="arrival" aria-pressed="false">Прилёт</button>
+      <button type="button" class="active" data-dir="arrival" aria-pressed="true">Прилёт</button>
       <button type="button" data-dir="departure" aria-pressed="false">Вылет</button>
     </div>
 
@@ -710,7 +709,7 @@ body[data-tab="board"] .app-header{display:none!important}
       <div class="radar-field-card">
         <div class="radar-input-row">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path transform="rotate(45 12 12)" d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
-          <input id="radarFlight" type="text" placeholder="Все рейсы суток (или фильтр)" autocomplete="off" autocapitalize="characters">
+          <input id="radarFlight" type="text" placeholder="Номер рейса, регистрация, город или код" autocomplete="off" autocapitalize="characters">
         </div>
       </div>
 
@@ -1444,7 +1443,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  const fdTitle=document.getElementById('fdTitle');
  const fdBody=document.getElementById('fdBody');
  const fdClose=document.getElementById('fdClose');
- let direction='all';
+ let direction='arrival';
  let activeCtrl=null;
  let activeReqId=0;
  let refreshTimer=null;
@@ -1454,7 +1453,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  let lastWarning='';
  let isFetching=false;
  let showPreviousFlights=false;
- let autoLoadedDate='';
  let lastRenderedList=[];
 
  const META_ICONS={
@@ -1512,26 +1510,20 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  }
 
  if(dateInput&&!dateInput.value){dateInput.value=isoByOffset(0);syncQuickButtons()}
- if(dateInput)dateInput.addEventListener('change',()=>{
-  syncQuickButtons();
-  const d=String(dateInput.value||'').trim();
-  if(/^\d{4}-\d{2}-\d{2}$/.test(d)&&isRadarOpen()&&autoLoadedDate!==d){
-   autoLoadedDate=d;
-   lastQuery={query:String(flightInput&&flightInput.value||'').trim().replace(/\s+/g,' '),date:d,direction:'all'};
-   direction='all';
-   syncSegButtons();
-   runSearch(lastQuery,{silent:false});
-   startAutoRefresh();
-  }
- });
+ if(dateInput)dateInput.addEventListener('change',syncQuickButtons);
 
  segButtons.forEach(btn=>{
   btn.addEventListener('click',()=>{
-   const target=btn.dataset.dir||'all';
-   direction=(target==='all'||direction===target)?'all':target;
-   syncSegButtons();
-   if(lastQuery)lastQuery.direction=direction;
-   if(lastResults.length)renderCards();
+   const target=btn.dataset.dir;
+   if(target==='arrival'||target==='departure'){
+    direction=target;
+    syncSegButtons();
+    if(lastQuery){
+     lastQuery.direction=direction;
+     runSearch(lastQuery,{silent:false});
+     startAutoRefresh();
+    }
+   }
   });
  });
 
@@ -1539,7 +1531,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   btn.addEventListener('click',()=>{
    if(!dateInput)return;
    dateInput.value=isoByOffset(Number(btn.dataset.offset)||0);
-   dateInput.dispatchEvent(new Event('change'));
+   syncQuickButtons();
   });
  });
 
@@ -1798,7 +1790,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fdOverlay&&!fdOverlay.hidden)closeFlightDetail()});
 
  function renderFlight(data,qText,idx){
-  const dir=safeText(data.direction,'')||(direction==='departure'?'departure':'arrival');
+  const dir=safeText(data.direction,'')||direction;
   const isDep=dir==='departure';
   const city=safeText(data.city,'—');
   const codeRaw=safeText(data.city_code,'');
@@ -1856,23 +1848,12 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    return;
   }
   const qText=lastQuery?lastQuery.query:'';
-  let filtered=lastResults.filter(item=>{
+  const filtered=lastResults.filter(item=>{
    const dir=safeText(item.direction,'').toLowerCase();
-   if(direction==='arrival'&&dir&&dir!=='arrival')return false;
-   if(direction==='departure'&&dir&&dir!=='departure')return false;
+   if(dir&&dir!==direction)return false;
    return matchesExtendedQuery(item,qText);
   });
-  if(!filtered.length&&!qText&&direction==='all')filtered=[...lastResults];
-
-  const sorted=[...filtered].sort((a,b)=>{
-   if(direction==='all'){
-    const ta=parseMskDate(a.scheduled);
-    const tb=parseMskDate(b.scheduled);
-    if(ta!==null&&tb!==null&&ta!==tb)return ta-tb;
-   }
-   return relevanceScore(b,qText)-relevanceScore(a,qText);
-  });
-
+  const sorted=[...filtered].sort((a,b)=>relevanceScore(b,qText)-relevanceScore(a,qText));
   const upcoming=[];
   const previous=[];
   sorted.forEach(item=>{
@@ -1882,17 +1863,16 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
 
   lastRenderedList=[...previous,...upcoming];
 
-  const modeLabel=direction==='arrival'?'Прилёт':(direction==='departure'?'Вылет':'Все до конца суток');
   const summaryHtml='<div class="radar-summary">'
    +'<div class="radar-summary-title">Найдено рейсов: <strong>'+sorted.length+'</strong></div>'
-   +'<div class="radar-summary-sub"><span>'+escapeHtml(modeLabel)+' · Обновлено: '+escapeHtml(lastUpdatedText||'—')+'</span>'
+   +'<div class="radar-summary-sub"><span>Обновлено: '+escapeHtml(lastUpdatedText||'—')+'</span>'
    +'<span class="radar-summary-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></span></div>'
    +'</div>';
   const warnHtml=lastWarning?'<div class="radar-warn">'+escapeHtml(lastWarning)+'</div>':'';
 
   let prevHtml='';
   if(previous.length){
-   const label=showPreviousFlights?'Скрыть прошлые рейсы за сутки':'Показать прошлые рейсы за сутки';
+   const label=showPreviousFlights?'Скрыть предыдущие рейсы':'Показать предыдущие рейсы';
    prevHtml='<div class="radar-prev-wrap">'
     +'<button type="button" class="radar-prev-toggle" id="radarPrevToggle" aria-expanded="'+(showPreviousFlights?'true':'false')+'">'
      +'<span>'+label+'</span><span>'+previous.length+'</span>'
@@ -1903,7 +1883,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
 
   const upcomingHtml=upcoming.length
    ?('<div class="radar-list">'+upcoming.map((d,i)=>renderFlight(d,qText,previous.length+i)).join('')+'</div>')
-   :'<div class="empty">До конца суток рейсов по фильтру не осталось</div>';
+   :'<div class="empty">Актуальных рейсов по фильтру нет</div>';
 
   resultEl.innerHTML=summaryHtml+warnHtml+prevHtml+upcomingHtml;
   const toggleBtn=document.getElementById('radarPrevToggle');
@@ -1942,14 +1922,12 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   isFetching=true;
   let timedOut=false;
   if(submitBtn)submitBtn.disabled=true;
-  if(isManual){
-   setStatus(params.query?('Ищем «'+params.query+'»…'):('Загружаем все рейсы за '+params.date+'…'),false);
-  }
+  if(isManual)setStatus('Ищем рейсы…',false);
   const timer=setTimeout(()=>{timedOut=true;ctrl.abort()},20000);
   try{
-   const qs='query='+encodeURIComponent(params.query||'')
+   const qs='query='+encodeURIComponent(params.query)
     +'&date='+encodeURIComponent(params.date)
-    +'&direction='+encodeURIComponent(params.direction||'all');
+    +'&direction='+encodeURIComponent(params.direction);
    const res=await fetch(RADAR_WORKER+'/search?'+qs,{signal:ctrl.signal});
    const data=await res.json().catch(()=>null);
    if(reqId!==activeReqId)return;
@@ -2015,24 +1993,15 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    lastRenderedList=[];
    lastWarning='';
    showPreviousFlights=false;
-   autoLoadedDate='';
    lastUpdatedText='';
-   direction='all';
+   direction='arrival';
    syncSegButtons();
    if(submitBtn)submitBtn.disabled=false;
    if(flightInput)flightInput.value='';
    if(dateInput){dateInput.value=isoByOffset(0);syncQuickButtons()}
    setStatus('',false);
    if(resultEl)resultEl.innerHTML='';
-   if(isRadarOpen()&&dateInput){
-    const d=dateInput.value;
-    autoLoadedDate=d;
-    lastQuery={query:'',date:d,direction:'all'};
-    runSearch(lastQuery,{silent:false});
-    startAutoRefresh();
-   }else if(flightInput){
-    flightInput.focus();
-   }
+   if(flightInput)flightInput.focus();
   });
  }
 
@@ -2041,25 +2010,12 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    e.preventDefault();
    const query=String(flightInput.value||'').trim().replace(/\s+/g,' ');
    const date=String(dateInput.value||'').trim();
+   if(!query){setStatus('Введите номер рейса, регистрацию, город или код аэропорта.',true);flightInput.focus();return}
    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){setStatus('Выберите корректную дату.',true);dateInput.focus();return}
    lastQuery={query,date,direction};
    await runSearch(lastQuery,{silent:false});
    startAutoRefresh();
   });
- }
-
- function ensureBoardAutoLoad(){
-  if(!isRadarOpen()||!dateInput)return;
-  const date=String(dateInput.value||'').trim()||isoByOffset(0);
-  if(autoLoadedDate!==date||!lastResults.length){
-   autoLoadedDate=date;
-   direction='all';
-   syncSegButtons();
-   const query=String(flightInput&&flightInput.value||'').trim().replace(/\s+/g,' ');
-   lastQuery={query,date,direction:'all'};
-   if(!isFetching)runSearch(lastQuery,{silent:false});
-  }
-  startAutoRefresh();
  }
 
  document.addEventListener('visibilitychange',()=>{
@@ -2073,8 +2029,9 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
 
  if(screen&&typeof MutationObserver==='function'){
   const obs=new MutationObserver(()=>{
-   if(isRadarOpen()){
-    ensureBoardAutoLoad();
+   if(isRadarOpen()&&lastQuery){
+    if(!isFetching)runSearch(lastQuery,{silent:true});
+    startAutoRefresh();
    }else{
     stopAutoRefresh();
    }
