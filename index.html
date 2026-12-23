@@ -1437,7 +1437,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
 
 // ----- Радар Пулково
 (function(){
- const RADAR_WORKER='https://radar-pulkovo.evgeny55komolov.workers.dev';
+ const RADAR_GAS='https://script.google.com/macros/s/AKfycbxVN6DBv3c1i1GkH1MbQQsSBxq1DOA9QYa-ukcYvzGjLNXQOLFA-GI5-IXxPotURWzr/exec';
  const REFRESH_MS=45000;
  const ARRIVAL_IN_FLIGHT_WINDOW_MS=3.5*60*60*1000;
  const screen=document.getElementById('pulkovoBoardScreen');
@@ -1915,6 +1915,46 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   return [];
  }
 
+ // ----- JSONP к Google Apps Script
+ // Имя callback всегда одно, поэтому каждый <script> выполняется в своём скрытом iframe:
+ // так ответы параллельных и отменённых запросов не перепутываются.
+ const jsonpPending=new Map();
+ let jsonpSeq=0;
+ window.radarPulkovoCallback=function(data,id){
+  const done=jsonpPending.get(id);
+  if(done)done(null,data);
+ };
+
+ function jsonpSearch(params,signal){
+  return new Promise((resolve,reject)=>{
+   if(signal.aborted){reject(new DOMException('Aborted','AbortError'));return}
+   const id=++jsonpSeq;
+   const frame=document.createElement('iframe');
+   frame.hidden=true;
+   frame.setAttribute('aria-hidden','true');
+   const onAbort=()=>finish(new DOMException('Aborted','AbortError'));
+   function finish(err,data){
+    if(!jsonpPending.delete(id))return;
+    signal.removeEventListener('abort',onAbort);
+    setTimeout(()=>frame.remove(),0); // удаляет iframe вместе с <script>
+    if(err)reject(err);else resolve(data);
+   }
+   jsonpPending.set(id,finish);
+   signal.addEventListener('abort',onAbort);
+   document.body.appendChild(frame);
+   frame.contentWindow.radarPulkovoCallback=data=>window.radarPulkovoCallback(data,id);
+   const doc=frame.contentDocument;
+   const script=doc.createElement('script');
+   script.onload=()=>finish(new Error('Сервер рейсов вернул неожиданный ответ.'));
+   script.onerror=()=>finish(new Error('Нет связи с сервером рейсов. Проверьте интернет.'));
+   script.src=RADAR_GAS+'?query='+encodeURIComponent(params.query)
+    +'&date='+encodeURIComponent(params.date)
+    +'&direction='+encodeURIComponent(params.direction)
+    +'&callback=radarPulkovoCallback';
+   (doc.head||doc.documentElement).appendChild(script);
+  });
+ }
+
  async function runSearch(params,opts={}){
   const isManual=!opts.silent;
   if(!isManual&&isFetching)return;
@@ -1926,63 +1966,63 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   const ctrl=new AbortController();
   activeCtrl=ctrl;
   isFetching=true;
-  let timedOut=false;
-  if(submitBtn)submitBtn.disabled=true;
-  if(isManual)setStatus('Ищем рейсы…',false);
-  const timer=setTimeout(()=>{timedOut=true;ctrl.abort()},20000);
-  const queries=expandRadarQueries(params.query);
+  if(isManual){
+   if(submitBtn)submitBtn.disabled=true;
+   setStatus('Ищем рейсы…',false);
+  }
+  const timer=setTimeout(()=>ctrl.abort(),20000);
+  const showError=msg=>{
+   if(!isManual)return;
+   if(lastResults.length){
+    lastWarning=msg+' Показаны последние успешные данные.';
+    renderCards();
+    setStatus(lastWarning,true);
+   }else setStatus(msg,true);
+  };
   try{
-   const responses=await Promise.all(queries.map(async q=>{
-    const qs='query='+encodeURIComponent(q)
-     +'&date='+encodeURIComponent(params.date)
-     +'&direction='+encodeURIComponent(params.direction);
-    const res=await fetch(RADAR_WORKER+'/search?'+qs,{signal:ctrl.signal});
-    const data=await res.json().catch(()=>null);
-    return {ok:res.ok,status:res.status,data};
-   }));
+   const settled=await Promise.allSettled(expandRadarQueries(params.query).map(q=>
+    jsonpSearch({query:q,date:params.date,direction:params.direction},ctrl.signal)));
    if(reqId!==activeReqId)return;
 
-   const okResponses=responses.filter(r=>r.ok&&r.data);
-   if(!okResponses.length){
-    const st=(responses[0]&&responses[0].status)||0;
-    const msg='Ошибка сервера ('+st+'). Показаны последние сохранённые данные.';
-    if(lastResults.length){lastWarning=msg;renderCards();setStatus(msg,true)}
-    else setStatus('Ошибка сервера ('+st+'). Попробуйте ещё раз.',true);
-    return;
-   }
-
-   const merged=dedupeFlights(okResponses.flatMap(r=>extractResults(r.data)));
-   const firstErr=safeText(responses.find(r=>r.data&&(r.data.message||r.data.error))?.data?.message||'','');
-   const hasPartialError=responses.some(r=>!r.ok||(r.data&&(r.data.partial_error||r.data.warning)));
+   const answers=settled.filter(r=>r.status==='fulfilled'&&r.value&&typeof r.value==='object').map(r=>r.value);
+   const statusOf=d=>safeText(d.status,'').toLowerCase();
+   const isBad=d=>!['','ok','not_found','partial_error'].includes(statusOf(d))||d.ok===false||d.success===false;
+   const merged=dedupeFlights(answers.flatMap(extractResults));
+   const bad=answers.find(isBad);
+   const lost=answers.length<settled.length;
+   const partial=lost||!!bad||answers.some(d=>statusOf(d)==='partial_error'||d.partial_error||d.warning);
 
    if(!merged.length){
+    if(bad||partial){
+     const failed=bad||answers.find(d=>statusOf(d)==='partial_error'||d.partial_error||d.warning);
+     let msg=failed?safeText(failed.message||failed.error||failed.warning,''):'';
+     if(!msg&&failed)msg=statusOf(failed)==='fetch_error'?'Не удалось получить данные табло Пулково.':'Ошибка сервера рейсов. Попробуйте ещё раз.';
+     if(!msg){
+      const reason=settled.find(r=>r.status==='rejected');
+      msg=ctrl.signal.aborted?'Превышено время ожидания ответа.':((reason&&reason.reason.message)||'Ошибка сервера рейсов.');
+     }
+     showError(msg);
+     return;
+    }
     lastResults=[];
     lastWarning='';
     showPreviousFlights=false;
     resultEl.innerHTML='';
-    setStatus(firstErr||'Рейсы не найдены.',true);
+    const note=answers.find(d=>d.message);
+    setStatus(note?safeText(note.message,'Рейсы не найдены.'):'Рейсы не найдены.',true);
     return;
    }
 
    lastResults=merged;
    if(isManual)showPreviousFlights=false;
    lastUpdatedText=formatMskNow();
-   lastWarning=hasPartialError?'Частичные данные источника.':'';
+   lastWarning=partial?'Частичные данные источника.':'';
    renderCards();
    setStatus('Найдено рейсов: '+merged.length+' · Обновлено: '+lastUpdatedText,false);
   }catch(err){
    if(reqId!==activeReqId)return;
-   if(err&&err.name==='AbortError'&&!timedOut)return;
-   const msg=(err&&err.name==='AbortError')
-    ?'Превышено время ожидания ответа.'
-    :'Временная ошибка обновления. Проверьте интернет.';
-   if(lastResults.length){
-    lastWarning=msg+' Показаны последние успешные данные.';
-    renderCards();
-    setStatus(lastWarning,true);
-   }else{
-    setStatus(msg,true);
-   }
+   console.warn('radar',err);
+   showError('Временная ошибка обновления. Проверьте интернет.');
   }finally{
    clearTimeout(timer);
    if(reqId===activeReqId){
