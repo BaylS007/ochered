@@ -557,25 +557,11 @@ body[data-tab="board"] .app-header{display:none!important}
 .radar-meta-txt{min-width:0}
 .radar-meta-txt span{display:block;font-size:11.5px;color:#a9bdd8;line-height:1.15;margin-bottom:2px}
 .radar-meta-txt strong{display:block;font-size:14.5px;font-weight:750;color:#f4f7fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.radar-reg-link{background:none;border:0;padding:0;font:inherit;font-weight:750;cursor:pointer;color:inherit;text-decoration:underline;text-decoration-color:rgba(120,169,255,.55);text-underline-offset:3px}
-.radar-reg-link:hover{color:#dceaff;text-decoration-color:var(--accent)}
 
 .radar-prev-wrap{margin-top:14px;margin-bottom:12px}
 .radar-prev-toggle{width:100%;min-height:46px;padding:11px 14px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(16,29,49,.54);border:1px solid rgba(135,168,210,.3);color:#dce8fa;font-size:14px;font-weight:750;box-shadow:none}
 .radar-prev-toggle span:last-child{color:#9cc3ff;font-variant-numeric:tabular-nums}
 .radar-prev-list{margin-top:10px;opacity:.88}
-
-/* ===== МОДАЛЬНОЕ ОКНО ДЕТАЛЕЙ РЕЙСА ===== */
-.fd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
-.fd-box{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid rgba(160,190,230,.18)}
-.fd-box span{display:block;font-size:11.5px;color:#9fb2cd;margin-bottom:3px}
-.fd-box strong{display:block;font-size:15px;font-weight:750;color:#f4f7fb;font-variant-numeric:tabular-nums}
-.fd-crew-sec{margin-top:14px;padding-top:12px;border-top:1px solid rgba(155,190,235,.2)}
-.fd-crew-title{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#a9bdd8;margin-bottom:8px}
-.fd-crew-match{padding:10px 12px;border-radius:12px;margin-bottom:8px;background:rgba(46,220,114,.12);border:1px solid rgba(76,242,140,.45)}
-.fd-crew-match strong{display:block;font-size:15px;color:#eafff2}
-.fd-crew-match small{display:block;font-size:12.5px;color:#b8e6c8;margin-top:3px}
-.fd-crew-empty{font-size:13.5px;color:#aab7ca;padding:8px 0}
 
 @media(min-width:900px){
   .pulkovo-screen{bottom:118px}
@@ -734,16 +720,6 @@ body[data-tab="board"] .app-header{display:none!important}
     </form>
 
     <div id="radarResult"></div>
-  </div>
-</div>
-
-<div class="task-overlay" id="flightDetailOverlay" hidden>
-  <div class="task-sheet" role="dialog" aria-modal="true" aria-labelledby="fdTitle">
-    <div class="task-head">
-      <h2 id="fdTitle">Детали рейса</h2>
-      <button type="button" class="secondary" id="fdClose" aria-label="Закрыть">✕</button>
-    </div>
-    <div id="fdBody"></div>
   </div>
 </div>
 
@@ -1439,10 +1415,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  const submitBtn=document.getElementById('radarSubmit');
  const segButtons=screen?[...screen.querySelectorAll('.radar-seg button')]:[];
  const quickButtons=screen?[...screen.querySelectorAll('.radar-quick button')]:[];
- const fdOverlay=document.getElementById('flightDetailOverlay');
- const fdTitle=document.getElementById('fdTitle');
- const fdBody=document.getElementById('fdBody');
- const fdClose=document.getElementById('fdClose');
  let direction='arrival';
  let activeCtrl=null;
  let activeReqId=0;
@@ -1453,7 +1425,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  let lastWarning='';
  let isFetching=false;
  let showPreviousFlights=false;
- let lastRenderedList=[];
 
  const META_ICONS={
   aircraft:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.2-1.1.7l-1.2 1.2 6.3 3.7-2.8 2.8-2.5-.5-1 1 3.3 2 2 3.3 1-1-.5-2.5 2.8-2.8 3.7 6.3 1.2-1.2c.5-.2.8-.6.7-1.1z"/></svg>',
@@ -1717,79 +1688,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   return file?'logos/'+file:'';
  }
 
- function aircraftTrackerUrl(reg){
-  const clean=String(reg||'').toUpperCase().replace(/[^A-Z0-9-]/g,'');
-  if(!clean)return '';
-  const slug=clean.replace(/-/g,'').toLowerCase();
-  return 'https://www.flightradar24.com/data/aircraft/'+encodeURIComponent(slug);
- }
-
- function findCrewMatches(flightNo){
-  const fNorm=normCompact(flightNo);
-  if(!fNorm||!taskData||typeof taskData!=='object')return [];
-  const matches=[];
-  Object.entries(taskData).forEach(([taskId,t])=>{
-   if(!t||!Array.isArray(t.flights))return;
-   const hit=t.flights.find(fl=>{
-    const n=normCompact(fl&&fl.flight);
-    return n&&(n===fNorm||n.endsWith(fNorm)||fNorm.endsWith(n));
-   });
-   if(!hit)return;
-   const accepted=!!(acceptData&&acceptData[taskId]);
-   matches.push({
-    crewName:safeText(t.crewName,'Экипаж'),
-    flight:safeText(hit.flight,flightNo),
-    time:safeText(hit.time,'—'),
-    accepted,
-    note:safeText(hit.note,'')
-   });
-  });
-  return matches;
- }
-
- function openFlightDetail(data){
-  if(!fdOverlay||!fdBody||!data)return;
-  const dir=safeText(data.direction,'').toLowerCase();
-  const dirLabel=dir==='departure'?'Вылет':(dir==='arrival'?'Прилёт':'Направление уточняется');
-  const flightNo=safeText(data.flight,'Рейс');
-  const reg=safeText(data.registration,'—');
-  const statusRu=safeText(data.status_ru,'Статус уточняется');
-  const gate=safeText(data.gate,'');
-  const standRaw=safeText(data.stand,'—');
-  const stand=gate&&standRaw!=='—'?(standRaw+' · Выход '+gate):(gate?('Выход '+gate):standRaw);
-  const frUrl=reg!=='—'?aircraftTrackerUrl(reg):'';
-  const matches=findCrewMatches(flightNo);
-
-  if(fdTitle)fdTitle.textContent=flightNo+(reg!=='—'?(' · '+reg):'');
-
-  const crewHtml=matches.length
-   ?matches.map(m=>'<div class="fd-crew-match"><strong>'+escapeHtml(m.crewName)+' · '+(m.accepted?'✓ Принято':'Ожидает принятия')+'</strong><small>Рейс: '+escapeHtml(m.flight)+' · Наше время: '+escapeHtml(m.time)+(m.note?(' · '+escapeHtml(m.note)):'')+'</small></div>').join('')
-   :'<div class="fd-crew-empty">Совпадений с активными заданиями экипажей не найдено.</div>';
-
-  fdBody.innerHTML='<div class="fd-grid">'
-   +'<div class="fd-box"><span>Направление</span><strong>'+escapeHtml(dirLabel)+'</strong></div>'
-   +'<div class="fd-box"><span>Статус</span><strong>'+escapeHtml(statusRu)+'</strong></div>'
-   +'<div class="fd-box"><span>По расписанию</span><strong>'+escapeHtml(fmtTime(data.scheduled))+'</strong></div>'
-   +'<div class="fd-box"><span>Расчётное</span><strong>'+escapeHtml(fmtTime(data.estimated))+'</strong></div>'
-   +'<div class="fd-box"><span>Фактическое</span><strong>'+escapeHtml(fmtTime(data.actual))+'</strong></div>'
-   +'<div class="fd-box"><span>Стоянка</span><strong>'+escapeHtml(stand)+'</strong></div>'
-   +'</div>'
-   +'<div class="fd-crew-sec"><div class="fd-crew-title">Совпадения с заданиями экипажей</div>'+crewHtml+'</div>'
-   +(frUrl?'<div class="task-actions"><a class="secondary" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border-radius:12px;padding:12px 14px;width:100%;font-weight:650;font-size:14px;color:var(--text)" href="'+escapeHtml(frUrl)+'" target="_blank" rel="noopener noreferrer">Открыть борт на Flightradar24 ↗</a></div>':'');
-
-  fdOverlay.hidden=false;
-  document.body.style.overflow='hidden';
- }
-
- function closeFlightDetail(){
-  if(fdOverlay)fdOverlay.hidden=true;
-  document.body.style.overflow='';
- }
- if(fdClose)fdClose.onclick=closeFlightDetail;
- if(fdOverlay)fdOverlay.addEventListener('click',e=>{if(e.target===fdOverlay)closeFlightDetail()});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fdOverlay&&!fdOverlay.hidden)closeFlightDetail()});
-
- function renderFlight(data,qText,idx){
+ function renderFlight(data,qText){
   const dir=safeText(data.direction,'')||direction;
   const isDep=dir==='departure';
   const city=safeText(data.city,'—');
@@ -1806,9 +1705,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   const statusRu=safeText(data.status_ru,'Статус уточняется');
   const aircraft=safeText(data.aircraft,'—');
   const reg=safeText(data.registration,'—');
-  const regHtml=reg!=='—'
-   ?'<button type="button" class="radar-reg-link" data-fd-open="'+escapeHtml(String(idx))+'">'+escapeHtml(reg)+'</button>'
-   :escapeHtml(reg);
   const gate=safeText(data.gate,'');
   const standRaw=safeText(data.stand,'—');
   const stand=gate&&standRaw!=='—'?(standRaw+' · Выход '+gate):(gate?('Выход '+gate):standRaw);
@@ -1816,7 +1712,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   const meta=[
    [META_ICONS.aircraft,'ВС',escapeHtml(aircraft)],
    [META_ICONS.stand,'Стоянка',escapeHtml(stand)],
-   [META_ICONS.reg,'Регистрация',regHtml],
+   [META_ICONS.reg,'Регистрация',escapeHtml(reg)],
    [META_ICONS.time,'Обновлено',escapeHtml(updated)]
   ];
 
@@ -1861,8 +1757,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    else upcoming.push(item);
   });
 
-  lastRenderedList=[...previous,...upcoming];
-
   const summaryHtml='<div class="radar-summary">'
    +'<div class="radar-summary-title">Найдено рейсов: <strong>'+sorted.length+'</strong></div>'
    +'<div class="radar-summary-sub"><span>Обновлено: '+escapeHtml(lastUpdatedText||'—')+'</span>'
@@ -1877,12 +1771,12 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
     +'<button type="button" class="radar-prev-toggle" id="radarPrevToggle" aria-expanded="'+(showPreviousFlights?'true':'false')+'">'
      +'<span>'+label+'</span><span>'+previous.length+'</span>'
     +'</button>'
-    +(showPreviousFlights?('<div class="radar-list radar-prev-list">'+previous.map((d,i)=>renderFlight(d,qText,i)).join('')+'</div>'):'')
+    +(showPreviousFlights?('<div class="radar-list radar-prev-list">'+previous.map(d=>renderFlight(d,qText)).join('')+'</div>'):'')
    +'</div>';
   }
 
   const upcomingHtml=upcoming.length
-   ?('<div class="radar-list">'+upcoming.map((d,i)=>renderFlight(d,qText,previous.length+i)).join('')+'</div>')
+   ?('<div class="radar-list">'+upcoming.map(d=>renderFlight(d,qText)).join('')+'</div>')
    :'<div class="empty">Актуальных рейсов по фильтру нет</div>';
 
   resultEl.innerHTML=summaryHtml+warnHtml+prevHtml+upcomingHtml;
@@ -1893,12 +1787,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
     renderCards();
    };
   }
-  resultEl.querySelectorAll('[data-fd-open]').forEach(btn=>{
-   btn.onclick=()=>{
-    const item=lastRenderedList[Number(btn.dataset.fdOpen)];
-    if(item)openFlightDetail(item);
-   };
-  });
  }
 
  function extractResults(data){
@@ -1990,7 +1878,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    isFetching=false;
    lastQuery=null;
    lastResults=[];
-   lastRenderedList=[];
    lastWarning='';
    showPreviousFlights=false;
    lastUpdatedText='';
@@ -2044,7 +1931,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   activeReqId++;
   if(activeCtrl){activeCtrl.abort();activeCtrl=null}
   isFetching=false;
-  closeFlightDetail();
   if(submitBtn)submitBtn.disabled=false;
   setStatus('',false);
  };
@@ -2219,7 +2105,7 @@ function initStore(){
    queue=[];history=[];statusLog=[];taskData=null;acceptData={};stateLoaded=false;selectedId=null;
    if(window.__setRoster)window.__setRoster([]);
    try{localStorage.removeItem(CACHE_KEY)}catch(e){}
-   ['histOverlay','rosterOverlay','taskEditor','crewTaskOverlay','photoView','flightDetailOverlay','pulkovoBoardScreen'].forEach(id=>{const o=document.getElementById(id);if(o)o.hidden=true});
+   ['histOverlay','rosterOverlay','taskEditor','crewTaskOverlay','photoView','pulkovoBoardScreen'].forEach(id=>{const o=document.getElementById(id);if(o)o.hidden=true});
    if(window.__resetRadarScreen)window.__resetRadarScreen();
    document.body.style.overflow='';
    updateAuthBtn();
