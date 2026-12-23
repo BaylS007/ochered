@@ -1425,6 +1425,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  const quickButtons=screen?[...screen.querySelectorAll('.radar-quick button')]:[];
  let direction='all';
  let activeCtrl=null;
+ let activeReqId=0;
  let refreshTimer=null;
  let lastQuery=null;
  let lastUpdatedText='';
@@ -1765,23 +1766,30 @@ function getAirlineLogo(data,flightNo,airline){
  }
 
  async function runSearch(params,opts={}){
-  if(isFetching)return;
-  isFetching=true;
-  if(activeCtrl)activeCtrl.abort();
+  const isManual=!opts.silent;
+  if(!isManual&&isFetching)return;
+  if(isManual){
+   stopAutoRefresh();
+   if(activeCtrl){activeCtrl.abort();activeCtrl=null}
+  }
+  const reqId=++activeReqId;
   const ctrl=new AbortController();
   activeCtrl=ctrl;
+  isFetching=true;
+  let timedOut=false;
   if(submitBtn)submitBtn.disabled=true;
   if(refreshBtn)refreshBtn.disabled=true;
-  if(!opts.silent){
+  if(isManual){
    setStatus('Ищем «'+params.query+'»…',false);
   }
-  const timer=setTimeout(()=>ctrl.abort(),20000);
+  const timer=setTimeout(()=>{timedOut=true;ctrl.abort()},20000);
   try{
    const qs='query='+encodeURIComponent(params.query)
     +'&date='+encodeURIComponent(params.date)
     +'&direction='+encodeURIComponent(params.direction);
    const res=await fetch(RADAR_WORKER+'/search?'+qs,{signal:ctrl.signal});
    const data=await res.json().catch(()=>null);
+   if(reqId!==activeReqId)return;
    if(!res.ok||!data){
     const msg='Ошибка сервера ('+res.status+'). Показаны последние сохранённые данные.';
     if(lastResults.length){lastWarning=msg;renderCards();setStatus(msg,true)}
@@ -1805,12 +1813,14 @@ function getAirlineLogo(data,flightNo,airline){
     return;
    }
    lastResults=items;
-   if(!opts.silent)showPreviousFlights=false;
+   if(isManual)showPreviousFlights=false;
    lastUpdatedText=formatMskNow();
    lastWarning=(data.partial_error||data.warning)?safeText(data.warning||data.message,'Частичные данные источника.'):'';
    renderCards();
    setStatus('Найдено рейсов: '+items.length+' · Обновлено: '+lastUpdatedText,false);
   }catch(err){
+   if(reqId!==activeReqId)return;
+   if(err&&err.name==='AbortError'&&!timedOut)return;
    const msg=(err&&err.name==='AbortError')
     ?'Превышено время ожидания ответа.'
     :'Временная ошибка обновления. Проверьте интернет.';
@@ -1823,22 +1833,27 @@ function getAirlineLogo(data,flightNo,airline){
    }
   }finally{
    clearTimeout(timer);
-   if(activeCtrl===ctrl)activeCtrl=null;
-   isFetching=false;
-   if(submitBtn)submitBtn.disabled=false;
-   if(refreshBtn)refreshBtn.disabled=!lastQuery;
+   if(reqId===activeReqId){
+    activeCtrl=null;
+    isFetching=false;
+    if(submitBtn)submitBtn.disabled=false;
+    if(refreshBtn)refreshBtn.disabled=!lastQuery;
+   }
   }
  }
 
  if(clearBtn){
   clearBtn.addEventListener('click',()=>{
    stopAutoRefresh();
+   activeReqId++;
    if(activeCtrl){activeCtrl.abort();activeCtrl=null}
+   isFetching=false;
    lastQuery=null;
    lastResults=[];
    lastWarning='';
    showPreviousFlights=false;
    lastUpdatedText='';
+   if(submitBtn)submitBtn.disabled=false;
    if(refreshBtn)refreshBtn.disabled=true;
    if(flightInput)flightInput.value='';
    if(dateInput){dateInput.value=isoByOffset(0);syncQuickButtons()}
@@ -1849,9 +1864,10 @@ function getAirlineLogo(data,flightNo,airline){
  }
 
  if(refreshBtn){
-  refreshBtn.addEventListener('click',()=>{
-   if(!lastQuery||isFetching)return;
-   runSearch(lastQuery,{silent:false});
+  refreshBtn.addEventListener('click',async()=>{
+   if(!lastQuery)return;
+   await runSearch(lastQuery,{silent:false});
+   startAutoRefresh();
   });
  }
 
@@ -1871,7 +1887,7 @@ function getAirlineLogo(data,flightNo,airline){
 
  document.addEventListener('visibilitychange',()=>{
   if(isRadarOpen()&&lastQuery){
-   runSearch(lastQuery,{silent:true});
+   if(!isFetching)runSearch(lastQuery,{silent:true});
    startAutoRefresh();
   }else{
    stopAutoRefresh();
@@ -1891,7 +1907,11 @@ function getAirlineLogo(data,flightNo,airline){
 
  window.__resetRadarScreen=()=>{
   stopAutoRefresh();
+  activeReqId++;
   if(activeCtrl){activeCtrl.abort();activeCtrl=null}
+  isFetching=false;
+  if(submitBtn)submitBtn.disabled=false;
+  if(refreshBtn)refreshBtn.disabled=!lastQuery;
   setStatus('',false);
  };
 })();
