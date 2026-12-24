@@ -34,7 +34,7 @@ const DIRECTOR = 'ruckspog@queue.local';
 
 const BACKEND_BRIDGE_URL = 'https://script.google.com/macros/s/AKfycbwFfnwBhpA3w9gHgVEH7t7-etkLqNxoEAGm0EKFpccYTFTAPxejgjyyigrCrkzabpjU-g/exec?bridge=1';
 
-const PUSH_VAPID_KEY = 'BBtvAg2lcFJunYjgZnMryf0IKq3j1I937dv-6HpEMjpfvfgzbR7QBJuoEQtX5sVKGnPv7NqDSbMvEsA';
+const PUSH_VAPID_KEY = 'BBtvAg2lcFJunYjgZnMryf0IKo3L8-EKOqjv1I937dv-6HpEMjpfvfgzbR7QBJuoEQtX5sVKGnPv7NqDSbMvEsA';
 const PUSH_DEVICE_KEY = 'ochered_push_device_id';
 
 // В ключах Firebase нельзя использовать точку и некоторые специальные символы.
