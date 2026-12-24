@@ -29,7 +29,7 @@ const owner = String(window.OWNER_EMAIL || FALLBACK_OWNER).trim().toLowerCase();
 const owners = [owner, 'cargogtp@queue.local'].filter(Boolean);
 const DIRECTOR = 'ruckspog@queue.local';
 
-const PUSH_WORKER_URL = 'https://crew-photo-upload.evgeny55komolov.workers.dev/';
+const BACKEND_BRIDGE_URL = 'https://script.google.com/macros/s/AKfycbwFfnwBhpA3w9gHgVEH7t7-etkLqNxoEAGm0EKFpccYTFTAPxejgjyyigrCrkzabpjU-g/exec?bridge=1';
 const PUSH_VAPID_KEY = 'BBtvAg2lcFJunYjgZnMryf0IKo3L8-EKOqjv1I937dv-6HpEMjpfvfgzbR7QBJuoEQtX5sVKGnPv7NqDSbMvEsA';
 const PUSH_DEVICE_KEY = 'ochered_push_device_id';
 
