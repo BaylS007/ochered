@@ -1,17 +1,21 @@
+
 // Связь приложения с общей базой данных (Firebase Realtime Database + вход по почте).
-// ВЕРСИЯ 6: усилена авторизация, закрыты подписки до входа,
-// добавлена защита ролей и подключение backend через Google Apps Script.
+// ВЕРСИЯ 7: POST BACKEND через Google Apps Script.
+// Сохранены авторизация, роли, очередь, фотографии и push.
+
+// ======================================================
+// FIREBASE CONFIG
+// ======================================================
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
 
-// Публичные настройки Firebase.
 const FALLBACK_CONFIG = {
   apiKey: 'AIzaSyBTmfY9ekMzdKB4akvXhV8oWnBQufAoY3k',
   authDomain: 'ochered-cargo.firebaseapp.com',
   databaseURL: 'https://ochered-cargo-default-rtdb.europe-west1.firebasedatabase.app',
   projectId: 'ochered-cargo',
   messagingSenderId: '987486741774',
-  appId: '1:987486741774:web:cc9d3170def286ff18a35f'
+  appId: '1:987486741774:web:cc9d3170def286ff18a35f6'
 };
 
 const FALLBACK_OWNER = 'evgeny55komolov@gmail.com';
@@ -28,16 +32,22 @@ const cfg = isConfigured(window.FIREBASE_CONFIG)
   ? window.FIREBASE_CONFIG
   : FALLBACK_CONFIG;
 
-const owner = String(window.OWNER_EMAIL || FALLBACK_OWNER).trim().toLowerCase();
+const owner = String(window.OWNER_EMAIL || FALLBACK_OWNER)
+  .trim()
+  .toLowerCase();
+
 const owners = [owner, 'cargogtp@queue.local'].filter(Boolean);
 const DIRECTOR = 'ruckspog@queue.local';
 
-const BACKEND_BRIDGE_URL = 'https://script.google.com/macros/s/AKfycbwFfnwBhpA3w9gHgVEH7t7-etkLqNxoEAGm0EKFpccYTFTAPxejgjyyigrCrkzabpjU-g/exec?bridge=1';
+// Google Apps Script POST endpoint.
+const BACKEND_POST_URL =
+  'https://script.google.com/macros/s/AKfycbwFfnwBhpA3w9gHgVEH7t7-etkLqNxoEAGm0EKFpccYTFTAPxejgjyyigrCrkzabpjU-g/exec';
 
-const PUSH_VAPID_KEY = 'BBtvAg2lcFJunYjgZnMryf0IKo3L8-EKOqjv1I937dv-6HpEMjpfvfgzbR7QBJuoEQtX5sVKGnPv7NqDSbMvEsA';
+const PUSH_VAPID_KEY =
+  'BBtvAg2lcFJunYjgZnMryf0IKo3L8-EKOqjv1I937dv-6HpEMjpfvfgzbR7QBJuoEQtX5sVKGnPv7NqDSbMvEsA';
+
 const PUSH_DEVICE_KEY = 'ochered_push_device_id';
 
-// В ключах Firebase нельзя использовать точку и некоторые специальные символы.
 const safe = id => String(id).replace(/[.#$\[\]\/]/g, '_');
 const configured = isConfigured(cfg);
 
@@ -82,11 +92,17 @@ function localStore() {
     },
 
     onAuth(cb) {
-      cb(viewer ? null : { email: 'local', role: 'dispatcher', name: 'local' });
+      cb(viewer ? null : {
+        email: 'local',
+        role: 'dispatcher',
+        name: 'local'
+      });
     },
 
     isEditor(u) {
-      return !!u && (u.role === 'dispatcher' || u.email === 'local');
+      return !!u && (
+        u.role === 'dispatcher' || u.email === 'local'
+      );
     },
 
     onPhotoData(cb) {
@@ -405,58 +421,47 @@ async function firebaseStore() {
 
 
   // ====================================================
-  // GOOGLE APPS SCRIPT BRIDGE ДЛЯ PUSH
+  // GOOGLE APPS SCRIPT POST BACKEND
   // ====================================================
 
-  let backendFrame = null;
-  let backendReady = false;
-  let backendReadyPromise = null;
   let backendRequests = new Map();
   let backendListenerInstalled = false;
 
   function backendMessageListener(event) {
-    if (!backendFrame) return;
-
     const data = event.data;
 
     if (!data || typeof data !== 'object') return;
 
-    // Мост сообщил, что готов принимать запросы.
-    if (data.type === 'OCHERED_BRIDGE_READY') {
-      backendReady = true;
+    if (data.type !== 'OCHERED_RESPONSE') return;
 
-      if (backendReadyPromise) {
-        backendReadyPromise.resolve(true);
-      }
+    const requestId = data.requestId;
 
+    if (!requestId || !backendRequests.has(requestId)) return;
+
+    const request = backendRequests.get(requestId);
+
+    backendRequests.delete(requestId);
+    clearTimeout(request.timeout);
+
+    if (request.frame) {
+      request.frame.remove();
+    }
+
+    if (data.error) {
+      request.reject(new Error(String(data.error)));
       return;
     }
 
-    // Ответ на ранее отправленный запрос.
-    if (data.type === 'OCHERED_RESPONSE') {
-      const requestId = data.requestId;
+    const result = data.result || {};
 
-      if (!requestId || !backendRequests.has(requestId)) return;
-
-      const request = backendRequests.get(requestId);
-      backendRequests.delete(requestId);
-
-      clearTimeout(request.timeout);
-
-      if (data.error) {
-        request.reject(new Error(String(data.error)));
-        return;
-      }
-
-      const result = data.result || {};
-
-      if (result.error) {
-        request.reject(new Error(String(result.error)));
-        return;
-      }
-
-      request.resolve(result);
+    if (result.error) {
+      request.reject(
+        new Error(String(result.code || result.error))
+      );
+      return;
     }
+
+    request.resolve(result);
   }
 
   function installBackendListener() {
@@ -466,26 +471,28 @@ async function firebaseStore() {
     backendListenerInstalled = true;
   }
 
-  function connectBackend() {
-    if (backendReady && backendFrame) {
-      return Promise.resolve(true);
+  async function pushWorker(action, payload = {}) {
+    const user = auth.currentUser;
+
+    if (!user) {
+      throw new Error('Сначала войдите в аккаунт.');
     }
 
-    if (backendReadyPromise) {
-      return backendReadyPromise.promise;
-    }
+    const idToken = await user.getIdToken();
 
     installBackendListener();
 
-    backendReadyPromise = {};
+    const requestId =
+      'req_' +
+      Date.now() +
+      '_' +
+      Math.random().toString(36).slice(2);
 
-    backendReadyPromise.promise = new Promise((resolve, reject) => {
-      backendReadyPromise.resolve = resolve;
-      backendReadyPromise.reject = reject;
-
+    const result = await new Promise((resolve, reject) => {
       const frame = document.createElement('iframe');
 
-      frame.src = BACKEND_BRIDGE_URL;
+      frame.name = requestId;
+      frame.src = 'about:blank';
       frame.setAttribute('aria-hidden', 'true');
       frame.tabIndex = -1;
 
@@ -498,69 +505,18 @@ async function firebaseStore() {
       frame.style.bottom = '-10px';
       frame.style.border = '0';
 
-      backendFrame = frame;
       document.body.appendChild(frame);
 
       const timeout = setTimeout(() => {
-        if (backendReady) return;
-
-        backendReady = false;
-
-        if (backendFrame) {
-          backendFrame.remove();
-          backendFrame = null;
-        }
-
-        if (backendReadyPromise) {
-          const pending = backendReadyPromise;
-          backendReadyPromise = null;
-          pending.reject(
-            new Error(
-              'Google Apps Script не ответил. Не удалось установить связь с backend.'
-            )
-          );
-        }
-      }, 20000);
-
-      const originalResolve = backendReadyPromise.resolve;
-
-      backendReadyPromise.resolve = value => {
-        clearTimeout(timeout);
-        originalResolve(value);
-      };
-    });
-
-    return backendReadyPromise.promise;
-  }
-
-  async function pushWorker(action, payload = {}) {
-    const user = auth.currentUser;
-
-    if (!user) {
-      throw new Error('Сначала войдите в аккаунт.');
-    }
-
-    const idToken = await user.getIdToken();
-
-    await connectBackend();
-
-    if (!backendFrame || !backendFrame.contentWindow) {
-      throw new Error('Не удалось подключиться к Google Apps Script.');
-    }
-
-    const requestId =
-      'req_' +
-      Date.now() +
-      '_' +
-      Math.random().toString(36).slice(2);
-
-    const result = await new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
         backendRequests.delete(requestId);
+
+        if (frame.parentNode) {
+          frame.remove();
+        }
 
         reject(
           new Error(
-            'Google Apps Script не ответил на запрос: ' + action
+            'Google Apps Script не ответил на POST-запрос: ' + action
           )
         );
       }, 30000);
@@ -568,30 +524,56 @@ async function firebaseStore() {
       backendRequests.set(requestId, {
         resolve,
         reject,
-        timeout
+        timeout,
+        frame
       });
 
       try {
-        backendFrame.contentWindow.postMessage(
-          {
-            type: 'OCHERED_REQUEST',
-            requestId,
-            payload: {
-              ...payload,
-              action,
-              idToken
-            }
-          },
-          '*'
-        );
-      } catch (e) {
+        const form = document.createElement('form');
+
+        form.method = 'POST';
+        form.action = BACKEND_POST_URL;
+        form.target = requestId;
+        form.acceptCharset = 'UTF-8';
+        form.style.display = 'none';
+
+        const fields = {
+          requestId: requestId,
+          payload: JSON.stringify({
+            ...payload,
+            action: action,
+            idToken: idToken
+          })
+        };
+
+        Object.keys(fields).forEach(function(key) {
+          const input = document.createElement('input');
+
+          input.type = 'hidden';
+          input.name = key;
+          input.value = fields[key];
+
+          form.appendChild(input);
+        });
+
+        document.body.appendChild(form);
+
+        form.submit();
+
+        form.remove();
+
+      } catch (error) {
         clearTimeout(timeout);
         backendRequests.delete(requestId);
 
+        if (frame.parentNode) {
+          frame.remove();
+        }
+
         reject(
           new Error(
-            'Не удалось отправить запрос в Google Apps Script: ' +
-            ((e && e.message) || e)
+            'Не удалось отправить POST-запрос: ' +
+            ((error && error.message) || error)
           )
         );
       }
