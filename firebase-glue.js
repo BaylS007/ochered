@@ -1,5 +1,7 @@
 // Связь приложения с общей базой данных (Firebase Realtime Database + вход по почте).
-// ВЕРСИЯ 5: усилена авторизация, закрыты подписки до входа и добавлена защита ролей.
+// ВЕРСИЯ 6: усилена авторизация, закрыты подписки до входа,
+// добавлена защита ролей и подключение backend через Google Apps Script.
+
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1/';
 
 // Публичные настройки Firebase.
@@ -13,6 +15,7 @@ const FALLBACK_CONFIG = {
 };
 
 const FALLBACK_OWNER = 'evgeny55komolov@gmail.com';
+
 const isConfigured = c => !!(
   c &&
   c.apiKey &&
@@ -30,12 +33,18 @@ const owners = [owner, 'cargogtp@queue.local'].filter(Boolean);
 const DIRECTOR = 'ruckspog@queue.local';
 
 const BACKEND_BRIDGE_URL = 'https://script.google.com/macros/s/AKfycbwFfnwBhpA3w9gHgVEH7t7-etkLqNxoEAGm0EKFpccYTFTAPxejgjyyigrCrkzabpjU-g/exec?bridge=1';
-const PUSH_VAPID_KEY = 'BBtvAg2lcFJunYjgZnMryf0IKo3L8-EKOqjv1I937dv-6HpEMjpfvfgzbR7QBJuoEQtX5sVKGnPv7NqDSbMvEsA';
+
+const PUSH_VAPID_KEY = 'BBtvAg2lcFJunYjgZnMryf0IKq3j1I937dv-6HpEMjpfvfgzbR7QBJuoEQtX5sVKGnPv7NqDSbMvEsA';
 const PUSH_DEVICE_KEY = 'ochered_push_device_id';
 
 // В ключах Firebase нельзя использовать точку и некоторые специальные символы.
 const safe = id => String(id).replace(/[.#$\[\]\/]/g, '_');
 const configured = isConfigured(cfg);
+
+
+// ======================================================
+// ЛОКАЛЬНОЕ ХРАНИЛИЩЕ
+// ======================================================
 
 function localStore() {
   const KEY = 'queueState_local';
@@ -112,6 +121,7 @@ function localStore() {
         Object.entries(legacyTasks).forEach(([id, task]) => {
           if (!flatTasks[id]) flatTasks[id] = task;
         });
+
         Object.entries(legacyAccepted).forEach(([id, val]) => {
           if (!flatAccepted[id]) flatAccepted[id] = val;
         });
@@ -145,6 +155,7 @@ function localStore() {
 
         const crewId = String(item.task.crewId);
         all[crewId] = all[crewId] || {};
+
         all[crewId][String(item.id)] = {
           ...item.task,
           crewId
@@ -173,15 +184,18 @@ function localStore() {
 
     removeTask(id, crewId) {
       id = String(id);
+
       const tasks = read('crewTasks_local');
       const accepted = read('crewAccepted_local');
 
       if (crewId !== undefined && crewId !== null) {
         const cid = String(crewId);
+
         if (tasks[cid]) {
           delete tasks[cid][id];
           if (!Object.keys(tasks[cid]).length) delete tasks[cid];
         }
+
         if (accepted[cid]) {
           delete accepted[cid][id];
           if (!Object.keys(accepted[cid]).length) delete accepted[cid];
@@ -193,6 +207,7 @@ function localStore() {
             if (!Object.keys(tasks[cid]).length) delete tasks[cid];
           }
         }
+
         for (const cid of Object.keys(accepted)) {
           if (accepted[cid]) {
             delete accepted[cid][id];
@@ -206,8 +221,10 @@ function localStore() {
 
       const legacyTasks = read('photoTasks');
       const legacyAccepted = read('photoAccepted');
+
       delete legacyTasks[id];
       delete legacyAccepted[id];
+
       write('photoTasks', legacyTasks);
       write('photoAccepted', legacyAccepted);
 
@@ -217,21 +234,26 @@ function localStore() {
 
     clearCrewTasks(crewId) {
       const cid = String(crewId);
+
       const tasks = read('crewTasks_local');
       const accepted = read('crewAccepted_local');
+
       delete tasks[cid];
       delete accepted[cid];
+
       write('crewTasks_local', tasks);
       write('crewAccepted_local', accepted);
 
       const legacyTasks = read('photoTasks');
       const legacyAccepted = read('photoAccepted');
+
       for (const [id, task] of Object.entries(legacyTasks)) {
         if (task && String(task.crewId) === cid) {
           delete legacyTasks[id];
           delete legacyAccepted[id];
         }
       }
+
       write('photoTasks', legacyTasks);
       write('photoAccepted', legacyAccepted);
 
@@ -252,49 +274,78 @@ function localStore() {
       if (crewId === undefined || crewId === null) {
         return Promise.reject(new Error('Не указан экипаж'));
       }
+
       const cid = String(crewId);
       const taskId = String(id);
       const all = read('crewAccepted_local');
+
       all[cid] = all[cid] || {};
       all[cid][taskId] = all[cid][taskId] || { at: Date.now() };
+
       write('crewAccepted_local', all);
       emitPhotos();
+
       return Promise.resolve();
     },
 
     async getActiveCode(crewId) {
       const all = read('crewCodes_local');
       const now = Date.now();
+
       const found = Object.entries(all).find(([, v]) =>
-        v && String(v.crewId) === String(crewId) && Number(v.expires) > now
+        v &&
+        String(v.crewId) === String(crewId) &&
+        Number(v.expires) > now
       );
-      return found ? { code: found[0], expires: Number(found[1].expires) } : null;
+
+      return found
+        ? { code: found[0], expires: Number(found[1].expires) }
+        : null;
     },
 
     async generateCode(crewId) {
       const all = read('crewCodes_local');
       const now = Date.now();
+
       for (const [code, v] of Object.entries(all)) {
-        if (!v || String(v.crewId) === String(crewId) || Number(v.expires) <= now) {
+        if (
+          !v ||
+          String(v.crewId) === String(crewId) ||
+          Number(v.expires) <= now
+        ) {
           delete all[code];
         }
       }
+
       let code;
+
       do {
         code = String(Math.floor(Math.random() * 100000)).padStart(5, '0');
       } while (all[code]);
-      all[code] = { crewId: String(crewId), expires: now + 13 * 3600000 };
+
+      all[code] = {
+        crewId: String(crewId),
+        expires: now + 13 * 3600000
+      };
+
       write('crewCodes_local', all);
+
       return code;
     },
 
     async revokeCode(crewId) {
       const all = read('crewCodes_local');
+
       for (const [code, v] of Object.entries(all)) {
-        if (!v || String(v.crewId) === String(crewId) || Number(v.expires) <= Date.now()) {
+        if (
+          !v ||
+          String(v.crewId) === String(crewId) ||
+          Number(v.expires) <= Date.now()
+        ) {
           delete all[code];
         }
       }
+
       write('crewCodes_local', all);
     },
 
@@ -303,7 +354,9 @@ function localStore() {
     },
 
     enablePush() {
-      return Promise.reject(new Error('Для уведомлений требуется подключение к Firebase.'));
+      return Promise.reject(
+        new Error('Для уведомлений требуется подключение к Firebase.')
+      );
     },
 
     disablePush() {
@@ -318,6 +371,11 @@ function localStore() {
   return store;
 }
 
+
+// ======================================================
+// FIREBASE STORE
+// ======================================================
+
 async function firebaseStore() {
   const [{ initializeApp }, db, au] = await Promise.all([
     import(SDK + 'firebase-app.js'),
@@ -330,12 +388,222 @@ async function firebaseStore() {
   const auth = au.getAuth(app);
   const stateRef = db.ref(database, 'queueState');
 
-  let authCb = null, stateCb = null, photoCb = null, session = null;
-  let stateOff = null, offs = [], photoOffs = [], timer = null;
+  let authCb = null;
+  let stateCb = null;
+  let photoCb = null;
+  let session = null;
+
+  let stateOff = null;
+  let offs = [];
+  let photoOffs = [];
+  let timer = null;
+
   let messagingModule = null;
   let messagingInstance = null;
   let foregroundListenerReady = false;
   let pendingCodeLoginUid = null;
+
+
+  // ====================================================
+  // GOOGLE APPS SCRIPT BRIDGE ДЛЯ PUSH
+  // ====================================================
+
+  let backendFrame = null;
+  let backendReady = false;
+  let backendReadyPromise = null;
+  let backendRequests = new Map();
+  let backendListenerInstalled = false;
+
+  function backendMessageListener(event) {
+    if (!backendFrame) return;
+
+    const data = event.data;
+
+    if (!data || typeof data !== 'object') return;
+
+    // Мост сообщил, что готов принимать запросы.
+    if (data.type === 'OCHERED_BRIDGE_READY') {
+      backendReady = true;
+
+      if (backendReadyPromise) {
+        backendReadyPromise.resolve(true);
+      }
+
+      return;
+    }
+
+    // Ответ на ранее отправленный запрос.
+    if (data.type === 'OCHERED_RESPONSE') {
+      const requestId = data.requestId;
+
+      if (!requestId || !backendRequests.has(requestId)) return;
+
+      const request = backendRequests.get(requestId);
+      backendRequests.delete(requestId);
+
+      clearTimeout(request.timeout);
+
+      if (data.error) {
+        request.reject(new Error(String(data.error)));
+        return;
+      }
+
+      const result = data.result || {};
+
+      if (result.error) {
+        request.reject(new Error(String(result.error)));
+        return;
+      }
+
+      request.resolve(result);
+    }
+  }
+
+  function installBackendListener() {
+    if (backendListenerInstalled) return;
+
+    window.addEventListener('message', backendMessageListener);
+    backendListenerInstalled = true;
+  }
+
+  function connectBackend() {
+    if (backendReady && backendFrame) {
+      return Promise.resolve(true);
+    }
+
+    if (backendReadyPromise) {
+      return backendReadyPromise.promise;
+    }
+
+    installBackendListener();
+
+    backendReadyPromise = {};
+
+    backendReadyPromise.promise = new Promise((resolve, reject) => {
+      backendReadyPromise.resolve = resolve;
+      backendReadyPromise.reject = reject;
+
+      const frame = document.createElement('iframe');
+
+      frame.src = BACKEND_BRIDGE_URL;
+      frame.setAttribute('aria-hidden', 'true');
+      frame.tabIndex = -1;
+
+      frame.style.position = 'fixed';
+      frame.style.width = '1px';
+      frame.style.height = '1px';
+      frame.style.opacity = '0';
+      frame.style.pointerEvents = 'none';
+      frame.style.left = '-10px';
+      frame.style.bottom = '-10px';
+      frame.style.border = '0';
+
+      backendFrame = frame;
+      document.body.appendChild(frame);
+
+      const timeout = setTimeout(() => {
+        if (backendReady) return;
+
+        backendReady = false;
+
+        if (backendFrame) {
+          backendFrame.remove();
+          backendFrame = null;
+        }
+
+        if (backendReadyPromise) {
+          const pending = backendReadyPromise;
+          backendReadyPromise = null;
+          pending.reject(
+            new Error(
+              'Google Apps Script не ответил. Не удалось установить связь с backend.'
+            )
+          );
+        }
+      }, 20000);
+
+      const originalResolve = backendReadyPromise.resolve;
+
+      backendReadyPromise.resolve = value => {
+        clearTimeout(timeout);
+        originalResolve(value);
+      };
+    });
+
+    return backendReadyPromise.promise;
+  }
+
+  async function pushWorker(action, payload = {}) {
+    const user = auth.currentUser;
+
+    if (!user) {
+      throw new Error('Сначала войдите в аккаунт.');
+    }
+
+    const idToken = await user.getIdToken();
+
+    await connectBackend();
+
+    if (!backendFrame || !backendFrame.contentWindow) {
+      throw new Error('Не удалось подключиться к Google Apps Script.');
+    }
+
+    const requestId =
+      'req_' +
+      Date.now() +
+      '_' +
+      Math.random().toString(36).slice(2);
+
+    const result = await new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        backendRequests.delete(requestId);
+
+        reject(
+          new Error(
+            'Google Apps Script не ответил на запрос: ' + action
+          )
+        );
+      }, 30000);
+
+      backendRequests.set(requestId, {
+        resolve,
+        reject,
+        timeout
+      });
+
+      try {
+        backendFrame.contentWindow.postMessage(
+          {
+            type: 'OCHERED_REQUEST',
+            requestId,
+            payload: {
+              ...payload,
+              action,
+              idToken
+            }
+          },
+          '*'
+        );
+      } catch (e) {
+        clearTimeout(timeout);
+        backendRequests.delete(requestId);
+
+        reject(
+          new Error(
+            'Не удалось отправить запрос в Google Apps Script: ' +
+            ((e && e.message) || e)
+          )
+        );
+      }
+    });
+
+    return result;
+  }
+
+
+  // ====================================================
+  // FIREBASE DATABASE
+  // ====================================================
 
   function at(path) {
     return db.ref(database, path);
@@ -349,86 +617,88 @@ async function firebaseStore() {
 
   function deviceId() {
     let id = localStorage.getItem(PUSH_DEVICE_KEY);
+
     if (!id) {
       id = crypto.randomUUID
         ? crypto.randomUUID()
         : String(Date.now()) + '_' + Math.random().toString(36).slice(2);
+
       localStorage.setItem(PUSH_DEVICE_KEY, id);
     }
+
     return id;
   }
 
-  async function pushWorker(action, payload = {}) {
-    const user = auth.currentUser;
-    if (!user) throw new Error('Сначала войдите в аккаунт.');
 
-    const idToken = await user.getIdToken();
-    const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 15000);
-
-    let response;
-    try {
-      response = await fetch(PUSH_WORKER_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, idToken, ...payload }),
-        signal: ctrl.signal
-      });
-    } catch (e) {
-      throw new Error(
-        'ШАГ push-fetch: ' +
-        ((e && (e.name || '')) || '') + ' ' +
-        ((e && (e.message || '')) || e)
-      );
-    } finally {
-      clearTimeout(t);
-    }
-
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.error) {
-      throw new Error(data.error || ('Сервер уведомлений: HTTP ' + response.status));
-    }
-    return data;
-  }
+  // ====================================================
+  // FIREBASE MESSAGING
+  // ====================================================
 
   async function getMessagingApi() {
     try {
       if (!messagingModule) {
         messagingModule = await import(SDK + 'firebase-messaging.js');
       }
+
       if (!await messagingModule.isSupported()) {
         throw new Error('Этот браузер не поддерживает push-уведомления.');
       }
+
       if (!messagingInstance) {
         messagingInstance = messagingModule.getMessaging(app);
       }
+
       if (!foregroundListenerReady) {
         messagingModule.onMessage(messagingInstance, payload => {
-          window.dispatchEvent(new CustomEvent('crew-push-message', { detail: payload }));
+          window.dispatchEvent(
+            new CustomEvent('crew-push-message', { detail: payload })
+          );
         });
+
         foregroundListenerReady = true;
       }
+
       return messagingModule;
     } catch (e) {
       throw new Error(
         'ШАГ messaging: ' +
-        ((e && (e.code || e.name)) || '') + ' ' +
+        ((e && (e.code || e.name)) || '') +
+        ' ' +
         ((e && (e.message || '')) || e)
       );
     }
   }
 
+
+  // ====================================================
+  // РЕГИСТРАЦИЯ PUSH
+  // ====================================================
+
   async function registerPush() {
-    if (!session || session.role !== 'crew' || !auth.currentUser || !auth.currentUser.isAnonymous) {
-      throw new Error('Включить уведомления может только экипаж, вошедший по коду.');
+    if (
+      !session ||
+      session.role !== 'crew' ||
+      !auth.currentUser ||
+      !auth.currentUser.isAnonymous
+    ) {
+      throw new Error(
+        'Включить уведомления может только экипаж, вошедший по коду.'
+      );
     }
 
     const ios =
       /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      (
+        navigator.platform === 'MacIntel' &&
+        navigator.maxTouchPoints > 1
+      );
+
     const standalone =
       !!navigator.standalone ||
-      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+      (
+        window.matchMedia &&
+        window.matchMedia('(display-mode: standalone)').matches
+      );
 
     if (ios && !standalone) {
       throw new Error(
@@ -438,46 +708,78 @@ async function firebaseStore() {
     }
 
     if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-      throw new Error('Браузер не поддерживает уведомления. Обновите браузер или откройте приложение в Safari/Chrome.');
+      throw new Error(
+        'Браузер не поддерживает уведомления. Обновите браузер или откройте приложение в Safari/Chrome.'
+      );
     }
 
     const api = await getMessagingApi();
+
     let permission = Notification.permission;
+
     if (permission !== 'granted') {
       permission = await Notification.requestPermission();
     }
+
     if (permission !== 'granted') {
-      throw new Error('Разрешение на уведомления не выдано. Разрешите уведомления в настройках браузера.');
+      throw new Error(
+        'Разрешение на уведомления не выдано. Разрешите уведомления в настройках браузера.'
+      );
     }
 
     const swUrl = new URL('./firebase-messaging-sw.js', import.meta.url);
     const scope = new URL('./', import.meta.url).pathname;
 
     let registration;
+
     try {
-      registration = await navigator.serviceWorker.register(swUrl.href, { scope });
+      registration = await navigator.serviceWorker.register(swUrl.href, {
+        scope
+      });
+
       await Promise.race([
         navigator.serviceWorker.ready,
-        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout ready')), 15000))
+        new Promise((_, rej) =>
+          setTimeout(() => rej(new Error('timeout ready')), 15000)
+        )
       ]);
     } catch (e) {
-      throw new Error('ШАГ sw: ' + ((e && (e.code || e.name)) || '') + ' ' + ((e && (e.message || '')) || e));
+      throw new Error(
+        'ШАГ sw: ' +
+        ((e && (e.code || e.name)) || '') +
+        ' ' +
+        ((e && (e.message || '')) || e)
+      );
     }
 
     let token;
+
     try {
       token = await api.getToken(messagingInstance, {
         vapidKey: PUSH_VAPID_KEY,
         serviceWorkerRegistration: registration
       });
     } catch (e) {
-      throw new Error('ШАГ getToken: ' + ((e && (e.code || e.name)) || '') + ' ' + ((e && (e.message || '')) || e));
+      throw new Error(
+        'ШАГ getToken: ' +
+        ((e && (e.code || e.name)) || '') +
+        ' ' +
+        ((e && (e.message || '')) || e)
+      );
     }
 
-    if (!token) throw new Error('Firebase не выдал push-токен для этого устройства.');
+    if (!token) {
+      throw new Error('Firebase не выдал push-токен для этого устройства.');
+    }
 
     const ua = navigator.userAgent;
-    const platform = /iPhone|iPad|iPod/.test(ua) ? 'ios' : /Android/i.test(ua) ? 'android' : 'web';
+
+    const platform =
+      /iPhone|iPad|iPod/.test(ua)
+        ? 'ios'
+        : /Android/i.test(ua)
+          ? 'android'
+          : 'web';
 
     await pushWorker('push-register', {
       pushToken: token,
@@ -486,34 +788,63 @@ async function firebaseStore() {
     });
 
     localStorage.setItem('crewPushEnabled', '1');
+
     return { ok: true };
   }
 
+
+  // ====================================================
+  // ОТКЛЮЧЕНИЕ PUSH
+  // ====================================================
+
   async function unregisterPush() {
     localStorage.setItem('crewPushEnabled', '0');
-    if (!auth.currentUser || !session || session.role !== 'crew') return;
+
+    if (!auth.currentUser || !session || session.role !== 'crew') {
+      return;
+    }
 
     const id = deviceId();
+
     try {
-      await pushWorker('push-unregister', { deviceId: id });
+      await pushWorker('push-unregister', {
+        deviceId: id
+      });
     } catch (e) {
-      console.warn('Не удалось удалить регистрацию push-устройства', e);
+      console.warn(
+        'Не удалось удалить регистрацию push-устройства',
+        e
+      );
     }
+
     try {
       const api = await getMessagingApi();
-      if (messagingInstance) await api.deleteToken(messagingInstance);
+
+      if (messagingInstance) {
+        await api.deleteToken(messagingInstance);
+      }
     } catch (e) {
-      console.warn('Не удалось удалить локальный push-токен', e);
+      console.warn(
+        'Не удалось удалить локальный push-токен',
+        e
+      );
     }
   }
 
+
+  // ====================================================
+  // УДАЛЕНИЕ ЗАДАНИЯ
+  // ====================================================
+
   async function removeTask(id, crewId) {
     requireEditor();
+
     const taskId = safe(id);
     const updates = {};
 
     if (crewId !== undefined && crewId !== null) {
       const cid = safe(crewId);
+
       updates['crewTasks/' + cid + '/' + taskId] = null;
       updates['crewAccepted/' + cid + '/' + taskId] = null;
       updates['photoTasks/' + taskId] = null;
@@ -523,19 +854,28 @@ async function firebaseStore() {
         db.get(at('crewTasks')),
         db.get(at('crewAccepted'))
       ]);
+
       const tasks = tasksSnap.val() || {};
       const accepted = acceptedSnap.val() || {};
 
       for (const cid of Object.keys(tasks)) {
-        if (tasks[cid] && Object.prototype.hasOwnProperty.call(tasks[cid], taskId)) {
+        if (
+          tasks[cid] &&
+          Object.prototype.hasOwnProperty.call(tasks[cid], taskId)
+        ) {
           updates['crewTasks/' + safe(cid) + '/' + taskId] = null;
         }
       }
+
       for (const cid of Object.keys(accepted)) {
-        if (accepted[cid] && Object.prototype.hasOwnProperty.call(accepted[cid], taskId)) {
+        if (
+          accepted[cid] &&
+          Object.prototype.hasOwnProperty.call(accepted[cid], taskId)
+        ) {
           updates['crewAccepted/' + safe(cid) + '/' + taskId] = null;
         }
       }
+
       updates['photoTasks/' + taskId] = null;
       updates['photoAccepted/' + taskId] = null;
     }
@@ -543,15 +883,23 @@ async function firebaseStore() {
     await db.update(db.ref(database), updates);
   }
 
+
+  // ====================================================
+  // ОЧИСТКА ЗАДАНИЙ ЭКИПАЖА
+  // ====================================================
+
   async function clearCrewTasks(crewId) {
     requireEditor();
+
     const cid = safe(crewId);
     const updates = {};
+
     updates['crewTasks/' + cid] = null;
     updates['crewAccepted/' + cid] = null;
 
     const legacySnap = await db.get(at('photoTasks'));
     const legacyTasks = legacySnap.val() || {};
+
     for (const [id, task] of Object.entries(legacyTasks)) {
       if (task && safe(task.crewId) === cid) {
         updates['photoTasks/' + safe(id)] = null;
@@ -562,8 +910,14 @@ async function firebaseStore() {
     await db.update(db.ref(database), updates);
   }
 
+
+  // ====================================================
+  // ОЧИСТКА ВСЕХ ЗАДАНИЙ
+  // ====================================================
+
   async function clearTasks() {
     requireEditor();
+
     await db.update(db.ref(database), {
       crewTasks: null,
       crewAccepted: null,
@@ -572,29 +926,45 @@ async function firebaseStore() {
     });
   }
 
+
+  // ====================================================
+  // ОСТАНОВКА ПОДПИСОК
+  // ====================================================
+
   function stop() {
     if (stateOff) {
       stateOff();
       stateOff = null;
     }
+
     offs.forEach(f => f());
     offs = [];
+
     photoOffs.forEach(f => f());
     photoOffs = [];
+
     clearTimeout(timer);
     timer = null;
   }
+
+
+  // ====================================================
+  // НАБЛЮДЕНИЕ ЗА СОСТОЯНИЕМ ОЧЕРЕДИ
+  // ====================================================
 
   function watchState() {
     if (stateOff) {
       stateOff();
       stateOff = null;
     }
+
     if (!stateCb) return;
+
     if (!session || !session.role) {
       stateCb(null);
       return;
     }
+
     stateOff = db.onValue(
       stateRef,
       snap => {
@@ -605,36 +975,56 @@ async function firebaseStore() {
     );
   }
 
+
+  // ====================================================
+  // НАБЛЮДЕНИЕ ЗА ФОТОЗАДАНИЯМИ
+  // ====================================================
+
   function watchPhotos() {
     photoOffs.forEach(f => f());
     photoOffs = [];
+
     if (!photoCb) return;
 
     const role = session && session.role;
+
     for (const [kind, root] of [
       ['tasks', 'crewTasks'],
       ['accepted', 'crewAccepted']
     ]) {
       photoCb(kind, {});
+
       if (!role) continue;
 
       const own = role === 'crew';
-      const targetPath = own ? root + '/' + safe(session.crewId) : root;
+
+      const targetPath = own
+        ? root + '/' + safe(session.crewId)
+        : root;
 
       photoOffs.push(
         db.onValue(
           at(targetPath),
           snap => {
             const v = snap.val() || {};
+
             if (own) {
               photoCb(kind, v);
             } else {
               const flat = {};
+
               for (const [crewId, records] of Object.entries(v)) {
                 for (const [id, record] of Object.entries(records || {})) {
-                  flat[id] = Object.assign({ crewId: String(crewId), id: String(id) }, record || {});
+                  flat[id] = Object.assign(
+                    {
+                      crewId: String(crewId),
+                      id: String(id)
+                    },
+                    record || {}
+                  );
                 }
               }
+
               photoCb(kind, flat);
             }
           },
@@ -644,12 +1034,26 @@ async function firebaseStore() {
     }
   }
 
+
+  // ====================================================
+  // ОБНОВЛЕНИЕ СЕССИИ
+  // ====================================================
+
   function emit(u) {
     session = u;
-    if (authCb) authCb(u);
+
+    if (authCb) {
+      authCb(u);
+    }
+
     watchState();
     watchPhotos();
   }
+
+
+  // ====================================================
+  // ПРОВЕРКА АВТОРИЗАЦИИ
+  // ====================================================
 
   async function resolve(user) {
     stop();
@@ -660,6 +1064,7 @@ async function firebaseStore() {
 
     if (!user.isAnonymous) {
       const email = String(user.email || '').toLowerCase();
+
       const role = owners.includes(email)
         ? 'dispatcher'
         : email === DIRECTOR
@@ -679,20 +1084,32 @@ async function firebaseStore() {
     }
 
     try {
-      const code = (await db.get(at('sessions/' + user.uid + '/code'))).val();
+      const code = (
+        await db.get(at('sessions/' + user.uid + '/code'))
+      ).val();
+
       if (!code) {
         if (pendingCodeLoginUid === user.uid) return;
+
         await au.signOut(auth);
         return emit(null);
       }
 
-      const data = (await db.get(at('crewCodes/' + code))).val();
-      if (!data || !data.crewId || Number(data.expires) <= Date.now()) {
+      const data = (
+        await db.get(at('crewCodes/' + code))
+      ).val();
+
+      if (
+        !data ||
+        !data.crewId ||
+        Number(data.expires) <= Date.now()
+      ) {
         await au.signOut(auth);
         return emit(null);
       }
 
       const crewId = safe(data.crewId);
+
       stop();
 
       emit({
@@ -707,7 +1124,12 @@ async function firebaseStore() {
         typeof Notification !== 'undefined' &&
         Notification.permission === 'granted'
       ) {
-        registerPush().catch(e => console.warn('Не удалось обновить push-регистрацию', e));
+        registerPush().catch(e =>
+          console.warn(
+            'Не удалось обновить push-регистрацию',
+            e
+          )
+        );
       }
 
       offs.push(
@@ -715,7 +1137,12 @@ async function firebaseStore() {
           at('crewCodes/' + code),
           s => {
             const val = s.val();
-            if (!s.exists() || !val || Number(val.expires) <= Date.now()) {
+
+            if (
+              !s.exists() ||
+              !val ||
+              Number(val.expires) <= Date.now()
+            ) {
               au.signOut(auth);
             }
           },
@@ -723,19 +1150,33 @@ async function firebaseStore() {
         )
       );
 
-      timer = setTimeout(() => au.signOut(auth), Math.max(0, Number(data.expires) - Date.now()));
+      timer = setTimeout(
+        () => au.signOut(auth),
+        Math.max(0, Number(data.expires) - Date.now())
+      );
     } catch (e) {
       await au.signOut(auth);
       emit(null);
     }
   }
 
+
+  // ====================================================
+  // ПУБЛИЧНЫЙ ИНТЕРФЕЙС STORE
+  // ====================================================
+
   return {
     mode: 'firebase',
 
     getIdToken() {
       const user = auth.currentUser;
-      if (!user) return Promise.reject(new Error('Сначала войдите в аккаунт'));
+
+      if (!user) {
+        return Promise.reject(
+          new Error('Сначала войдите в аккаунт')
+        );
+      }
+
       return user.getIdToken();
     },
 
@@ -745,7 +1186,12 @@ async function firebaseStore() {
     },
 
     saveState(json) {
-      try { requireEditor(); } catch (e) { return Promise.reject(e); }
+      try {
+        requireEditor();
+      } catch (e) {
+        return Promise.reject(e);
+      }
+
       return db.set(stateRef, json);
     },
 
@@ -754,12 +1200,20 @@ async function firebaseStore() {
       watchPhotos();
     },
 
+    // -----------------------------------------------
+    // Добавление одного задания
+    // -----------------------------------------------
+
     async addTask(id, task) {
       requireEditor();
+
       const crewId = safe(task.crewId);
       const taskId = safe(id);
 
-      await db.set(at('crewTasks/' + crewId + '/' + taskId), { ...task, crewId });
+      await db.set(
+        at('crewTasks/' + crewId + '/' + taskId),
+        { ...task, crewId }
+      );
 
       if (auth.currentUser && !auth.currentUser.isAnonymous) {
         pushWorker('push-send', {
@@ -767,40 +1221,71 @@ async function firebaseStore() {
           title: 'Новое задание',
           body: 'Вам отправлено фото задания. Откройте приложение.',
           taskId: String(id)
-        }).catch(e => console.warn('Задание сохранено, но push не отправлен', e));
+        }).catch(e =>
+          console.warn(
+            'Задание сохранено, но push не отправлен',
+            e
+          )
+        );
       }
     },
 
+    // -----------------------------------------------
+    // Добавление нескольких заданий
+    // -----------------------------------------------
+
     async addTasks(items) {
       requireEditor();
+
       const updates = {};
       const notices = [];
 
       for (const item of items || []) {
-        if (!item || !item.id || !item.task || !item.task.crewId) {
+        if (
+          !item ||
+          !item.id ||
+          !item.task ||
+          !item.task.crewId
+        ) {
           throw new Error('Некорректное задание');
         }
+
         const crewId = safe(item.task.crewId);
         const taskId = safe(item.id);
-        updates['crewTasks/' + crewId + '/' + taskId] = { ...item.task, crewId };
+
+        updates['crewTasks/' + crewId + '/' + taskId] = {
+          ...item.task,
+          crewId
+        };
 
         const flights = (item.task.flights || [])
-          .map(f => [f.flight, f.destination].filter(Boolean).join(' '))
+          .map(f =>
+            [f.flight, f.destination]
+              .filter(Boolean)
+              .join(' ')
+          )
           .filter(Boolean);
 
         notices.push({
           crewId,
           taskId: String(item.id),
-          body: flights.length ? 'Назначено задание: ' + flights.join(', ') : 'Вам назначена новая работа'
+          body: flights.length
+            ? 'Назначено задание: ' + flights.join(', ')
+            : 'Вам назначена новая работа'
         });
       }
 
       if (!Object.keys(updates).length) return;
+
       await db.update(db.ref(database), updates);
 
       if (auth.currentUser && !auth.currentUser.isAnonymous) {
         const unique = new Map();
-        for (const n of notices) unique.set(n.crewId, n);
+
+        for (const n of notices) {
+          unique.set(n.crewId, n);
+        }
+
         Promise.allSettled(
           [...unique.values()].map(n =>
             pushWorker('push-send', {
@@ -814,77 +1299,216 @@ async function firebaseStore() {
       }
     },
 
+    // -----------------------------------------------
+    // Удаление фотографии задания
+    // -----------------------------------------------
+
     removeTaskPhoto(id, crewId) {
-      try { requireEditor(); } catch (e) { return Promise.reject(e); }
-      return db.update(at('crewTasks/' + safe(crewId) + '/' + safe(id)), {
-        url: null,
-        photoDeletedAt: Date.now()
-      });
+      try {
+        requireEditor();
+      } catch (e) {
+        return Promise.reject(e);
+      }
+
+      return db.update(
+        at('crewTasks/' + safe(crewId) + '/' + safe(id)),
+        {
+          url: null,
+          photoDeletedAt: Date.now()
+        }
+      );
     },
 
     removeTask,
     clearCrewTasks,
     clearTasks,
 
+    // -----------------------------------------------
+    // Принятие задания экипажем
+    // -----------------------------------------------
+
     acceptTask(id, crewId) {
       if (crewId === undefined || crewId === null) {
-        return Promise.reject(new Error('Не указан экипаж'));
+        return Promise.reject(
+          new Error('Не указан экипаж')
+        );
       }
+
       const cid = safe(crewId);
-      if (session && session.role === 'crew' && cid !== safe(session.crewId)) {
-        return Promise.reject(new Error('PERMISSION_DENIED'));
+
+      if (
+        session &&
+        session.role === 'crew' &&
+        cid !== safe(session.crewId)
+      ) {
+        return Promise.reject(
+          new Error('PERMISSION_DENIED')
+        );
       }
-      if (!session || (session.role !== 'crew' && session.role !== 'dispatcher')) {
-        return Promise.reject(new Error('PERMISSION_DENIED'));
+
+      if (
+        !session ||
+        (
+          session.role !== 'crew' &&
+          session.role !== 'dispatcher'
+        )
+      ) {
+        return Promise.reject(
+          new Error('PERMISSION_DENIED')
+        );
       }
+
       return db.runTransaction(
         at('crewAccepted/' + cid + '/' + safe(id)),
-        cur => (cur === null ? { at: db.serverTimestamp() } : undefined),
+        cur => (
+          cur === null
+            ? { at: db.serverTimestamp() }
+            : undefined
+        ),
         { applyLocally: false }
       );
     },
 
+    // -----------------------------------------------
+    // Получение активного кода экипажа
+    // -----------------------------------------------
+
     async getActiveCode(crewId) {
       requireEditor();
+
       crewId = safe(crewId);
-      const all = (await db.get(at('crewCodes'))).val() || {};
+
+      const all = (
+        await db.get(at('crewCodes'))
+      ).val() || {};
+
       const found = Object.entries(all)
-        .filter(([, data]) => data && safe(data.crewId) === crewId && Number(data.expires) > Date.now())
-        .sort((a, b) => Number(b[1].expires) - Number(a[1].expires))[0];
-      return found ? { code: found[0], expires: Number(found[1].expires) } : null;
+        .filter(([, data]) =>
+          data &&
+          safe(data.crewId) === crewId &&
+          Number(data.expires) > Date.now()
+        )
+        .sort((a, b) =>
+          Number(b[1].expires) - Number(a[1].expires)
+        )[0];
+
+      return found
+        ? {
+            code: found[0],
+            expires: Number(found[1].expires)
+          }
+        : null;
     },
+
+    // -----------------------------------------------
+    // Создание кода экипажа
+    // -----------------------------------------------
 
     async generateCode(crewId) {
       requireEditor();
+
       crewId = safe(crewId);
+
       await this.revokeCode(crewId);
-      const all = (await db.get(at('crewCodes'))).val() || {};
+
+      const all = (
+        await db.get(at('crewCodes'))
+      ).val() || {};
+
       let code;
+
       do {
-        code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 100000).padStart(5, '0');
+        code = String(
+          crypto.getRandomValues(new Uint32Array(1))[0] % 100000
+        ).padStart(5, '0');
       } while (all[code]);
+
       await db.set(at('crewCodes/' + code), {
         crewId,
         expires: Date.now() + 13 * 3600000
       });
+
       return code;
     },
 
+    // -----------------------------------------------
+    // Отзыв кода экипажа
+    // -----------------------------------------------
+
     async revokeCode(crewId) {
       requireEditor();
+
       crewId = safe(crewId);
-      const all = (await db.get(at('crewCodes'))).val() || {};
+
+      const all = (
+        await db.get(at('crewCodes'))
+      ).val() || {};
+
       await Promise.all(
         Object.keys(all)
-          .filter(c => safe(all[c].crewId) === crewId || all[c].expires < Date.now())
-          .map(c => db.remove(at('crewCodes/' + c)))
+          .filter(c =>
+            safe(all[c].crewId) === crewId ||
+            all[c].expires < Date.now()
+          )
+          .map(c =>
+            db.remove(at('crewCodes/' + c))
+          )
       );
     },
+
+    // -----------------------------------------------
+    // Авторизация
+    // -----------------------------------------------
 
     onAuth(cb) {
       authCb = cb;
       au.onAuthStateChanged(auth, resolve);
     },
+
+    login(name, pass) {
+      const email = name.includes('@')
+        ? name
+        : name.toLowerCase() + '@queue.local';
+
+      return au.signInWithEmailAndPassword(
+        auth,
+        email,
+        pass
+      );
+    },
+
+    // -----------------------------------------------
+    // Вход экипажа по пятизначному коду
+    // -----------------------------------------------
+
+    async loginCode(code) {
+      if (!/^\d{5}$/.test(code)) {
+        throw new Error('code');
+      }
+
+      const { user } = await au.signInAnonymously(auth);
+
+      pendingCodeLoginUid = user.uid;
+
+      try {
+        await db.set(
+          at('sessions/' + user.uid),
+          { code }
+        );
+      } catch (e) {
+        pendingCodeLoginUid = null;
+        await au.signOut(auth);
+        throw e;
+      }
+
+      pendingCodeLoginUid = null;
+
+      await resolve(user);
+    },
+
+    // -----------------------------------------------
+    // Управление push
+    // -----------------------------------------------
 
     enablePush() {
       return registerPush();
@@ -894,52 +1518,57 @@ async function firebaseStore() {
       return unregisterPush();
     },
 
+    // -----------------------------------------------
+    // Проверка прав
+    // -----------------------------------------------
+
     isEditor(u) {
       return !!u && u.role === 'dispatcher';
     },
 
-    login(name, pass) {
-      const email = name.includes('@') ? name : name.toLowerCase() + '@queue.local';
-      return au.signInWithEmailAndPassword(auth, email, pass);
-    },
-
-    async loginCode(code) {
-      if (!/^\d{5}$/.test(code)) throw new Error('code');
-      const { user } = await au.signInAnonymously(auth);
-      pendingCodeLoginUid = user.uid;
-      try {
-        await db.set(at('sessions/' + user.uid), { code });
-      } catch (e) {
-        pendingCodeLoginUid = null;
-        await au.signOut(auth);
-        throw e;
-      }
-      pendingCodeLoginUid = null;
-      await resolve(user);
-    },
+    // -----------------------------------------------
+    // Выход
+    // -----------------------------------------------
 
     async logout() {
       stop();
+
       if (session && session.role === 'crew') {
         await Promise.race([
           unregisterPush(),
           new Promise(r => setTimeout(r, 2500))
         ]);
       }
+
       await au.signOut(auth);
+
       emit(null);
     }
   };
 }
 
+
+// ======================================================
+// ЗАПУСК STORE
+// ======================================================
+
 (async () => {
   try {
-    window.Store = configured ? await firebaseStore() : localStore();
+    window.Store = configured
+      ? await firebaseStore()
+      : localStore();
   } catch (e) {
-    console.error('Не удалось подключить Firebase', e);
+    console.error(
+      'Не удалось подключить Firebase',
+      e
+    );
+
     window.Store = null;
   }
+
   if (window.Store) {
-    window.dispatchEvent(new Event('store-ready'));
+    window.dispatchEvent(
+      new Event('store-ready')
+    );
   }
 })();
