@@ -1970,40 +1970,131 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  }
 
  function normalizeAeroPayload(raw){
-  const root=(raw&&typeof raw.data==='object'&&raw.data)?raw.data:(raw&&typeof raw.flight==='object'&&raw.flight?raw.flight:raw||{});
-  const depObj=(root.departure&&typeof root.departure==='object')?root.departure:{};
-  const arrObj=(root.arrival&&typeof root.arrival==='object')?root.arrival:{};
-  const acObj=(root.aircraft&&typeof root.aircraft==='object')?root.aircraft:{};
-  const alObj=(root.airline&&typeof root.airline==='object')?root.airline:{};
+  const wrapper = raw || {};
 
-  const airline=safeText(root.airline_name||root.airlineName||alObj.name,typeof root.airline==='string'?root.airline:'');
-  const depAirport=safeText(root.departure_airport||root.dep_airport,extractAirportName(depObj));
-  const arrAirport=safeText(root.arrival_airport||root.arr_airport,extractAirportName(arrObj));
-  const routeName=safeText(root.route||root.route_name,(depAirport&&arrAirport)?(depAirport+' — '+arrAirport):'');
+  let root = wrapper;
 
-  const depSched=safeText(root.departure_scheduled,extractTimeField(depObj,['scheduledTime','scheduled']));
-  const depEst=safeText(root.departure_estimated||root.departure_revised,extractTimeField(depObj,['revisedTime','predictedTime','estimated']));
-  const depAct=safeText(root.departure_actual,extractTimeField(depObj,['runwayTime','actualTime','actual']));
+  if (Array.isArray(wrapper.flights)) {
+    root = wrapper.flights[0] || {};
+  } else if (wrapper.data && Array.isArray(wrapper.data.flights)) {
+    root = wrapper.data.flights[0] || {};
+  } else if (Array.isArray(wrapper)) {
+    root = wrapper[0] || {};
+  } else if (wrapper.data && typeof wrapper.data === 'object') {
+    root = wrapper.data;
+  } else if (wrapper.flight && typeof wrapper.flight === 'object') {
+    root = wrapper.flight;
+  }
 
-  const arrSched=safeText(root.arrival_scheduled,extractTimeField(arrObj,['scheduledTime','scheduled']));
-  const arrEst=safeText(root.arrival_estimated||root.arrival_revised,extractTimeField(arrObj,['revisedTime','predictedTime','estimated']));
-  const arrAct=safeText(root.arrival_actual,extractTimeField(arrObj,['runwayTime','actualTime','actual']));
+  const depObj = root.departure || {};
+  const arrObj = root.arrival || {};
+  const acObj = root.aircraft || {};
+  const alObj = root.airline || {};
 
-  const terminal=safeText(root.terminal||depObj.terminal||arrObj.terminal,'');
-  const gate=safeText(root.gate||depObj.gate||arrObj.gate,'');
-  const aircraft=safeText(root.aircraft_model||root.aircraftType||acObj.model,typeof root.aircraft==='string'?root.aircraft:'');
-  const registration=safeText(root.registration||acObj.reg,'');
-  const status=safeText(root.status_ru||root.flight_status||root.status,'');
+  const airline = safeText(
+    root.airline_name || root.airlineName || alObj.name,
+    typeof root.airline === 'string' ? root.airline : ''
+  );
 
-  const fetchedAtRaw=safeText(raw.fetched_at||root.fetched_at||raw.updated_at||root.updated_at,'');
-  const fromCache=Boolean(raw.cached||raw.from_cache||root.cached||root.from_cache);
+  const depAirport = safeText(
+    root.departure_airport || root.dep_airport,
+    extractAirportName(depObj)
+  );
+
+  const arrAirport = safeText(
+    root.arrival_airport || root.arr_airport,
+    extractAirportName(arrObj)
+  );
+
+  const routeName = safeText(
+    root.route || root.route_name,
+    (depAirport && arrAirport) ? depAirport + ' — ' + arrAirport : ''
+  );
+
+  const depSched = safeText(
+    root.departure_scheduled,
+    extractTimeField(depObj, ['scheduledTime', 'scheduled'])
+  );
+
+  const depEst = safeText(
+    root.departure_estimated || root.departure_revised,
+    extractTimeField(depObj, ['revisedTime', 'predictedTime', 'estimated'])
+  );
+
+  const depAct = safeText(
+    root.departure_actual,
+    extractTimeField(depObj, ['runwayTime', 'actualTime', 'actual'])
+  );
+
+  const arrSched = safeText(
+    root.arrival_scheduled,
+    extractTimeField(arrObj, ['scheduledTime', 'scheduled'])
+  );
+
+  const arrEst = safeText(
+    root.arrival_estimated || root.arrival_revised,
+    extractTimeField(arrObj, ['revisedTime', 'predictedTime', 'estimated'])
+  );
+
+  const arrAct = safeText(
+    root.arrival_actual,
+    extractTimeField(arrObj, ['runwayTime', 'actualTime', 'actual'])
+  );
+
+  const terminal = safeText(
+    root.terminal || depObj.terminal || arrObj.terminal,
+    ''
+  );
+
+  const gate = safeText(
+    root.gate || depObj.gate || arrObj.gate,
+    ''
+  );
+
+  const aircraft = safeText(
+    root.aircraft_model || root.aircraftType || acObj.model,
+    typeof root.aircraft === 'string' ? root.aircraft : ''
+  );
+
+  const registration = safeText(
+    root.registration || acObj.reg,
+    ''
+  );
+
+  const status = safeText(
+    root.status_ru || root.flight_status || root.status,
+    ''
+  );
+
+  const fetchedAtRaw = safeText(
+    wrapper.fetched_at || root.fetched_at ||
+    wrapper.updated_at || root.updated_at,
+    ''
+  );
+
+  const fromCache = Boolean(
+    wrapper.cached || wrapper.from_cache ||
+    root.cached || root.from_cache
+  );
 
   return {
-   airline,depAirport,arrAirport,routeName,
-   depSched,depEst,depAct,
-   arrSched,arrEst,arrAct,
-   terminal,gate,aircraft,registration,status,
-   fetchedAtRaw,fromCache
+    airline,
+    depAirport,
+    arrAirport,
+    routeName,
+    depSched,
+    depEst,
+    depAct,
+    arrSched,
+    arrEst,
+    arrAct,
+    terminal,
+    gate,
+    aircraft,
+    registration,
+    status,
+    fetchedAtRaw,
+    fromCache
   };
  }
 
