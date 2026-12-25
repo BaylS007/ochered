@@ -592,6 +592,57 @@ body[data-tab="board"] .app-header{display:none!important}
 .radar-meta-txt span{display:block;font-size:11.5px;color:#a9bdd8;line-height:1.15;margin-bottom:2px}
 .radar-meta-txt strong{display:block;font-size:14.5px;font-weight:750;color:#f4f7fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* Дополнительный блок AeroDataBox */
+.aero-actions{margin-top:14px;display:flex;gap:8px;align-items:center}
+.aero-btn{
+  width:100%;
+  min-height:42px;
+  padding:10px 14px;
+  border-radius:14px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  font-size:13.5px;
+  font-weight:750;
+  background:rgba(28,48,78,.72);
+  color:#dceaff;
+  border:1px solid rgba(145,185,235,.38);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10);
+  transition:background .18s ease,border-color .18s ease;
+}
+.aero-btn:hover:not(:disabled){background:rgba(40,68,110,.82);border-color:rgba(165,205,255,.58)}
+.aero-panel{
+  margin-top:12px;
+  padding:14px 13px;
+  border-radius:18px;
+  background:rgba(9,19,35,.72);
+  border:1px solid rgba(130,170,220,.30);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+}
+.aero-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.aero-panel-title{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#9cc3ff}
+.aero-pill{
+  padding:4px 9px;
+  border-radius:999px;
+  font-size:11.5px;
+  font-weight:700;
+  background:rgba(120,169,255,.16);
+  border:1px solid rgba(145,185,235,.35);
+  color:#dceaff;
+}
+.aero-pill.cache{background:rgba(93,220,157,.16);border-color:rgba(109,255,176,.45);color:#9effc8}
+.aero-pill.live{background:rgba(72,226,255,.16);border-color:rgba(116,238,255,.45);color:#b8f4ff}
+.aero-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.aero-cell{padding:8px 10px;border-radius:12px;background:rgba(18,32,54,.56);border:1px solid rgba(130,165,210,.20);min-width:0}
+.aero-cell span{display:block;font-size:11px;color:#9fb2cd;margin-bottom:2px}
+.aero-cell strong{display:block;font-size:13.5px;font-weight:700;color:#f4f7fb;overflow-wrap:anywhere}
+.aero-msg{padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.45;background:rgba(24,38,60,.72);border:1px solid rgba(135,170,215,.28);color:#dceaff}
+.aero-msg.err{background:rgba(92,28,42,.52);border-color:rgba(255,120,138,.48);color:#ffd5da}
+.aero-foot{margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:#9fb2cd}
+.aero-toggle-btn{padding:4px 9px;border-radius:9px;font-size:11.5px;font-weight:700;background:rgba(48,65,90,.65);color:#dceaff;border:1px solid rgba(145,185,235,.32)}
+@media(max-width:480px){.aero-grid{grid-template-columns:minmax(0,1fr)}}
+
 .radar-prev-wrap{margin-top:14px;margin-bottom:12px}
 .radar-prev-toggle{width:100%;min-height:46px;padding:11px 14px;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(16,29,49,.54);border:1px solid rgba(135,168,210,.3);color:#dce8fa;font-size:14px;font-weight:750;box-shadow:none}
 .radar-prev-toggle span:last-child{color:#9cc3ff;font-variant-numeric:tabular-nums}
@@ -1439,6 +1490,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
 (function(){
  const RADAR_GAS='https://script.google.com/macros/s/AKfycbxVN6DBv3c1i1GkH1MbQQsSBxq1DOA9QYa-ukcYvzGjLNXQOLFA-GI5-IXxPotURWzr/exec';
  const REFRESH_MS=45000;
+ const AERO_TIMEOUT_MS=20000;
  const ARRIVAL_IN_FLIGHT_WINDOW_MS=3.5*60*60*1000;
  const screen=document.getElementById('pulkovoBoardScreen');
  const form=document.getElementById('radarForm');
@@ -1460,6 +1512,10 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  let lastWarning='';
  let isFetching=false;
  let showPreviousFlights=false;
+
+ // Состояние AeroDataBox по уникальному ключу рейса (не сбрасывается при автообновлении радара)
+ const aeroCache=new Map();
+ const aeroInFlight=new Map();
 
  const META_ICONS={
   aircraft:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.2-1.1.7l-1.2 1.2 6.3 3.7-2.8 2.8-2.5-.5-1 1 3.3 2 2 3.3 1-1-.5-2.5 2.8-2.8 3.7 6.3 1.2-1.2c.5-.2.8-.6.7-1.1z"/></svg>',
@@ -1638,7 +1694,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    return targetTs!==null&&targetTs<=now;
   }
 
-  // arrival: если уже есть факт прилёта в прошлом — самолёт уже сел
   if(/(arrived|landed|completed|прибыл|совершил посадку|заверш)/.test(statusRaw))return false;
   if(actTs!==null&&actTs<=now)return false;
   if(targetTs===null)return false;
@@ -1682,6 +1737,23 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   }
   const m=s.match(/\b(\d{2}:\d{2})\b/);
   return m?(m[1]+' МСК'):s;
+ }
+
+ function fmtDateTime(v){
+  const s=safeText(v,'');
+  if(!s)return '—';
+  const d=new Date(s);
+  if(!isNaN(d.getTime())){
+   return d.toLocaleString('ru-RU',{
+    timeZone:'Europe/Moscow',
+    day:'2-digit',
+    month:'2-digit',
+    hour:'2-digit',
+    minute:'2-digit',
+    hour12:false
+   })+' МСК';
+  }
+  return fmtTime(s);
  }
 
  function fmtTimeOnly(v){
@@ -1803,6 +1875,272 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   return file?'logos/'+file:'';
  }
 
+ // ----- AeroDataBox: идентификация, JSONP, нормализация и рендер
+ function getFlightDateForAero(data){
+  const sched=safeText(data&&data.scheduled,'');
+  const m=sched.match(/^(\d{4}-\d{2}-\d{2})/);
+  if(m)return m[1];
+  if(lastQuery&&/^\d{4}-\d{2}-\d{2}$/.test(lastQuery.date))return lastQuery.date;
+  if(dateInput&&/^\d{4}-\d{2}-\d{2}$/.test(dateInput.value))return dateInput.value;
+  return isoByOffset(0);
+ }
+
+ function getAeroKey(data){
+  const dir=(safeText(data&&data.direction,'')||direction).toLowerCase();
+  const flight=safeText(data&&data.flight,'').toUpperCase();
+  const date=getFlightDateForAero(data);
+  const sched=safeText(data&&data.scheduled,'');
+  return [dir,flight,date,sched].join('|');
+ }
+
+ function getAeroEntry(key){
+  if(!aeroCache.has(key)){
+   aeroCache.set(key,{hasData:false,open:false,loading:false,status:'',message:'',payload:null,fetchedAtText:'',fromCache:false});
+  }
+  return aeroCache.get(key);
+ }
+
+ const aeroPending=new Map();
+ let aeroSeq=0;
+ window.radarAeroCallback=function(data,id){
+  const done=aeroPending.get(id);
+  if(done)done(null,data);
+ };
+
+ function jsonpAero(params,signal){
+  return new Promise((resolve,reject)=>{
+   if(signal&&signal.aborted){reject(new DOMException('Aborted','AbortError'));return}
+   const id=++aeroSeq;
+   const frame=document.createElement('iframe');
+   frame.hidden=true;
+   frame.setAttribute('aria-hidden','true');
+   const timer=setTimeout(()=>finish(new Error('Превышено время ожидания ответа AeroDataBox.')),AERO_TIMEOUT_MS);
+   const onAbort=()=>finish(new DOMException('Aborted','AbortError'));
+   function finish(err,data){
+    if(!aeroPending.delete(id))return;
+    clearTimeout(timer);
+    if(signal)signal.removeEventListener('abort',onAbort);
+    setTimeout(()=>frame.remove(),0);
+    if(err)reject(err);else resolve(data);
+   }
+   aeroPending.set(id,finish);
+   if(signal)signal.addEventListener('abort',onAbort);
+   document.body.appendChild(frame);
+   frame.contentWindow.radarAeroCallback=data=>window.radarAeroCallback(data,id);
+   const doc=frame.contentDocument;
+   const script=doc.createElement('script');
+   script.onload=()=>finish(new Error('Сервер AeroDataBox вернул неожиданный ответ.'));
+   script.onerror=()=>finish(new Error('Нет связи с сервером AeroDataBox. Проверьте интернет.'));
+   const qs='?action=aero'
+    +'&flight='+encodeURIComponent(params.flight)
+    +'&date='+encodeURIComponent(params.date)
+    +'&direction='+encodeURIComponent(params.direction)
+    +(params.force?'&force=1':'')
+    +'&callback=radarAeroCallback';
+   script.src=RADAR_GAS+qs;
+   (doc.head||doc.documentElement).appendChild(script);
+  });
+ }
+
+ function extractAirportName(obj){
+  if(!obj)return '';
+  if(typeof obj==='string')return obj.trim();
+  if(typeof obj==='object'){
+   const airport=obj.airport||obj;
+   const name=safeText(airport.name||airport.municipalityName||airport.shortName,'');
+   const iata=safeText(airport.iata||airport.icao,'');
+   if(name&&iata)return name+' ('+iata+')';
+   return name||iata||'';
+  }
+  return '';
+ }
+
+ function extractTimeField(obj,keys){
+  if(!obj||typeof obj!=='object')return '';
+  for(const k of keys){
+   const val=obj[k];
+   if(!val)continue;
+   if(typeof val==='string'&&val.trim())return val.trim();
+   if(typeof val==='object'){
+    const t=safeText(val.local||val.utc||val.time,'');
+    if(t)return t;
+   }
+  }
+  return '';
+ }
+
+ function normalizeAeroPayload(raw){
+  const root=(raw&&typeof raw.data==='object'&&raw.data)?raw.data:(raw&&typeof raw.flight==='object'&&raw.flight?raw.flight:raw||{});
+  const depObj=(root.departure&&typeof root.departure==='object')?root.departure:{};
+  const arrObj=(root.arrival&&typeof root.arrival==='object')?root.arrival:{};
+  const acObj=(root.aircraft&&typeof root.aircraft==='object')?root.aircraft:{};
+  const alObj=(root.airline&&typeof root.airline==='object')?root.airline:{};
+
+  const airline=safeText(root.airline_name||root.airlineName||alObj.name,typeof root.airline==='string'?root.airline:'');
+  const depAirport=safeText(root.departure_airport||root.dep_airport,extractAirportName(depObj));
+  const arrAirport=safeText(root.arrival_airport||root.arr_airport,extractAirportName(arrObj));
+  const routeName=safeText(root.route||root.route_name,(depAirport&&arrAirport)?(depAirport+' — '+arrAirport):'');
+
+  const depSched=safeText(root.departure_scheduled,extractTimeField(depObj,['scheduledTime','scheduled']));
+  const depEst=safeText(root.departure_estimated||root.departure_revised,extractTimeField(depObj,['revisedTime','predictedTime','estimated']));
+  const depAct=safeText(root.departure_actual,extractTimeField(depObj,['runwayTime','actualTime','actual']));
+
+  const arrSched=safeText(root.arrival_scheduled,extractTimeField(arrObj,['scheduledTime','scheduled']));
+  const arrEst=safeText(root.arrival_estimated||root.arrival_revised,extractTimeField(arrObj,['revisedTime','predictedTime','estimated']));
+  const arrAct=safeText(root.arrival_actual,extractTimeField(arrObj,['runwayTime','actualTime','actual']));
+
+  const terminal=safeText(root.terminal||depObj.terminal||arrObj.terminal,'');
+  const gate=safeText(root.gate||depObj.gate||arrObj.gate,'');
+  const aircraft=safeText(root.aircraft_model||root.aircraftType||acObj.model,typeof root.aircraft==='string'?root.aircraft:'');
+  const registration=safeText(root.registration||acObj.reg,'');
+  const status=safeText(root.status_ru||root.flight_status||root.status,'');
+
+  const fetchedAtRaw=safeText(raw.fetched_at||root.fetched_at||raw.updated_at||root.updated_at,'');
+  const fromCache=Boolean(raw.cached||raw.from_cache||root.cached||root.from_cache);
+
+  return {
+   airline,depAirport,arrAirport,routeName,
+   depSched,depEst,depAct,
+   arrSched,arrEst,arrAct,
+   terminal,gate,aircraft,registration,status,
+   fetchedAtRaw,fromCache
+  };
+ }
+
+ function aeroErrorMessage(code,rawMsg){
+  const custom=safeText(rawMsg,'');
+  switch(code){
+   case 'not_found':return 'Рейс не найден в AeroDataBox.';
+   case 'limit':return 'Исчерпан лимит запросов AeroDataBox.';
+   case 'config_error':return 'Сервис AeroDataBox не настроен (отсутствует ключ на сервере).';
+   case 'invalid_request':return custom||'Некорректный запрос к AeroDataBox.';
+   case 'api_error':return custom||'Ошибка ответа API AeroDataBox.';
+   default:return custom||'Не удалось получить данные AeroDataBox.';
+  }
+ }
+
+ function updateAeroDomForKey(key){
+  if(!resultEl)return;
+  const entry=getAeroEntry(key);
+  const cards=resultEl.querySelectorAll('.radar-result-card');
+  cards.forEach(card=>{
+   if(card.dataset.aeroKey!==key)return;
+   const btn=card.querySelector('.aero-btn');
+   const panel=card.querySelector('.aero-panel');
+   if(btn){
+    btn.disabled=entry.loading;
+    if(entry.loading)btn.textContent='Загрузка AeroDataBox…';
+    else btn.textContent=entry.hasData?'Обновить данные AeroDataBox':'Дополнительные данные AeroDataBox';
+   }
+   if(!panel)return;
+   if(!entry.open&&!entry.loading){
+    panel.hidden=true;
+    panel.innerHTML='';
+    return;
+   }
+   panel.hidden=false;
+   panel.innerHTML=renderAeroPanelHtml(entry,key);
+   const toggle=panel.querySelector('.aero-toggle-btn');
+   if(toggle){
+    toggle.onclick=()=>{
+     entry.open=!entry.open;
+     updateAeroDomForKey(key);
+    };
+   }
+  });
+ }
+
+ function renderAeroPanelHtml(entry,key){
+  if(entry.loading){
+   return '<div class="aero-msg">Запрашиваем дополнительные данные AeroDataBox…</div>';
+  }
+  const p=entry.payload;
+  const badgeHtml=entry.hasData
+   ?('<span class="aero-pill '+(entry.fromCache?'cache':'live')+'">'+(entry.fromCache?'Из кэша':'Актуальный ответ')+'</span>')
+   :'';
+  const fetchedText=entry.fetchedAtText||(p&&p.fetchedAtRaw?fmtDateTime(p.fetchedAtRaw):'—');
+  const footHtml='<div class="aero-foot">'
+   +'<span>Получено: '+escapeHtml(fetchedText)+'</span>'
+   +'<button type="button" class="aero-toggle-btn">'+(entry.open?'Скрыть':'Развернуть')+'</button>'
+   +'</div>';
+
+  if(!entry.hasData||!p){
+   return '<div class="aero-panel-head"><span class="aero-panel-title">AeroDataBox</span>'+badgeHtml+'</div>'
+    +'<div class="aero-msg err">'+escapeHtml(entry.message||'Данные не получены.')+'</div>'
+    +footHtml;
+  }
+
+  const cells=[
+   ['Авиакомпания',p.airline],
+   ['Аэропорт вылета',p.depAirport],
+   ['Аэропорт прибытия',p.arrAirport],
+   ['Маршрут',p.routeName],
+   ['Вылет по расписанию',p.depSched?fmtTime(p.depSched):''],
+   ['Расчётный вылет',p.depEst?fmtTime(p.depEst):''],
+   ['Фактический вылет',p.depAct?fmtTime(p.depAct):''],
+   ['Прилёт по расписанию',p.arrSched?fmtTime(p.arrSched):''],
+   ['Расчётный прилёт',p.arrEst?fmtTime(p.arrEst):''],
+   ['Фактический прилёт',p.arrAct?fmtTime(p.arrAct):''],
+   ['Терминал',p.terminal],
+   ['Выход на посадку',p.gate],
+   ['Тип самолёта',p.aircraft],
+   ['Регистрационный номер',p.registration],
+   ['Статус рейса',p.status],
+   ['Источник',entry.fromCache?'Из кэша':'Напрямую из API']
+  ].filter(([,v])=>Boolean(v));
+
+  const gridHtml=cells.length
+   ?('<div class="aero-grid">'+cells.map(([l,v])=>'<div class="aero-cell"><span>'+escapeHtml(l)+'</span><strong>'+escapeHtml(v)+'</strong></div>').join('')+'</div>')
+   :'<div class="aero-msg">Дополнительные поля отсутствуют.</div>';
+
+  const errNote=entry.message?'<div class="aero-msg err" style="margin-bottom:8px">'+escapeHtml(entry.message)+'</div>':'';
+  return '<div class="aero-panel-head"><span class="aero-panel-title">AeroDataBox</span>'+badgeHtml+'</div>'
+   +errNote+gridHtml+footHtml;
+ }
+
+ async function triggerAeroRequest(key,flightNo,dateStr,dirStr){
+  if(aeroInFlight.has(key))return;
+  const entry=getAeroEntry(key);
+  const isRefresh=entry.hasData;
+  const ctrl=new AbortController();
+  aeroInFlight.set(key,ctrl);
+  entry.loading=true;
+  entry.open=true;
+  entry.message='';
+  updateAeroDomForKey(key);
+
+  try{
+   const resp=await jsonpAero({
+    flight:flightNo,
+    date:dateStr,
+    direction:dirStr,
+    force:isRefresh
+   },ctrl.signal);
+
+   const status=safeText(resp&&resp.status,'').toLowerCase();
+   if(status==='ok'){
+    entry.hasData=true;
+    entry.status='ok';
+    entry.message='';
+    entry.payload=normalizeAeroPayload(resp);
+    entry.fromCache=Boolean(resp.cached||resp.from_cache||entry.payload.fromCache);
+    entry.fetchedAtText=entry.payload.fetchedAtRaw?fmtDateTime(entry.payload.fetchedAtRaw):formatMskNow();
+   }else{
+    const code=status||'api_error';
+    entry.status=code;
+    entry.message=aeroErrorMessage(code,resp&&(resp.message||resp.error));
+   }
+  }catch(err){
+   if(err&&err.name==='AbortError')return;
+   entry.status='api_error';
+   entry.message=(err&&err.message)||'Ошибка при обращении к AeroDataBox.';
+  }finally{
+   aeroInFlight.delete(key);
+   entry.loading=false;
+   updateAeroDomForKey(key);
+  }
+ }
+
  function renderFlight(data,qText){
   const dir=safeText(data.direction,'')||direction;
   const isDep=dir==='departure';
@@ -1833,7 +2171,14 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    [META_ICONS.time,'Обновлено',escapeHtml(updated)]
   ];
 
-  return '<div class="radar-result-card'+(inFlight?' in-flight':'')+'"'+(airlineLogo?'':' data-no-logo="1"')+'>'
+  const aeroKey=getAeroKey(data);
+  const aeroDate=getFlightDateForAero(data);
+  const entry=getAeroEntry(aeroKey);
+  const btnText=entry.loading?'Загрузка AeroDataBox…':(entry.hasData?'Обновить данные AeroDataBox':'Дополнительные данные AeroDataBox');
+  const showPanel=entry.open||entry.loading;
+  const panelHtml=showPanel?renderAeroPanelHtml(entry,aeroKey):'';
+
+  return '<div class="radar-result-card'+(inFlight?' in-flight':'')+'"'+(airlineLogo?'':' data-no-logo="1"')+' data-aero-key="'+escapeHtml(aeroKey)+'" data-aero-flight="'+escapeHtml(flightNo)+'" data-aero-date="'+escapeHtml(aeroDate)+'" data-aero-dir="'+escapeHtml(dir)+'">'
    +'<div class="radar-top">'
     +'<div class="'+frameClass+'"'+logoStyle+'>'
      +'<div class="radar-brand-copy"><div class="radar-flight">'+escapeHtml(flightNo)+'</div><div class="radar-airline">'+escapeHtml(airline)+'</div></div>'
@@ -1851,7 +2196,37 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
     +'<div class="radar-box"><small>Фактическое</small><strong>'+escapeHtml(fmtTimeOnly(data.actual))+'</strong><span class="radar-tz">МСК</span></div>'
    +'</div>'
    +'<div class="radar-meta">'+meta.map(([ico,l,v])=>'<div class="radar-meta-item"><span class="radar-meta-ico" aria-hidden="true">'+ico+'</span><div class="radar-meta-txt"><span>'+escapeHtml(l)+'</span><strong>'+v+'</strong></div></div>').join('')+'</div>'
+   +'<div class="aero-actions"><button type="button" class="aero-btn"'+(entry.loading?' disabled':'')+'>'+escapeHtml(btnText)+'</button></div>'
+   +'<div class="aero-panel"'+(showPanel?'':' hidden')+'>'+panelHtml+'</div>'
    +'</div>';
+ }
+
+ function bindAeroHandlers(){
+  if(!resultEl)return;
+  resultEl.querySelectorAll('.radar-result-card').forEach(card=>{
+   const key=card.dataset.aeroKey;
+   const flightNo=card.dataset.aeroFlight;
+   const dateStr=card.dataset.aeroDate;
+   const dirStr=card.dataset.aeroDir||direction;
+   const btn=card.querySelector('.aero-btn');
+   if(btn&&key){
+    btn.onclick=e=>{
+     e.preventDefault();
+     e.stopPropagation();
+     triggerAeroRequest(key,flightNo,dateStr,dirStr);
+    };
+   }
+   const toggle=card.querySelector('.aero-toggle-btn');
+   if(toggle&&key){
+    toggle.onclick=e=>{
+     e.preventDefault();
+     e.stopPropagation();
+     const entry=getAeroEntry(key);
+     entry.open=!entry.open;
+     updateAeroDomForKey(key);
+    };
+   }
+  });
  }
 
  function renderCards(){
@@ -1905,6 +2280,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
     renderCards();
    };
   }
+  bindAeroHandlers();
  }
 
  function extractResults(data){
@@ -1916,8 +2292,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  }
 
  // ----- JSONP к Google Apps Script
- // Имя callback всегда одно, поэтому каждый <script> выполняется в своём скрытом iframe:
- // так ответы параллельных и отменённых запросов не перепутываются.
  const jsonpPending=new Map();
  let jsonpSeq=0;
  window.radarPulkovoCallback=function(data,id){
@@ -1936,7 +2310,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    function finish(err,data){
     if(!jsonpPending.delete(id))return;
     signal.removeEventListener('abort',onAbort);
-    setTimeout(()=>frame.remove(),0); // удаляет iframe вместе с <script>
+    setTimeout(()=>frame.remove(),0);
     if(err)reject(err);else resolve(data);
    }
    jsonpPending.set(id,finish);
