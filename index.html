@@ -593,9 +593,9 @@ body[data-tab="board"] .app-header{display:none!important}
 .radar-meta-txt strong{display:block;font-size:14.5px;font-weight:750;color:#f4f7fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Дополнительный блок AeroDataBox */
-.aero-actions{margin-top:14px;display:flex;gap:8px;align-items:center}
+.aero-actions{margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .aero-btn{
-  width:100%;
+  flex:1 1 auto;
   min-height:42px;
   padding:10px 14px;
   border-radius:14px;
@@ -612,6 +612,16 @@ body[data-tab="board"] .app-header{display:none!important}
   transition:background .18s ease,border-color .18s ease;
 }
 .aero-btn:hover:not(:disabled){background:rgba(40,68,110,.82);border-color:rgba(165,205,255,.58)}
+.aero-expand-btn{
+  min-height:42px;
+  padding:10px 12px;
+  border-radius:14px;
+  font-size:12.5px;
+  font-weight:750;
+  background:rgba(18,32,54,.72);
+  color:#9cc3ff;
+  border:1px solid rgba(145,185,235,.30);
+}
 .aero-panel{
   margin-top:12px;
   padding:14px 13px;
@@ -1875,7 +1885,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   return file?'logos/'+file:'';
  }
 
- // ----- AeroDataBox: идентификация, JSONP, нормализация и рендер
+ // ----- AeroDataBox: идентификация, JSONP, перевод статуса, нормализация и рендер
  function getFlightDateForAero(data){
   const sched=safeText(data&&data.scheduled,'');
   const m=sched.match(/^(\d{4}-\d{2}-\d{2})/);
@@ -1969,21 +1979,53 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   return '';
  }
 
+ function translateAeroStatus(rawStatus){
+  const s=safeText(rawStatus,'');
+  if(!s)return '';
+  const key=s.toLowerCase().replace(/[\s_-]+/g,'');
+  // Игнорируем технический статус ответа скрипта
+  if(key==='ok')return '';
+  const map={
+   scheduled:'По расписанию',
+   expected:'Ожидается',
+   checkin:'Регистрация',
+   boarding:'Посадка',
+   gateclosed:'Посадка закончена',
+   departed:'Вылетел',
+   active:'В полёте',
+   enroute:'В полёте',
+   airborne:'В полёте',
+   inflight:'В полёте',
+   approaching:'Подлетает',
+   arrived:'Прибыл',
+   landed:'Прибыл',
+   canceled:'Отменён',
+   cancelled:'Отменён',
+   delayed:'Задержан',
+   diverted:'Ушёл на запасной аэродром',
+   unknown:'Статус не указан',
+   canceleduncertain:'Отменён (уточняется)',
+   cancelleduncertain:'Отменён (уточняется)'
+  };
+  return map[key]||s;
+ }
+
  function normalizeAeroPayload(raw){
   const wrapper = raw || {};
+  let root = null;
 
-  let root = wrapper;
-
-  if (Array.isArray(wrapper.flights)) {
-    root = wrapper.flights[0] || {};
-  } else if (wrapper.data && Array.isArray(wrapper.data.flights)) {
-    root = wrapper.data.flights[0] || {};
-  } else if (Array.isArray(wrapper)) {
-    root = wrapper[0] || {};
-  } else if (wrapper.data && typeof wrapper.data === 'object') {
+  if (Array.isArray(wrapper.flights) && wrapper.flights.length) {
+    root = wrapper.flights[0];
+  } else if (wrapper.data && Array.isArray(wrapper.data.flights) && wrapper.data.flights.length) {
+    root = wrapper.data.flights[0];
+  } else if (Array.isArray(wrapper) && wrapper.length) {
+    root = wrapper[0];
+  } else if (wrapper.data && typeof wrapper.data === 'object' && !Array.isArray(wrapper.data)) {
     root = wrapper.data;
   } else if (wrapper.flight && typeof wrapper.flight === 'object') {
     root = wrapper.flight;
+  } else {
+    root = wrapper;
   }
 
   const depObj = root.departure || {};
@@ -1996,6 +2038,11 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
     typeof root.airline === 'string' ? root.airline : ''
   );
 
+  const flightNumber = safeText(
+    root.number || root.flight_number || root.flightNumber || (typeof root.flight === 'string' ? root.flight : ''),
+    ''
+  );
+
   const depAirport = safeText(
     root.departure_airport || root.dep_airport,
     extractAirportName(depObj)
@@ -2004,11 +2051,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   const arrAirport = safeText(
     root.arrival_airport || root.arr_airport,
     extractAirportName(arrObj)
-  );
-
-  const routeName = safeText(
-    root.route || root.route_name,
-    (depAirport && arrAirport) ? depAirport + ' — ' + arrAirport : ''
   );
 
   const depSched = safeText(
@@ -2061,10 +2103,12 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
     ''
   );
 
-  const status = safeText(
-    root.status_ru || root.flight_status || root.status,
+  // Не читаем технический wrapper.status === 'ok' как статус рейса
+  const rawFlightStatus = safeText(
+    root.status_ru || root.flight_status || (root !== wrapper ? root.status : ''),
     ''
   );
+  const status = translateAeroStatus(rawFlightStatus);
 
   const fetchedAtRaw = safeText(
     wrapper.fetched_at || root.fetched_at ||
@@ -2079,9 +2123,9 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
 
   return {
     airline,
+    flightNumber,
     depAirport,
     arrAirport,
-    routeName,
     depSched,
     depEst,
     depAct,
@@ -2117,11 +2161,15 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   cards.forEach(card=>{
    if(card.dataset.aeroKey!==key)return;
    const btn=card.querySelector('.aero-btn');
+   const expandBtn=card.querySelector('.aero-expand-btn');
    const panel=card.querySelector('.aero-panel');
    if(btn){
     btn.disabled=entry.loading;
     if(entry.loading)btn.textContent='Загрузка AeroDataBox…';
     else btn.textContent=entry.hasData?'Обновить данные AeroDataBox':'Дополнительные данные AeroDataBox';
+   }
+   if(expandBtn){
+    expandBtn.hidden=!entry.hasData||entry.open||entry.loading;
    }
    if(!panel)return;
    if(!entry.open&&!entry.loading){
@@ -2163,26 +2211,25 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
 
   const cells=[
    ['Авиакомпания',p.airline],
+   ['Номер рейса',p.flightNumber],
    ['Аэропорт вылета',p.depAirport],
-   ['Аэропорт прибытия',p.arrAirport],
-   ['Маршрут',p.routeName],
-   ['Вылет по расписанию',p.depSched?fmtTime(p.depSched):''],
-   ['Расчётный вылет',p.depEst?fmtTime(p.depEst):''],
-   ['Фактический вылет',p.depAct?fmtTime(p.depAct):''],
-   ['Прилёт по расписанию',p.arrSched?fmtTime(p.arrSched):''],
-   ['Расчётный прилёт',p.arrEst?fmtTime(p.arrEst):''],
-   ['Фактический прилёт',p.arrAct?fmtTime(p.arrAct):''],
+   ['Аэропорт прилёта',p.arrAirport],
+   ['Плановое время вылета',p.depSched?fmtTime(p.depSched):''],
+   ['Расчётное время вылета',p.depEst?fmtTime(p.depEst):''],
+   ['Фактическое время вылета',p.depAct?fmtTime(p.depAct):''],
+   ['Плановое время прилёта',p.arrSched?fmtTime(p.arrSched):''],
+   ['Расчётное время прилёта',p.arrEst?fmtTime(p.arrEst):''],
+   ['Фактическое время прилёта',p.arrAct?fmtTime(p.arrAct):''],
    ['Терминал',p.terminal],
-   ['Выход на посадку',p.gate],
-   ['Тип самолёта',p.aircraft],
+   ['Выход на посадку (Gate)',p.gate],
+   ['Тип/модель ВС',p.aircraft],
    ['Регистрационный номер',p.registration],
-   ['Статус рейса',p.status],
-   ['Источник',entry.fromCache?'Из кэша':'Напрямую из API']
+   ['Статус рейса',p.status]
   ].filter(([,v])=>Boolean(v));
 
   const gridHtml=cells.length
    ?('<div class="aero-grid">'+cells.map(([l,v])=>'<div class="aero-cell"><span>'+escapeHtml(l)+'</span><strong>'+escapeHtml(v)+'</strong></div>').join('')+'</div>')
-   :'<div class="aero-msg">Дополнительные поля отсутствуют.</div>';
+   :'<div class="aero-msg">Дополнительные поля рейса отсутствуют в ответе AeroDataBox.</div>';
 
   const errNote=entry.message?'<div class="aero-msg err" style="margin-bottom:8px">'+escapeHtml(entry.message)+'</div>':'';
   return '<div class="aero-panel-head"><span class="aero-panel-title">AeroDataBox</span>'+badgeHtml+'</div>'
@@ -2267,6 +2314,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   const entry=getAeroEntry(aeroKey);
   const btnText=entry.loading?'Загрузка AeroDataBox…':(entry.hasData?'Обновить данные AeroDataBox':'Дополнительные данные AeroDataBox');
   const showPanel=entry.open||entry.loading;
+  const showExpandBtn=entry.hasData&&!entry.open&&!entry.loading;
   const panelHtml=showPanel?renderAeroPanelHtml(entry,aeroKey):'';
 
   return '<div class="radar-result-card'+(inFlight?' in-flight':'')+'"'+(airlineLogo?'':' data-no-logo="1"')+' data-aero-key="'+escapeHtml(aeroKey)+'" data-aero-flight="'+escapeHtml(flightNo)+'" data-aero-date="'+escapeHtml(aeroDate)+'" data-aero-dir="'+escapeHtml(dir)+'">'
@@ -2287,7 +2335,10 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
     +'<div class="radar-box"><small>Фактическое</small><strong>'+escapeHtml(fmtTimeOnly(data.actual))+'</strong><span class="radar-tz">МСК</span></div>'
    +'</div>'
    +'<div class="radar-meta">'+meta.map(([ico,l,v])=>'<div class="radar-meta-item"><span class="radar-meta-ico" aria-hidden="true">'+ico+'</span><div class="radar-meta-txt"><span>'+escapeHtml(l)+'</span><strong>'+v+'</strong></div></div>').join('')+'</div>'
-   +'<div class="aero-actions"><button type="button" class="aero-btn"'+(entry.loading?' disabled':'')+'>'+escapeHtml(btnText)+'</button></div>'
+   +'<div class="aero-actions">'
+    +'<button type="button" class="aero-btn"'+(entry.loading?' disabled':'')+'>'+escapeHtml(btnText)+'</button>'
+    +'<button type="button" class="aero-expand-btn"'+(showExpandBtn?'':' hidden')+'>Показать</button>'
+   +'</div>'
    +'<div class="aero-panel"'+(showPanel?'':' hidden')+'>'+panelHtml+'</div>'
    +'</div>';
  }
@@ -2305,6 +2356,16 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
      e.preventDefault();
      e.stopPropagation();
      triggerAeroRequest(key,flightNo,dateStr,dirStr);
+    };
+   }
+   const expandBtn=card.querySelector('.aero-expand-btn');
+   if(expandBtn&&key){
+    expandBtn.onclick=e=>{
+     e.preventDefault();
+     e.stopPropagation();
+     const entry=getAeroEntry(key);
+     entry.open=true;
+     updateAeroDomForKey(key);
     };
    }
    const toggle=card.querySelector('.aero-toggle-btn');
