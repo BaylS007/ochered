@@ -1523,7 +1523,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  let isFetching=false;
  let showPreviousFlights=false;
 
- // Состояние AeroDataBox по уникальному ключу рейса (не сбрасывается при автообновлении радара)
  const aeroCache=new Map();
  const aeroInFlight=new Map();
 
@@ -1670,15 +1669,22 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   })+' МСК';
  }
 
- function parseMskDate(v){
+ function parseFlightTimeToMskMs(v,baseDateIso){
   const s=safeText(v,'');
   if(!s)return null;
   let iso=s;
   if(/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/.test(s)&&!/(?:Z|[+-]\d{2}:?\d{2})$/i.test(s)){
    iso=s.replace(' ','T')+'+03:00';
+  }else if(/^\d{1,2}:\d{2}$/.test(s)){
+   const base=(baseDateIso||(lastQuery&&lastQuery.date)||(dateInput&&dateInput.value)||isoByOffset(0));
+   iso=base+'T'+s.padStart(5,'0')+':00+03:00';
   }
   const ts=Date.parse(iso);
   return Number.isFinite(ts)?ts:null;
+ }
+
+ function parseMskDate(v){
+  return parseFlightTimeToMskMs(v,null);
  }
 
  function isCancelledOrDiverted(data){
@@ -1691,21 +1697,20 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   const dir=(safeText(data.direction,'')||direction).toLowerCase();
   const statusRaw=(safeText(data.status,'')+' '+safeText(data.status_ru,'')).toLowerCase();
   if(/(en[_\s-]?route|airborne|in[_\s-]?flight|в пол[её]те|в воздухе|набор высоты)/.test(statusRaw))return true;
+  if(/(arrived|landed|completed|departed|прибыл|вылетел|отправлен|совершил посадку|заверш)/.test(statusRaw))return false;
 
+  const baseDate=getFlightDateForAero(data);
   const now=Date.now();
-  const estTs=parseMskDate(data.estimated);
-  const schedTs=parseMskDate(data.scheduled);
-  const actTs=parseMskDate(data.actual);
+  const estTs=parseFlightTimeToMskMs(data.estimated,baseDate);
+  const schedTs=parseFlightTimeToMskMs(data.scheduled,baseDate);
+  const actTs=parseFlightTimeToMskMs(data.actual,baseDate);
   const targetTs=estTs!==null?estTs:schedTs;
 
   if(dir==='departure'){
-   if(/(departed|вылетел)/.test(statusRaw))return true;
-   if(actTs!==null)return actTs<=now;
-   return targetTs!==null&&targetTs<=now;
+   if(actTs!==null)return actTs<=now&&(now-actTs)<=ARRIVAL_IN_FLIGHT_WINDOW_MS;
+   return false;
   }
-
-  if(/(arrived|landed|completed|прибыл|совершил посадку|заверш)/.test(statusRaw))return false;
-  if(actTs!==null&&actTs<=now)return false;
+  if(actTs!==null)return false;
   if(targetTs===null)return false;
   const diff=targetTs-now;
   return diff<=ARRIVAL_IN_FLIGHT_WINDOW_MS&&diff>=-30*60*1000;
@@ -1714,17 +1719,18 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  function isPastFlight(data){
   if(!data||typeof data!=='object')return false;
   if(isInFlight(data))return false;
+  const baseDate=getFlightDateForAero(data);
   const now=Date.now();
-  const estTs=parseMskDate(data.estimated);
-  const schedTs=parseMskDate(data.scheduled);
-  const actTs=parseMskDate(data.actual);
   const statusRaw=(safeText(data.status,'')+' '+safeText(data.status_ru,'')).toLowerCase();
-  const isCompletedStatus=/(arrived|departed|landed|completed|прибыл|вылетел|совершил посадку|заверш)/.test(statusRaw);
+  const isCompletedStatus=/(arrived|departed|landed|completed|прибыл|вылетел|отправлен|совершил посадку|заверш)/.test(statusRaw);
+  const actTs=parseFlightTimeToMskMs(data.actual,baseDate);
+  const estTs=parseFlightTimeToMskMs(data.estimated,baseDate);
+  const schedTs=parseFlightTimeToMskMs(data.scheduled,baseDate);
 
-  if(actTs!==null&&isCompletedStatus)return actTs<=now;
-  if(estTs!==null)return estTs<=now;
-  if(actTs!==null&&schedTs===null)return actTs<=now;
-  if(schedTs!==null)return schedTs<=now;
+  if(isCompletedStatus&&actTs!==null)return actTs<=now;
+  if(isCompletedStatus&&estTs!==null)return estTs<=now;
+  if(isCompletedStatus&&schedTs!==null)return schedTs<=now;
+  if(actTs!==null&&schedTs===null&&estTs===null)return actTs<=now;
   return false;
  }
 
@@ -1885,7 +1891,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   return file?'logos/'+file:'';
  }
 
- // ----- AeroDataBox: идентификация, JSONP, перевод статуса, нормализация и рендер
  function getFlightDateForAero(data){
   const sched=safeText(data&&data.scheduled,'');
   const m=sched.match(/^(\d{4}-\d{2}-\d{2})/);
@@ -1983,7 +1988,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   const s=safeText(rawStatus,'');
   if(!s)return '';
   const key=s.toLowerCase().replace(/[\s_-]+/g,'');
-  // Игнорируем технический статус ответа скрипта
   if(key==='ok')return '';
   const map={
    scheduled:'По расписанию',
@@ -2103,7 +2107,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
     ''
   );
 
-  // Не читаем технический wrapper.status === 'ok' как статус рейса
   const rawFlightStatus = safeText(
     root.status_ru || root.flight_status || (root !== wrapper ? root.status : ''),
     ''
@@ -2295,7 +2298,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   const logoStyle=airlineLogo?' style="--airline-logo:url(\''+airlineLogo+'\')"':'';
   const frameClass='radar-brand-frame'+(airlineLogo?'':' no-logo');
   const rawStatus=safeText(data.status_ru,'Статус уточняется');
-  const statusLabel=inFlight?('В полёте'+(rawStatus&&!/пол[её]т|воздух/i.test(rawStatus)?' · '+rawStatus:'')):rawStatus;
+  const statusLabel=inFlight?'В полёте':rawStatus;
   const aircraft=safeText(data.aircraft,'—');
   const reg=safeText(data.registration,'—');
   const gate=safeText(data.gate,'');
@@ -2443,7 +2446,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   return [];
  }
 
- // ----- JSONP к Google Apps Script
  const jsonpPending=new Map();
  let jsonpSeq=0;
  window.radarPulkovoCallback=function(data,id){
