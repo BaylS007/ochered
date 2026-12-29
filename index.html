@@ -2824,6 +2824,24 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   }
  }
 
+ function crewIdsForMap(){
+  const ids=[];
+  const seen={};
+  if(Array.isArray(queue)){
+   queue.forEach(p=>{
+    if(!p||p.id==null)return;
+    const k=String(p.id);
+    if(seen[k])return;
+    seen[k]=true;
+    ids.push(k);
+   });
+  }
+  Object.keys(lastData||{}).forEach(k=>{
+   if(!seen[k]){seen[k]=true;ids.push(k)}
+  });
+  return ids;
+ }
+
  function subscribe(){
   unsubscribe();
   const S=window.Store;
@@ -2831,10 +2849,16 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    if(statusEl)statusEl.textContent='Карта недоступна';
    return;
   }
+  const ids=crewIdsForMap();
+  if(!ids.length){
+   if(statusEl)statusEl.textContent='Нет экипажей в очереди';
+   updateMarkers({});
+   return;
+  }
   if(statusEl)statusEl.textContent='Загрузка координат…';
   unsub=S.onTrackingCurrent(data=>{
    updateMarkers(data||{});
-  });
+  },ids);
  }
 
  function unsubscribe(){
@@ -2844,14 +2868,15 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   unsub=null;
  }
 
+ let lastSubIds='';
  window.__mapOnShow=function(){
   if(!ensureMap()){
    if(statusEl)statusEl.textContent='Не удалось загрузить карту (Leaflet)';
    return;
   }
   setTimeout(()=>{try{map.invalidateSize()}catch(e){}},100);
+  lastSubIds=crewIdsForMap().join('|');
   subscribe();
-  // refresh marker colors age
   if(Object.keys(lastData).length)updateMarkers(lastData);
  };
 
@@ -2862,8 +2887,14 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  // периодически обновлять «свежесть» меток без новых данных
  setInterval(()=>{
   if(!map||!screen||screen.hidden)return;
-  if(Object.keys(lastData).length)updateMarkers(lastData);
- },30000);
+  const idsKey=crewIdsForMap().join('|');
+  if(idsKey!==lastSubIds){
+   lastSubIds=idsKey;
+   subscribe();
+  }else if(Object.keys(lastData).length){
+   updateMarkers(lastData);
+  }
+ },15000);
 })();
 
 // ----- нижняя навигация

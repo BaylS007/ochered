@@ -1314,7 +1314,7 @@ async function firebaseStore() {
 
     try {
       await db.update(at('tracking/active/' + crewPath), {
-        heartbeatAt: now
+        heartbeatAt: now - 500
       });
       gpsLastWriteAt = now;
       gpsLastFixAt = now;
@@ -1400,7 +1400,7 @@ async function firebaseStore() {
               uid: current.uid,
               shiftId: current.shiftId,
               startedAt: Number(current.startedAt) || now,
-              heartbeatAt: now
+              heartbeatAt: now - 500
             };
           }
           // Чужой живой держатель — не перехватываем
@@ -1414,8 +1414,8 @@ async function firebaseStore() {
         return {
           uid,
           shiftId,
-          startedAt: now,
-          heartbeatAt: now
+          startedAt: now - 500,
+          heartbeatAt: now - 500
         };
       });
 
@@ -1568,9 +1568,11 @@ async function firebaseStore() {
 
     // -----------------------------------------------
     // Подписка на GPS-координаты экипажей (карта)
-    // Только dispatcher / director — по Rules tracking/current
+    // Rules: read только на tracking/current/$crew, НЕ на родителя.
+    // Поэтому слушаем каждый экипаж отдельно (ids из очереди).
+    // Только dispatcher / director.
     // -----------------------------------------------
-    onTrackingCurrent(cb) {
+    onTrackingCurrent(cb, crewIds) {
       if (typeof cb !== 'function') {
         return function () {};
       }
@@ -1579,33 +1581,65 @@ async function firebaseStore() {
         try { cb({}); } catch (e) {}
         return function () {};
       }
-      let unsub = null;
-      try {
-        unsub = db.onValue(
-          at('tracking/current'),
-          snap => {
-            try {
-              const val = snap.val();
-              cb(val && typeof val === 'object' ? val : {});
-            } catch (e) {
-              console.warn('onTrackingCurrent callback', e);
-            }
-          },
-          err => {
-            console.warn('onTrackingCurrent', err);
-            try { cb({}); } catch (e) {}
-          }
-        );
-      } catch (e) {
-        console.warn('onTrackingCurrent subscribe', e);
-        try { cb({}); } catch (e2) {}
+
+      const ids = [];
+      const seen = {};
+      (Array.isArray(crewIds) ? crewIds : []).forEach(id => {
+        const k = safe(id);
+        if (!k || seen[k]) return;
+        seen[k] = true;
+        ids.push(k);
+      });
+
+      if (!ids.length) {
+        try { cb({}); } catch (e) {}
         return function () {};
       }
-      return function unsubscribeTracking() {
+
+      const merged = {};
+      const unsubs = [];
+
+      function emit() {
         try {
-          if (typeof unsub === 'function') unsub();
-        } catch (e) {}
-        unsub = null;
+          cb(Object.assign({}, merged));
+        } catch (e) {
+          console.warn('onTrackingCurrent callback', e);
+        }
+      }
+
+      ids.forEach(crewId => {
+        try {
+          const off = db.onValue(
+            at('tracking/current/' + crewId),
+            snap => {
+              const val = snap.val();
+              if (val && typeof val === 'object') {
+                merged[crewId] = val;
+              } else {
+                delete merged[crewId];
+              }
+              emit();
+            },
+            err => {
+              console.warn('onTrackingCurrent', crewId, err);
+              delete merged[crewId];
+              emit();
+            }
+          );
+          if (typeof off === 'function') unsubs.push(off);
+        } catch (e) {
+          console.warn('onTrackingCurrent subscribe', crewId, e);
+        }
+      });
+
+      // первый emit на случай если все null
+      emit();
+
+      return function unsubscribeTracking() {
+        unsubs.forEach(fn => {
+          try { fn(); } catch (e) {}
+        });
+        unsubs.length = 0;
       };
     },
 
