@@ -2745,11 +2745,17 @@ function openAuth(){
   opts.appendChild(cl);
   box.appendChild(opts);
  }else{
+  // Прозрачная стеклянная панель в стиле приложения
   box.style.width='min(100%,360px)';
   box.style.padding='28px 20px 22px';
   box.style.display='flex';
   box.style.flexDirection='column';
   box.style.alignItems='center';
+  box.style.background='rgba(16,29,49,.42)';
+  box.style.backdropFilter='blur(14px)';
+  box.style.webkitBackdropFilter='blur(14px)';
+  box.style.border='1px solid rgba(135,165,205,.28)';
+  box.style.boxShadow='0 18px 50px rgba(0,0,0,.35)';
 
   const pinTitle=document.createElement('div');
   pinTitle.textContent='Введите код';
@@ -2871,12 +2877,14 @@ function openAuth(){
     btn.style.width='72px';
     btn.style.height='72px';
     btn.style.borderRadius='50%';
-    btn.style.border='1px solid rgba(140,178,228,.28)';
-    btn.style.background=(k==='back'?'rgba(18,32,54,.55)':'rgba(28,48,78,.72)');
+    btn.style.border='1px solid rgba(140,178,228,.22)';
+    btn.style.background=(k==='back'?'rgba(18,32,54,.35)':'rgba(28,48,78,.45)');
+    btn.style.backdropFilter='blur(8px)';
+    btn.style.webkitBackdropFilter='blur(8px)';
     btn.style.color='#f4f7fb';
     btn.style.fontSize=(k==='back'?'22px':'26px');
     btn.style.fontWeight='600';
-    btn.style.boxShadow='0 4px 14px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.08)';
+    btn.style.boxShadow='0 4px 14px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.06)';
     btn.style.padding='0';
     btn.style.display='flex';
     btn.style.alignItems='center';
@@ -2896,6 +2904,7 @@ function openAuth(){
 
   function onKey(e){
    if(!document.getElementById('authDlg')){document.removeEventListener('keydown',onKey);return;}
+   if(adminWrap.style.display==='flex')return;
    if(e.key>='0'&&e.key<='9'){e.preventDefault();pressDigit(e.key);}
    else if(e.key==='Backspace'){e.preventDefault();pressBack();}
    else if(e.key==='Escape'){m.remove();}
@@ -2916,10 +2925,10 @@ function openAuth(){
   adminLink.style.cursor='pointer';
   box.appendChild(adminLink);
 
+  // Форма администратора: скрыта через display:none (не hidden+flex)
   const adminWrap=document.createElement('div');
-  adminWrap.hidden=true;
+  adminWrap.style.display='none';
   adminWrap.style.width='100%';
-  adminWrap.style.display='flex';
   adminWrap.style.flexDirection='column';
 
   const adminTitle=document.createElement('h2');
@@ -2935,10 +2944,12 @@ function openAuth(){
   em.autocapitalize='off';
   em.autocomplete='username';
   em.style.marginBottom='8px';
+  em.style.background='rgba(16,26,42,.55)';
   const pw=document.createElement('input');
   pw.type='password';
   pw.placeholder='Пароль';
   pw.autocomplete='current-password';
+  pw.style.background='rgba(16,26,42,.55)';
   const err=document.createElement('div');
   err.className='auth-err';
   const opts=document.createElement('div');
@@ -2960,17 +2971,31 @@ function openAuth(){
   go.onclick=doLogin;
   cl.onclick=()=>m.remove();
   pw.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
-  backPin.onclick=()=>{
-   adminWrap.hidden=true;
-   pinTitle.hidden=false;
-   dotsRow.hidden=false;
-   codeErr.hidden=false;
-   pad.hidden=false;
-   adminLink.hidden=false;
+
+  function showPin(){
+   adminWrap.style.display='none';
+   pinTitle.style.display='';
+   dotsRow.style.display='flex';
+   codeErr.style.display='';
+   pad.style.display='grid';
+   adminLink.style.display='';
    pin='';
    renderDots();
    codeErr.textContent='';
-  };
+  }
+
+  function showAdmin(){
+   pinTitle.style.display='none';
+   dotsRow.style.display='none';
+   codeErr.style.display='none';
+   pad.style.display='none';
+   adminLink.style.display='none';
+   adminWrap.style.display='flex';
+   setTimeout(()=>em.focus(),50);
+  }
+
+  backPin.onclick=showPin;
+  adminLink.onclick=showAdmin;
 
   adminWrap.appendChild(em);
   adminWrap.appendChild(pw);
@@ -2980,16 +3005,6 @@ function openAuth(){
   opts.appendChild(backPin);
   adminWrap.appendChild(opts);
   box.appendChild(adminWrap);
-
-  adminLink.onclick=()=>{
-   pinTitle.hidden=true;
-   dotsRow.hidden=true;
-   codeErr.hidden=true;
-   pad.hidden=true;
-   adminLink.hidden=true;
-   adminWrap.hidden=false;
-   setTimeout(()=>em.focus(),50);
-  };
  }
  m.appendChild(box);
  m.addEventListener('click',e=>{if(e.target===m)m.remove();});
