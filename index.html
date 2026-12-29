@@ -2727,7 +2727,7 @@ function openAuth(){
   opts.appendChild(out);opts.appendChild(cl);box.appendChild(opts);
  }else{
   h.textContent='Вход';
-  const code=document.createElement('input');code.inputMode='numeric';code.maxLength=5;code.placeholder='Код экипажа (5 цифр)';code.autocomplete='off';
+  const code=document.createElement('input');code.inputMode='numeric';code.maxLength=4;code.placeholder='Код экипажа (4 цифры)';code.autocomplete='off';
   const byCode=mk('Войти по коду'),codeErr=document.createElement('div');codeErr.className='auth-err';byCode.style.margin='8px 0 16px';
   byCode.onclick=()=>{codeErr.textContent='';S.loginCode(code.value.trim()).then(()=>m.remove()).catch(e=>{const c=(e&&e.code)||(e&&e.message)||'';console.warn('loginCode',e);codeErr.textContent=c==='auth/network-request-failed'?'Нет связи с сервером. Проверьте интернет.':(c==='code'||/PERMISSION_DENIED/i.test(c)||/permission/i.test(c))?'Код неверный или истёк':'Не удалось войти ['+String(c||'ошибка').slice(0,60)+']'})};
   box.appendChild(code);box.appendChild(codeErr);box.appendChild(byCode);
