@@ -336,7 +336,7 @@ function localStore() {
       let code;
 
       do {
-        code = String(Math.floor(Math.random() * 100000)).padStart(5, '0');
+        code = String(Math.floor(Math.random() * 10000)).padStart(4, '0');
       } while (all[code]);
 
       all[code] = {
@@ -1401,8 +1401,8 @@ async function firebaseStore() {
 
       do {
         code = String(
-          crypto.getRandomValues(new Uint32Array(1))[0] % 100000
-        ).padStart(5, '0');
+          crypto.getRandomValues(new Uint32Array(1))[0] % 10000
+        ).padStart(4, '0');
       } while (all[code]);
 
       await db.set(at('crewCodes/' + code), {
@@ -1460,11 +1460,11 @@ async function firebaseStore() {
     },
 
     // -----------------------------------------------
-    // Вход экипажа по пятизначному коду
+    // Вход экипажа по четырёхзначному коду
     // -----------------------------------------------
 
     async loginCode(code) {
-      if (!/^\d{5}$/.test(code)) {
+      if (!/^\d{4}$/.test(code)) {
         throw new Error('code');
       }
 
