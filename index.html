@@ -2713,41 +2713,81 @@ function updateAuthBtn(){updateWho();const b=document.getElementById('authBtn');
 function openAuth(){
  const S=window.Store;if(!S||S.mode==='local')return;
  const old=document.getElementById('authDlg');if(old)old.remove();
- const m=document.createElement('div');m.id='authDlg';m.className='picker-backdrop';m.style.zIndex='50';
- const box=document.createElement('div');box.className='picker';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
- const mk=(label,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;return b};
+ const m=document.createElement('div');
+ m.id='authDlg';
+ m.className='picker-backdrop';
+ m.style.zIndex='50';
+ const box=document.createElement('div');
+ box.className='picker';
+ box.setAttribute('role','dialog');
+ box.setAttribute('aria-modal','true');
+ const mk=(label,cls)=>{
+  const b=document.createElement('button');
+  b.type='button';
+  b.textContent=label;
+  if(cls)b.className=cls;
+  return b;
+ };
 
  if(authUser){
-  const h=document.createElement('h2');box.appendChild(h);
-  const opts=document.createElement('div');opts.className='picker-options';
+  const h=document.createElement('h2');
+  box.appendChild(h);
+  const opts=document.createElement('div');
+  opts.className='picker-options';
   const crewKey=v=>String(v).replace(/[.#$\[\]\/]/g,'_');
   const crewCard=authUser.role==='crew'?queue.find(p=>String(p.id)===String(authUser.crewId)||crewKey(p.id)===crewKey(authUser.crewId)):null;
   h.textContent=authUser.role==='crew'?'Вы вошли как: '+(crewCard?crewCard.name:'экипаж'):'Вы вошли: '+(authUser.name||authUser.email);
-  const out=mk('Выйти','secondary'),cl=mk('Закрыть','secondary');
-  out.onclick=()=>{S.logout();m.remove()};cl.onclick=()=>m.remove();
-  opts.appendChild(out);opts.appendChild(cl);box.appendChild(opts);
+  const out=mk('Выйти','secondary');
+  const cl=mk('Закрыть','secondary');
+  out.onclick=()=>{S.logout();m.remove()};
+  cl.onclick=()=>m.remove();
+  opts.appendChild(out);
+  opts.appendChild(cl);
+  box.appendChild(opts);
  }else{
-  // ===== PIN-вход экипажа (основной экран) =====
-  box.style.cssText='width:min(100%,360px);padding:28px 20px 22px;display:flex;flex-direction:column;align-items:center';';
+  box.style.width='min(100%,360px)';
+  box.style.padding='28px 20px 22px';
+  box.style.display='flex';
+  box.style.flexDirection='column';
+  box.style.alignItems='center';
 
   const pinTitle=document.createElement('div');
   pinTitle.textContent='Введите код';
-  pinTitle.style.cssText='font-size:18px;font-weight:700;color:#eef5ff;margin-bottom:22px;letter-spacing:.02em';
+  pinTitle.style.fontSize='18px';
+  pinTitle.style.fontWeight='700';
+  pinTitle.style.color='#eef5ff';
+  pinTitle.style.marginBottom='22px';
+  pinTitle.style.letterSpacing='.02em';
   box.appendChild(pinTitle);
 
   const dotsRow=document.createElement('div');
-  dotsRow.style.cssText='display:flex;gap:16px;justify-content:center;margin-bottom:10px;min-height:18px';
+  dotsRow.style.display='flex';
+  dotsRow.style.gap='16px';
+  dotsRow.style.justifyContent='center';
+  dotsRow.style.marginBottom='10px';
+  dotsRow.style.minHeight='18px';
   const dots=[];
   for(let i=0;i<4;i++){
    const d=document.createElement('span');
-   d.style.cssText='width:12px;height:12px;border-radius:50%;border:2px solid rgba(160,200,255,.45);background:transparent;transition:background .15s,border-color .15s,box-shadow .15s';
-   dotsRow.appendChild(d);dots.push(d);
+   d.style.width='12px';
+   d.style.height='12px';
+   d.style.borderRadius='50%';
+   d.style.border='2px solid rgba(160,200,255,.45)';
+   d.style.background='transparent';
+   d.style.transition='background .15s,border-color .15s,box-shadow .15s';
+   dotsRow.appendChild(d);
+   dots.push(d);
   }
   box.appendChild(dotsRow);
 
   const codeErr=document.createElement('div');
   codeErr.className='auth-err';
-  codeErr.style.cssText='min-height:20px;text-align:center;margin:6px 0 14px;font-size:13px;font-weight:700;color:#ff8f9b';
+  codeErr.style.minHeight='20px';
+  codeErr.style.textAlign='center';
+  codeErr.style.margin='6px 0 14px';
+  codeErr.style.fontSize='13px';
+  codeErr.style.fontWeight='700';
+  codeErr.style.color='#ff8f9b';
   box.appendChild(codeErr);
 
   let pin='';
@@ -2774,12 +2814,19 @@ function openAuth(){
    return 'Не удалось войти ['+String(c||'ошибка').slice(0,60)+']';
   }
 
+  const pad=document.createElement('div');
+  pad.style.display='grid';
+  pad.style.gridTemplateColumns='repeat(3,72px)';
+  pad.style.gap='12px';
+  pad.style.justifyContent='center';
+  pad.style.margin='4px 0 18px';
+
   async function submitPin(){
    if(busy||pin.length!==4)return;
    busy=true;
    codeErr.textContent='';
    pad.style.pointerEvents='none';
-   pad.style.opacity='.55';
+   pad.style.opacity='0.55';
    try{
     await S.loginCode(pin);
     m.remove();
@@ -2811,74 +2858,95 @@ function openAuth(){
    renderDots();
   }
 
-  const pad=document.createElement('div');
-  pad.style.cssText='display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center;margin:4px 0 18px';
-  const keys=[['1','2','3'],['4','5','6'],['7','8','9'],['','0','⌫']];
-  keys.forEach(row=>{
+  const keyRows=[['1','2','3'],['4','5','6'],['7','8','9'],['','0','back']];
+  keyRows.forEach(row=>{
    row.forEach(k=>{
     if(k===''){
-     const empty=document.createElement('div');
-     pad.appendChild(empty);
+     pad.appendChild(document.createElement('div'));
      return;
     }
     const btn=document.createElement('button');
     btn.type='button';
-    btn.textContent=k;
-    btn.style.cssText='width:72px;height:72px;border-radius:50%;border:1px solid rgba(140,178,228,.28);background:rgba(28,48,78,.72);color:#f4f7fb;font-size:26px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.08);padding:0;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent';
-    if(k==='⌫'){
-     btn.style.fontSize='22px';
-     btn.style.background='rgba(18,32,54,.55)';
+    btn.textContent=(k==='back'?'\u232B':k);
+    btn.style.width='72px';
+    btn.style.height='72px';
+    btn.style.borderRadius='50%';
+    btn.style.border='1px solid rgba(140,178,228,.28)';
+    btn.style.background=(k==='back'?'rgba(18,32,54,.55)':'rgba(28,48,78,.72)');
+    btn.style.color='#f4f7fb';
+    btn.style.fontSize=(k==='back'?'22px':'26px');
+    btn.style.fontWeight='600';
+    btn.style.boxShadow='0 4px 14px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.08)';
+    btn.style.padding='0';
+    btn.style.display='flex';
+    btn.style.alignItems='center';
+    btn.style.justifyContent='center';
+    btn.style.webkitTapHighlightColor='transparent';
+    if(k==='back'){
      btn.onclick=()=>pressBack();
     }else{
      btn.onclick=()=>pressDigit(k);
     }
-    btn.onmousedown=e=>{btn.style.transform='scale(.94)';btn.style.background=k==='⌫'?'rgba(40,60,90,.7)':'rgba(44,74,116,.9)'};
-    btn.onmouseup=btn.onmouseleave=()=>{btn.style.transform='';btn.style.background=k==='⌫'?'rgba(18,32,54,.55)':'rgba(28,48,78,.72)'};
+    btn.addEventListener('touchstart',function(){this.style.transform='scale(0.94)';},{passive:true});
+    btn.addEventListener('touchend',function(){this.style.transform='';},{passive:true});
     pad.appendChild(btn);
    });
   });
   box.appendChild(pad);
 
-  // Клавиатура с физического ввода
   function onKey(e){
-   if(m.parentNode!==document.body){document.removeEventListener('keydown',onKey);return}
-   if(e.key>='0'&&e.key<='9'){e.preventDefault();pressDigit(e.key)}
-   else if(e.key==='Backspace'){e.preventDefault();pressBack()}
-   else if(e.key==='Escape'){m.remove()}
+   if(!document.getElementById('authDlg')){document.removeEventListener('keydown',onKey);return;}
+   if(e.key>='0'&&e.key<='9'){e.preventDefault();pressDigit(e.key);}
+   else if(e.key==='Backspace'){e.preventDefault();pressBack();}
+   else if(e.key==='Escape'){m.remove();}
   }
   document.addEventListener('keydown',onKey);
 
-  // Ссылка «Войти от Администратора»
   const adminLink=document.createElement('button');
   adminLink.type='button';
   adminLink.textContent='Войти от Администратора';
-  adminLink.style.cssText='background:transparent;border:0;box-shadow:none;color:rgba(156,195,255,.75);font-size:13px;font-weight:650;padding:8px 12px;margin-top:2px;cursor:pointer;text-decoration:none;letter-spacing:.01em';
-  adminLink.onmouseenter=()=>{adminLink.style.color='#c8dcff'};
-  adminLink.onmouseleave=()=>{adminLink.style.color='rgba(156,195,255,.75)'};
+  adminLink.style.background='transparent';
+  adminLink.style.border='0';
+  adminLink.style.boxShadow='none';
+  adminLink.style.color='rgba(156,195,255,.75)';
+  adminLink.style.fontSize='13px';
+  adminLink.style.fontWeight='650';
+  adminLink.style.padding='8px 12px';
+  adminLink.style.marginTop='2px';
+  adminLink.style.cursor='pointer';
   box.appendChild(adminLink);
 
-  // ===== Форма администратора (скрыта по умолчанию) =====
   const adminWrap=document.createElement('div');
   adminWrap.hidden=true;
-  adminWrap.style.cssText='width:100%;display:flex;flex-direction:column;gap:0';
+  adminWrap.style.width='100%';
+  adminWrap.style.display='flex';
+  adminWrap.style.flexDirection='column';
 
   const adminTitle=document.createElement('h2');
   adminTitle.textContent='Вход администратора';
-  adminTitle.style.cssText='margin:0 0 14px;font-size:18px;text-align:center';
+  adminTitle.style.margin='0 0 14px';
+  adminTitle.style.fontSize='18px';
+  adminTitle.style.textAlign='center';
   adminWrap.appendChild(adminTitle);
 
   const em=document.createElement('input');
-  em.type='text';em.placeholder='Логин';em.autocapitalize='off';em.autocomplete='username';
+  em.type='text';
+  em.placeholder='Логин';
+  em.autocapitalize='off';
+  em.autocomplete='username';
   em.style.marginBottom='8px';
   const pw=document.createElement('input');
-  pw.type='password';pw.placeholder='Пароль';pw.autocomplete='current-password';
-  const err=document.createElement('div');err.className='auth-err';
-  const opts=document.createElement('div');opts.className='picker-options';opts.style.marginTop='8px';
-  const go=mk('Войти'),cl=mk('Отмена','secondary');
-  const backPin=document.createElement('button');
-  backPin.type='button';
-  backPin.textContent='← Код экипажа';
-  backPin.className='secondary';
+  pw.type='password';
+  pw.placeholder='Пароль';
+  pw.autocomplete='current-password';
+  const err=document.createElement('div');
+  err.className='auth-err';
+  const opts=document.createElement('div');
+  opts.className='picker-options';
+  opts.style.marginTop='8px';
+  const go=mk('Войти');
+  const cl=mk('Отмена','secondary');
+  const backPin=mk('\u2190 Код экипажа','secondary');
   backPin.style.marginTop='4px';
 
   const doLogin=()=>{
@@ -2891,11 +2959,17 @@ function openAuth(){
   };
   go.onclick=doLogin;
   cl.onclick=()=>m.remove();
-  pw.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
+  pw.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
   backPin.onclick=()=>{
    adminWrap.hidden=true;
-   pinTitle.hidden=false;dotsRow.hidden=false;codeErr.hidden=false;pad.hidden=false;adminLink.hidden=false;
-   pin='';renderDots();codeErr.textContent='';
+   pinTitle.hidden=false;
+   dotsRow.hidden=false;
+   codeErr.hidden=false;
+   pad.hidden=false;
+   adminLink.hidden=false;
+   pin='';
+   renderDots();
+   codeErr.textContent='';
   };
 
   adminWrap.appendChild(em);
@@ -2908,12 +2982,17 @@ function openAuth(){
   box.appendChild(adminWrap);
 
   adminLink.onclick=()=>{
-   pinTitle.hidden=true;dotsRow.hidden=true;codeErr.hidden=true;pad.hidden=true;adminLink.hidden=true;
+   pinTitle.hidden=true;
+   dotsRow.hidden=true;
+   codeErr.hidden=true;
+   pad.hidden=true;
+   adminLink.hidden=true;
    adminWrap.hidden=false;
    setTimeout(()=>em.focus(),50);
   };
  }
- m.appendChild(box);m.addEventListener('click',e=>{if(e.target===m)m.remove()});
+ m.appendChild(box);
+ m.addEventListener('click',e=>{if(e.target===m)m.remove();});
  document.body.appendChild(m);
 }
 
