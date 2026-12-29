@@ -146,19 +146,20 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
   position:fixed;
   z-index:1100;
   pointer-events:auto;
-  left:calc(12px + env(safe-area-inset-left));
-  right:calc(12px + env(safe-area-inset-right));
+  left:calc(10px + env(safe-area-inset-left));
+  right:calc(10px + env(safe-area-inset-right));
   bottom:calc(10px + env(safe-area-inset-bottom));
-  height:70px;
-  padding:0 4px;
+  height:78px;
+  padding:0 6px;
   display:grid;
-  grid-template-columns:1fr 1fr 1fr 88px 1fr 1fr 1fr;
+  grid-template-columns:1fr 1fr 1fr 96px 1fr 1fr 1fr;
   align-items:center;
+  column-gap:2px;
   max-width:620px;
   margin:0 auto;
   background:linear-gradient(180deg,rgba(18,32,54,.68),rgba(10,20,36,.82));
   border:1px solid rgba(140,178,228,.28);
-  border-radius:24px;
+  border-radius:26px;
   backdrop-filter:blur(22px);
   -webkit-backdrop-filter:blur(22px);
   box-shadow:0 14px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.10);
@@ -166,25 +167,34 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 .nav-tab{
   position:relative;
   min-width:0;
-  height:56px;
-  padding:4px 1px 2px;
+  height:64px;
+  padding:6px 2px 4px;
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:3px;
+  gap:5px;
   border:0;
-  border-radius:14px;
+  border-radius:16px;
   background:transparent;
-  color:rgba(205,219,240,.72);
+  color:rgba(205,219,240,.78);
   font-size:10px;
-  font-weight:600;
-  letter-spacing:.01em;
+  font-weight:650;
+  letter-spacing:-.01em;
+  line-height:1.1;
   box-shadow:none;
   transition:color .2s ease,transform .18s ease;
+  overflow:hidden;
 }
-.nav-tab .nav-icon{width:24px;height:24px;display:grid;place-items:center}
-.nav-tab svg{width:22px;height:22px;display:block}
+.nav-tab > span:last-child{
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  padding:0 1px;
+}
+.nav-tab .nav-icon{width:30px;height:30px;display:grid;place-items:center;flex:none}
+.nav-tab svg{width:28px;height:28px;display:block}
 .nav-tab.active{
   color:#dcebff;
   background:transparent;
@@ -201,9 +211,9 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
   position:relative;
   justify-self:center;
   align-self:center;
-  width:84px;
-  height:84px;
-  margin-top:-12px;
+  width:92px;
+  height:92px;
+  margin-top:-16px;
   padding:0;
   border-radius:50%;
   display:flex;
@@ -224,8 +234,8 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
   transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
 }
 .bottom-nav .pulkovo-board-btn svg{
-  width:28px;
-  height:28px;
+  width:30px;
+  height:30px;
   flex:none;
   display:block;
   filter:drop-shadow(0 2px 6px rgba(0,0,0,.35));
@@ -667,14 +677,21 @@ body[data-tab="board"] .app-header{display:none!important}
 }
 @media(max-width:380px){
   .radar-box strong{font-size:18px}
-  .bottom-nav{grid-template-columns:1fr 1fr 1fr 76px 1fr 1fr 1fr;padding:0 2px}
-  .bottom-nav .pulkovo-board-btn{width:74px;height:74px;font-size:8px;margin-top:-10px}
-  .nav-tab{font-size:9px;gap:2px}
-  .nav-tab svg{width:20px;height:20px}
+  .bottom-nav{height:74px;grid-template-columns:1fr 1fr 1fr 84px 1fr 1fr 1fr;padding:0 4px;column-gap:0}
+  .bottom-nav .pulkovo-board-btn{width:80px;height:80px;font-size:9px;margin-top:-12px}
+  .bottom-nav .pulkovo-board-btn svg{width:26px;height:26px}
+  .nav-tab{height:60px;font-size:9px;gap:4px;padding:5px 1px 3px}
+  .nav-tab .nav-icon{width:28px;height:28px}
+  .nav-tab svg{width:26px;height:26px}
+}
+@media(min-width:381px) and (max-width:520px){
+  .bottom-nav{grid-template-columns:1fr 1fr 1fr 90px 1fr 1fr 1fr}
+  .nav-tab svg{width:27px;height:27px}
+  .nav-tab .nav-icon{width:29px;height:29px}
 }
 
 /* ===== КАРТА ЭКИПАЖЕЙ ===== */
-.map-screen{position:fixed;inset:0;bottom:calc(104px + env(safe-area-inset-bottom));z-index:1000;background:#0b1424;overflow:hidden;display:flex;flex-direction:column;padding:0}
+.map-screen{position:fixed;inset:0;bottom:calc(112px + env(safe-area-inset-bottom));z-index:1000;background:#0b1424;overflow:hidden;display:flex;flex-direction:column;padding:0}
 .map-screen[hidden]{display:none!important}
 body[data-tab="map"] .app-header{display:none!important}
 body[data-tab="map"] main{visibility:hidden;pointer-events:none}
