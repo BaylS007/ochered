@@ -1446,12 +1446,13 @@ async function firebaseStore() {
         reject(err);
         return;
       }
+      // maximumAge:0 — всегда свежий запрос, чтобы система показала диалог разрешения
       navigator.geolocation.getCurrentPosition(
         pos => resolve(pos),
         err => reject(err),
         {
           enableHighAccuracy: true,
-          timeout: 15000,
+          timeout: 25000,
           maximumAge: 0
         }
       );
@@ -1460,9 +1461,11 @@ async function firebaseStore() {
 
   /**
    * После успешного входа экипажа.
-   * Геолокацию запрашиваем ТОЛЬКО после победы в транзакции.
-   * При отказе — освобождаем active и бросаем geolocation_denied (вход отменяется).
-   * При timeout/unavailable — освобождаем active, вход оставляем без GPS.
+   * 1) Быстрая проверка: если другой телефон уже основной (heartbeat свежий) — выходим БЕЗ запроса геолокации.
+   * 2) Иначе мы кандидат: сначала запрашиваем геолокацию (чтобы система показала диалог),
+   *    затем атомарно захватываем роль, пишем координаты и запускаем watch.
+   * При отказе в геолокации — вход отменяется (geolocation_denied).
+   * При timeout/unavailable — вход без GPS.
    */
   async function tryStartGpsForCrew(crewId) {
     if (!crewId || gpsStarting) return;
@@ -1475,26 +1478,38 @@ async function firebaseStore() {
       return;
     }
 
+    const user = auth.currentUser;
+    if (!user || !user.isAnonymous) return;
+
     gpsStarting = true;
-    let claimedShift = null;
     try {
-      const { claimed, shiftId } = await claimGpsActiveRole(crewId);
-      if (!claimed || !shiftId) {
-        return;
-      }
-      claimedShift = shiftId;
+      const crewKey = safe(crewId);
 
-      if (!auth.currentUser || !session || session.role !== 'crew') {
-        await releaseGpsActive(crewId, shiftId);
-        return;
+      // --- Уже есть живой основной телефон другого устройства?
+      try {
+        const snap = await db.get(at('tracking/active/' + crewKey));
+        const cur = snap.val();
+        if (
+          cur &&
+          cur.uid &&
+          cur.uid !== user.uid &&
+          cur.heartbeatAt &&
+          Date.now() - Number(cur.heartbeatAt) < GPS_STALE_MS
+        ) {
+          console.info('GPS: роль занята другим телефоном, вход без трекинга');
+          return;
+        }
+      } catch (e) {
+        console.warn('GPS: не удалось прочитать active', e);
       }
 
+      if (!auth.currentUser || !session || session.role !== 'crew') return;
+
+      // --- Кандидат: запрашиваем геолокацию ДО claim
       let pos;
       try {
         pos = await requestGeolocationOnce();
       } catch (geoErr) {
-        await releaseGpsActive(crewId, shiftId);
-        claimedShift = null;
         if (geoErr && Number(geoErr.code) === 1) {
           const e = new Error('geolocation_denied');
           e.code = 'geolocation_denied';
@@ -1504,7 +1519,17 @@ async function firebaseStore() {
         return;
       }
 
+      if (!auth.currentUser || !session || session.role !== 'crew') return;
+
+      // --- Захват роли
+      const { claimed, shiftId } = await claimGpsActiveRole(crewId);
+      if (!claimed || !shiftId) {
+        console.warn('GPS: не удалось захватить роль active (claim)');
+        return;
+      }
+
       if (!(await isStillGpsOwner(crewId, shiftId))) {
+        console.warn('GPS: роль потеряна сразу после claim');
         return;
       }
       if (!auth.currentUser || !session || session.role !== 'crew') {
@@ -1512,15 +1537,13 @@ async function firebaseStore() {
         return;
       }
 
-      gpsCrewId = safe(crewId);
+      gpsCrewId = crewKey;
       gpsShiftId = shiftId;
       gpsLastFixAt = Date.now();
       await writeGpsPosition(pos);
-      // watchers только если роль не потеряна внутри writeGpsPosition
       if (gpsCrewId && gpsShiftId) {
         startGpsWatchers();
       }
-      claimedShift = null;
     } finally {
       gpsStarting = false;
     }
