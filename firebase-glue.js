@@ -421,14 +421,15 @@ async function firebaseStore() {
 
   // GPS tracking state (separate from Push)
   let gpsWatchId = null;
-  let gpsHeartbeatTimer = null;
+  let gpsWatchdogTimer = null;
   let gpsCrewId = null;
   let gpsShiftId = null;
   let gpsStarting = false;
   let gpsLastWriteAt = 0;
-  const GPS_HEARTBEAT_MS = 30000;
+  let gpsLastFixAt = 0;
   const GPS_STALE_MS = 120000;
   const GPS_MIN_WRITE_MS = 25000;
+  const GPS_FIX_TIMEOUT_MS = 90000;
 
 
   // ====================================================
@@ -1172,6 +1173,10 @@ async function firebaseStore() {
   // ====================================================
   // GPS-ОТСЛЕЖИВАНИЕ ЭКИПАЖЕЙ
   // ====================================================
+  // Совместимо с Rules:
+  // tracking/active — write если пусто / свой uid / heartbeat старше 120с
+  // tracking/current — write только если active.uid==auth.uid и shiftId совпадает;
+  //   lat/lng/accuracy/capturedAt/shiftId обязательны, accuracy число >= 0
 
   function clearGpsTimers() {
     if (gpsWatchId !== null) {
@@ -1180,9 +1185,9 @@ async function firebaseStore() {
       } catch (e) {}
       gpsWatchId = null;
     }
-    if (gpsHeartbeatTimer) {
-      clearInterval(gpsHeartbeatTimer);
-      gpsHeartbeatTimer = null;
+    if (gpsWatchdogTimer) {
+      clearInterval(gpsWatchdogTimer);
+      gpsWatchdogTimer = null;
     }
   }
 
@@ -1232,48 +1237,91 @@ async function firebaseStore() {
     gpsShiftId = null;
     gpsStarting = false;
     gpsLastWriteAt = 0;
+    gpsLastFixAt = 0;
     if (releaseActive && crewId && shiftId) {
       await releaseGpsActive(crewId, shiftId);
-      // current-координаты оставляем: диспетчер видит последнюю известную точку
+      // tracking/current не удаляем: Rules/диспетчер — последняя точка
     }
   }
 
+  function normalizeAccuracy(acc) {
+    const n = Number(acc);
+    if (Number.isFinite(n) && n >= 0) return n;
+    // Rules требуют number >= 0; неизвестная точность — большое значение
+    return 9999;
+  }
+
+  /**
+   * Запись координат + heartbeat.
+   * Heartbeat обновляется ТОЛЬКО вместе с реальной фиксацией координат,
+   * чтобы не удерживать роль при «мёртвом» GPS.
+   */
   async function writeGpsPosition(pos) {
     if (!gpsCrewId || !gpsShiftId || !pos || !pos.coords) return;
     const now = Date.now();
-    if (now - gpsLastWriteAt < GPS_MIN_WRITE_MS) return;
+    const coords = pos.coords;
+    const lat = Number(coords.latitude);
+    const lng = Number(coords.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
+
+    // throttle записи current
+    if (now - gpsLastWriteAt < GPS_MIN_WRITE_MS) {
+      // фиксация была — отмечаем свежесть для watchdog
+      gpsLastFixAt = now;
+      return;
+    }
+
     if (!(await isStillGpsOwner(gpsCrewId, gpsShiftId))) {
       await stopGpsTracking(false);
       return;
     }
-    const coords = pos.coords;
+
+    const accuracy = normalizeAccuracy(coords.accuracy);
+    const crewPath = safe(gpsCrewId);
+    const shiftId = gpsShiftId;
+
     try {
-      await db.set(at('tracking/current/' + safe(gpsCrewId)), {
-        lat: coords.latitude,
-        lng: coords.longitude,
-        accuracy: typeof coords.accuracy === 'number' ? coords.accuracy : null,
-        capturedAt: now,
-        shiftId: gpsShiftId
+      // 1) heartbeat в active (только при живых координатах)
+      await db.update(at('tracking/active/' + crewPath), {
+        heartbeatAt: now
       });
+
+      // 2) текущие координаты
+      await db.set(at('tracking/current/' + crewPath), {
+        lat: lat,
+        lng: lng,
+        accuracy: accuracy,
+        capturedAt: now,
+        shiftId: shiftId
+      });
+
       gpsLastWriteAt = now;
+      gpsLastFixAt = now;
     } catch (e) {
-      console.warn('GPS: не удалось записать координаты', e);
+      console.warn('GPS: не удалось записать координаты/heartbeat', e);
+      // При отказе Rules (потеряли роль) — останавливаемся локально
+      if (!(await isStillGpsOwner(gpsCrewId, gpsShiftId))) {
+        await stopGpsTracking(false);
+      }
     }
   }
 
-  async function pulseGpsHeartbeat() {
-    if (!gpsCrewId || !gpsShiftId) return;
-    if (!(await isStillGpsOwner(gpsCrewId, gpsShiftId))) {
-      await stopGpsTracking(false);
-      return;
+  /**
+   * Watchdog: если координаты не приходят > 90с — освобождаем роль,
+   * чтобы через 120с другой телефон мог захватить active.
+   */
+  function startGpsWatchdog() {
+    if (gpsWatchdogTimer) {
+      clearInterval(gpsWatchdogTimer);
     }
-    try {
-      await db.update(at('tracking/active/' + safe(gpsCrewId)), {
-        heartbeatAt: Date.now()
-      });
-    } catch (e) {
-      console.warn('GPS: heartbeat не обновлён', e);
-    }
+    gpsWatchdogTimer = setInterval(() => {
+      if (!gpsCrewId || !gpsShiftId) return;
+      if (!gpsLastFixAt) return;
+      if (Date.now() - gpsLastFixAt < GPS_FIX_TIMEOUT_MS) return;
+      console.warn('GPS: нет координат > 90с, освобождаем роль');
+      stopGpsTracking(true).catch(() => {});
+    }, 15000);
   }
 
   function startGpsWatchers() {
@@ -1286,8 +1334,8 @@ async function firebaseStore() {
       },
       err => {
         console.warn('GPS watchPosition', err && err.code, err && err.message);
-        if (err && err.code === 1) {
-          // permission revoked while tracking
+        if (err && Number(err.code) === 1) {
+          // permission revoked
           stopGpsTracking(true).then(() => {
             au.signOut(auth).catch(() => {});
           });
@@ -1300,14 +1348,12 @@ async function firebaseStore() {
       }
     );
 
-    gpsHeartbeatTimer = setInterval(() => {
-      pulseGpsHeartbeat().catch(() => {});
-    }, GPS_HEARTBEAT_MS);
+    startGpsWatchdog();
   }
 
   /**
-   * Атомарный захват роли основного телефона.
-   * Возвращает { claimed, shiftId } или null при ошибке.
+   * Атомарный захват роли основного телефона (runTransaction).
+   * Совпадает с Rules.write: пусто / свой uid / heartbeat старше 120с.
    */
   async function claimGpsActiveRole(crewId) {
     const user = auth.currentUser;
@@ -1325,20 +1371,19 @@ async function firebaseStore() {
           current.heartbeatAt &&
           now - Number(current.heartbeatAt) < GPS_STALE_MS
         ) {
-          // Есть живой держатель
           if (current.uid === uid && current.shiftId) {
             // Продолжаем свою смену
             return {
               uid: current.uid,
               shiftId: current.shiftId,
-              startedAt: current.startedAt || now,
+              startedAt: Number(current.startedAt) || now,
               heartbeatAt: now
             };
           }
-          // Чужой активный — не перехватываем
+          // Чужой живой держатель — не перехватываем
           return;
         }
-        // Нет записи или heartbeat устарел — захватываем новую смену
+        // Нет записи или heartbeat устарел — новая смена
         const shiftId =
           (typeof crypto !== 'undefined' && crypto.randomUUID)
             ? crypto.randomUUID()
@@ -1357,13 +1402,13 @@ async function firebaseStore() {
 
       const val = tx.snapshot && typeof tx.snapshot.val === 'function'
         ? tx.snapshot.val()
-        : (tx.snapshot && tx.snapshot.val) || null;
+        : null;
 
       if (!val || val.uid !== uid || !val.shiftId) {
         return { claimed: false, shiftId: null };
       }
 
-      return { claimed: true, shiftId: val.shiftId };
+      return { claimed: true, shiftId: String(val.shiftId) };
     } catch (e) {
       console.warn('GPS claim transaction', e);
       return { claimed: false, shiftId: null };
@@ -1391,26 +1436,31 @@ async function firebaseStore() {
   }
 
   /**
-   * Вызывается после успешного входа экипажа.
-   * Только победитель транзакции запрашивает геолокацию.
-   * При отказе в геолокации — освобождает роль и бросает geolocation_denied.
+   * После успешного входа экипажа.
+   * Геолокацию запрашиваем ТОЛЬКО после победы в транзакции.
+   * При отказе — освобождаем active и бросаем geolocation_denied (вход отменяется).
+   * При timeout/unavailable — освобождаем active, вход оставляем без GPS.
    */
   async function tryStartGpsForCrew(crewId) {
     if (!crewId || gpsStarting) return;
-    if (session && session.role === 'crew' && gpsCrewId === safe(crewId) && gpsShiftId) {
-      // уже ведём эту смену
+    if (
+      session &&
+      session.role === 'crew' &&
+      gpsCrewId === safe(crewId) &&
+      gpsShiftId
+    ) {
       return;
     }
 
     gpsStarting = true;
+    let claimedShift = null;
     try {
       const { claimed, shiftId } = await claimGpsActiveRole(crewId);
       if (!claimed || !shiftId) {
-        // Обычный участник — без GPS
         return;
       }
+      claimedShift = shiftId;
 
-      // Проверка, что пользователь всё ещё в сессии
       if (!auth.currentUser || !session || session.role !== 'crew') {
         await releaseGpsActive(crewId, shiftId);
         return;
@@ -1421,17 +1471,16 @@ async function firebaseStore() {
         pos = await requestGeolocationOnce();
       } catch (geoErr) {
         await releaseGpsActive(crewId, shiftId);
+        claimedShift = null;
         if (geoErr && Number(geoErr.code) === 1) {
           const e = new Error('geolocation_denied');
           e.code = 'geolocation_denied';
           throw e;
         }
-        // unavailable / timeout — вход оставляем, GPS не запускаем
         console.warn('GPS: геолокация недоступна, вход без трекинга', geoErr);
         return;
       }
 
-      // Ещё раз убедиться, что роль наша
       if (!(await isStillGpsOwner(crewId, shiftId))) {
         return;
       }
@@ -1442,9 +1491,10 @@ async function firebaseStore() {
 
       gpsCrewId = safe(crewId);
       gpsShiftId = shiftId;
+      gpsLastFixAt = Date.now();
       await writeGpsPosition(pos);
       startGpsWatchers();
-      await pulseGpsHeartbeat();
+      claimedShift = null;
     } finally {
       gpsStarting = false;
     }
