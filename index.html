@@ -2715,10 +2715,11 @@ function openAuth(){
  const old=document.getElementById('authDlg');if(old)old.remove();
  const m=document.createElement('div');m.id='authDlg';m.className='picker-backdrop';m.style.zIndex='50';
  const box=document.createElement('div');box.className='picker';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
- const h=document.createElement('h2');box.appendChild(h);
  const mk=(label,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;return b};
- const opts=document.createElement('div');opts.className='picker-options';
+
  if(authUser){
+  const h=document.createElement('h2');box.appendChild(h);
+  const opts=document.createElement('div');opts.className='picker-options';
   const crewKey=v=>String(v).replace(/[.#$\[\]\/]/g,'_');
   const crewCard=authUser.role==='crew'?queue.find(p=>String(p.id)===String(authUser.crewId)||crewKey(p.id)===crewKey(authUser.crewId)):null;
   h.textContent=authUser.role==='crew'?'Вы вошли как: '+(crewCard?crewCard.name:'экипаж'):'Вы вошли: '+(authUser.name||authUser.email);
@@ -2726,24 +2727,196 @@ function openAuth(){
   out.onclick=()=>{S.logout();m.remove()};cl.onclick=()=>m.remove();
   opts.appendChild(out);opts.appendChild(cl);box.appendChild(opts);
  }else{
-  h.textContent='Вход';
-  const code=document.createElement('input');code.inputMode='numeric';code.maxLength=4;code.placeholder='Код экипажа (4 цифры)';code.autocomplete='off';
-  const byCode=mk('Войти по коду'),codeErr=document.createElement('div');codeErr.className='auth-err';byCode.style.margin='8px 0 16px';
-  byCode.onclick=()=>{codeErr.textContent='';S.loginCode(code.value.trim()).then(()=>m.remove()).catch(e=>{const c=(e&&e.code)||(e&&e.message)||'';console.warn('loginCode',e);codeErr.textContent=c==='auth/network-request-failed'?'Нет связи с сервером. Проверьте интернет.':c==='geolocation_denied'?'Для основного телефона экипажа нужно разрешить геолокацию. Разрешите доступ к местоположению и войдите снова.':(c==='code'||/PERMISSION_DENIED/i.test(c)||/permission/i.test(c))?'Код неверный или истёк':'Не удалось войти ['+String(c||'ошибка').slice(0,60)+']'})};
-  box.appendChild(code);box.appendChild(codeErr);box.appendChild(byCode);
-  const em=document.createElement('input');em.type='text';em.placeholder='Логин';em.autocapitalize='off';em.autocomplete='username';em.style.marginBottom='8px';
-  const pw=document.createElement('input');pw.type='password';pw.placeholder='Пароль';pw.autocomplete='current-password';
+  // ===== PIN-вход экипажа (основной экран) =====
+  box.style.cssText='width:min(100%,360px);padding:28px 20px 22px;display:flex;flex-direction:column;align-items:center';';
+
+  const pinTitle=document.createElement('div');
+  pinTitle.textContent='Введите код';
+  pinTitle.style.cssText='font-size:18px;font-weight:700;color:#eef5ff;margin-bottom:22px;letter-spacing:.02em';
+  box.appendChild(pinTitle);
+
+  const dotsRow=document.createElement('div');
+  dotsRow.style.cssText='display:flex;gap:16px;justify-content:center;margin-bottom:10px;min-height:18px';
+  const dots=[];
+  for(let i=0;i<4;i++){
+   const d=document.createElement('span');
+   d.style.cssText='width:12px;height:12px;border-radius:50%;border:2px solid rgba(160,200,255,.45);background:transparent;transition:background .15s,border-color .15s,box-shadow .15s';
+   dotsRow.appendChild(d);dots.push(d);
+  }
+  box.appendChild(dotsRow);
+
+  const codeErr=document.createElement('div');
+  codeErr.className='auth-err';
+  codeErr.style.cssText='min-height:20px;text-align:center;margin:6px 0 14px;font-size:13px;font-weight:700;color:#ff8f9b';
+  box.appendChild(codeErr);
+
+  let pin='';
+  let busy=false;
+
+  function renderDots(){
+   dots.forEach((d,i)=>{
+    if(i<pin.length){
+     d.style.background='#78a9ff';
+     d.style.borderColor='#78a9ff';
+     d.style.boxShadow='0 0 10px rgba(120,169,255,.55)';
+    }else{
+     d.style.background='transparent';
+     d.style.borderColor='rgba(160,200,255,.45)';
+     d.style.boxShadow='none';
+    }
+   });
+  }
+
+  function mapCodeError(c){
+   if(c==='auth/network-request-failed')return 'Нет связи с сервером. Проверьте интернет.';
+   if(c==='geolocation_denied')return 'Для основного телефона экипажа нужно разрешить геолокацию. Разрешите доступ к местоположению и войдите снова.';
+   if(c==='code'||/PERMISSION_DENIED/i.test(c)||/permission/i.test(c))return 'Код неверный или истёк';
+   return 'Не удалось войти ['+String(c||'ошибка').slice(0,60)+']';
+  }
+
+  async function submitPin(){
+   if(busy||pin.length!==4)return;
+   busy=true;
+   codeErr.textContent='';
+   pad.style.pointerEvents='none';
+   pad.style.opacity='.55';
+   try{
+    await S.loginCode(pin);
+    m.remove();
+   }catch(e){
+    const c=(e&&e.code)||(e&&e.message)||'';
+    console.warn('loginCode',e);
+    codeErr.textContent=mapCodeError(c);
+    pin='';
+    renderDots();
+   }finally{
+    busy=false;
+    pad.style.pointerEvents='';
+    pad.style.opacity='1';
+   }
+  }
+
+  function pressDigit(n){
+   if(busy||pin.length>=4)return;
+   codeErr.textContent='';
+   pin+=String(n);
+   renderDots();
+   if(pin.length===4)setTimeout(submitPin,80);
+  }
+
+  function pressBack(){
+   if(busy||!pin.length)return;
+   pin=pin.slice(0,-1);
+   codeErr.textContent='';
+   renderDots();
+  }
+
+  const pad=document.createElement('div');
+  pad.style.cssText='display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center;margin:4px 0 18px';
+  const keys=[['1','2','3'],['4','5','6'],['7','8','9'],['','0','⌫']];
+  keys.forEach(row=>{
+   row.forEach(k=>{
+    if(k===''){
+     const empty=document.createElement('div');
+     pad.appendChild(empty);
+     return;
+    }
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.textContent=k;
+    btn.style.cssText='width:72px;height:72px;border-radius:50%;border:1px solid rgba(140,178,228,.28);background:rgba(28,48,78,.72);color:#f4f7fb;font-size:26px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.08);padding:0;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent';
+    if(k==='⌫'){
+     btn.style.fontSize='22px';
+     btn.style.background='rgba(18,32,54,.55)';
+     btn.onclick=()=>pressBack();
+    }else{
+     btn.onclick=()=>pressDigit(k);
+    }
+    btn.onmousedown=e=>{btn.style.transform='scale(.94)';btn.style.background=k==='⌫'?'rgba(40,60,90,.7)':'rgba(44,74,116,.9)'};
+    btn.onmouseup=btn.onmouseleave=()=>{btn.style.transform='';btn.style.background=k==='⌫'?'rgba(18,32,54,.55)':'rgba(28,48,78,.72)'};
+    pad.appendChild(btn);
+   });
+  });
+  box.appendChild(pad);
+
+  // Клавиатура с физического ввода
+  function onKey(e){
+   if(m.parentNode!==document.body){document.removeEventListener('keydown',onKey);return}
+   if(e.key>='0'&&e.key<='9'){e.preventDefault();pressDigit(e.key)}
+   else if(e.key==='Backspace'){e.preventDefault();pressBack()}
+   else if(e.key==='Escape'){m.remove()}
+  }
+  document.addEventListener('keydown',onKey);
+
+  // Ссылка «Войти от Администратора»
+  const adminLink=document.createElement('button');
+  adminLink.type='button';
+  adminLink.textContent='Войти от Администратора';
+  adminLink.style.cssText='background:transparent;border:0;box-shadow:none;color:rgba(156,195,255,.75);font-size:13px;font-weight:650;padding:8px 12px;margin-top:2px;cursor:pointer;text-decoration:none;letter-spacing:.01em';
+  adminLink.onmouseenter=()=>{adminLink.style.color='#c8dcff'};
+  adminLink.onmouseleave=()=>{adminLink.style.color='rgba(156,195,255,.75)'};
+  box.appendChild(adminLink);
+
+  // ===== Форма администратора (скрыта по умолчанию) =====
+  const adminWrap=document.createElement('div');
+  adminWrap.hidden=true;
+  adminWrap.style.cssText='width:100%;display:flex;flex-direction:column;gap:0';
+
+  const adminTitle=document.createElement('h2');
+  adminTitle.textContent='Вход администратора';
+  adminTitle.style.cssText='margin:0 0 14px;font-size:18px;text-align:center';
+  adminWrap.appendChild(adminTitle);
+
+  const em=document.createElement('input');
+  em.type='text';em.placeholder='Логин';em.autocapitalize='off';em.autocomplete='username';
+  em.style.marginBottom='8px';
+  const pw=document.createElement('input');
+  pw.type='password';pw.placeholder='Пароль';pw.autocomplete='current-password';
   const err=document.createElement('div');err.className='auth-err';
+  const opts=document.createElement('div');opts.className='picker-options';opts.style.marginTop='8px';
   const go=mk('Войти'),cl=mk('Отмена','secondary');
-  const doLogin=()=>{err.textContent='';S.login(em.value.trim(),pw.value).then(()=>m.remove()).catch(e=>{const c=(e&&e.code)||'';console.warn('login',e);err.textContent=c==='auth/network-request-failed'?'Нет связи с сервером. Проверьте интернет.':c==='auth/too-many-requests'?'Слишком много попыток входа. Подождите несколько минут.':(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found'||c==='auth/invalid-email'||c==='auth/missing-password')?'Неверный логин или пароль':'Не удалось войти ['+(c||(e&&e.message)||'ошибка')+']'})};
-  go.onclick=doLogin;cl.onclick=()=>m.remove();
+  const backPin=document.createElement('button');
+  backPin.type='button';
+  backPin.textContent='← Код экипажа';
+  backPin.className='secondary';
+  backPin.style.marginTop='4px';
+
+  const doLogin=()=>{
+   err.textContent='';
+   S.login(em.value.trim(),pw.value).then(()=>m.remove()).catch(e=>{
+    const c=(e&&e.code)||'';
+    console.warn('login',e);
+    err.textContent=c==='auth/network-request-failed'?'Нет связи с сервером. Проверьте интернет.':c==='auth/too-many-requests'?'Слишком много попыток входа. Подождите несколько минут.':(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found'||c==='auth/invalid-email'||c==='auth/missing-password')?'Неверный логин или пароль':'Не удалось войти ['+(c||(e&&e.message)||'ошибка')+']';
+   });
+  };
+  go.onclick=doLogin;
+  cl.onclick=()=>m.remove();
   pw.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin()});
-  box.appendChild(em);box.appendChild(pw);box.appendChild(err);
-  opts.appendChild(go);opts.appendChild(cl);opts.style.marginTop='8px';box.appendChild(opts);
+  backPin.onclick=()=>{
+   adminWrap.hidden=true;
+   pinTitle.hidden=false;dotsRow.hidden=false;codeErr.hidden=false;pad.hidden=false;adminLink.hidden=false;
+   pin='';renderDots();codeErr.textContent='';
+  };
+
+  adminWrap.appendChild(em);
+  adminWrap.appendChild(pw);
+  adminWrap.appendChild(err);
+  opts.appendChild(go);
+  opts.appendChild(cl);
+  opts.appendChild(backPin);
+  adminWrap.appendChild(opts);
+  box.appendChild(adminWrap);
+
+  adminLink.onclick=()=>{
+   pinTitle.hidden=true;dotsRow.hidden=true;codeErr.hidden=true;pad.hidden=true;adminLink.hidden=true;
+   adminWrap.hidden=false;
+   setTimeout(()=>em.focus(),50);
+  };
  }
  m.appendChild(box);m.addEventListener('click',e=>{if(e.target===m)m.remove()});
  document.body.appendChild(m);
 }
+
 const pushEnableBtn=document.getElementById('pushEnableBtn');
 function syncPushBtnState(enabled){
  if(!pushEnableBtn)return;
