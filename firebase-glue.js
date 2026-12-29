@@ -1272,6 +1272,7 @@ async function firebaseStore() {
       return;
     }
 
+    // Проверка владения ролью до любой записи
     if (!(await isStillGpsOwner(gpsCrewId, gpsShiftId))) {
       await stopGpsTracking(false);
       return;
@@ -1282,12 +1283,7 @@ async function firebaseStore() {
     const shiftId = gpsShiftId;
 
     try {
-      // 1) heartbeat в active (только при живых координатах)
-      await db.update(at('tracking/active/' + crewPath), {
-        heartbeatAt: now
-      });
-
-      // 2) текущие координаты
+      // 1) Сначала координаты в tracking/current
       await db.set(at('tracking/current/' + crewPath), {
         lat: lat,
         lng: lng,
@@ -1295,15 +1291,37 @@ async function firebaseStore() {
         capturedAt: now,
         shiftId: shiftId
       });
-
-      gpsLastWriteAt = now;
-      gpsLastFixAt = now;
     } catch (e) {
-      console.warn('GPS: не удалось записать координаты/heartbeat', e);
-      // При отказе Rules (потеряли роль) — останавливаемся локально
+      console.warn('GPS: не удалось записать координаты', e);
+      // При отказе Rules (потеряли роль) — останавливаемся, heartbeat не трогаем
       if (!(await isStillGpsOwner(gpsCrewId, gpsShiftId))) {
         await stopGpsTracking(false);
       }
+      return;
+    }
+
+    // 2) Heartbeat только после успешной записи координат
+    // Повторная проверка: роль могла уйти между set current и update active
+    if (!(await isStillGpsOwner(gpsCrewId, gpsShiftId))) {
+      await stopGpsTracking(false);
+      return;
+    }
+
+    try {
+      await db.update(at('tracking/active/' + crewPath), {
+        heartbeatAt: now
+      });
+      gpsLastWriteAt = now;
+      gpsLastFixAt = now;
+    } catch (e) {
+      console.warn('GPS: координаты записаны, но heartbeat не обновлён', e);
+      if (!(await isStillGpsOwner(gpsCrewId, gpsShiftId))) {
+        await stopGpsTracking(false);
+      }
+      // Координаты уже в current — фиксируем локальную свежесть,
+      // чтобы watchdog не сразу освободил роль из-за сбоя update
+      gpsLastWriteAt = now;
+      gpsLastFixAt = now;
     }
   }
 
