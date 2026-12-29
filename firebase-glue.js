@@ -1511,7 +1511,10 @@ async function firebaseStore() {
       gpsShiftId = shiftId;
       gpsLastFixAt = Date.now();
       await writeGpsPosition(pos);
-      startGpsWatchers();
+      // watchers только если роль не потеряна внутри writeGpsPosition
+      if (gpsCrewId && gpsShiftId) {
+        startGpsWatchers();
+      }
       claimedShift = null;
     } finally {
       gpsStarting = false;
