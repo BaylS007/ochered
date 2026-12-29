@@ -419,6 +419,17 @@ async function firebaseStore() {
   let foregroundListenerReady = false;
   let pendingCodeLoginUid = null;
 
+  // GPS tracking state (separate from Push)
+  let gpsWatchId = null;
+  let gpsHeartbeatTimer = null;
+  let gpsCrewId = null;
+  let gpsShiftId = null;
+  let gpsStarting = false;
+  let gpsLastWriteAt = 0;
+  const GPS_HEARTBEAT_MS = 30000;
+  const GPS_STALE_MS = 120000;
+  const GPS_MIN_WRITE_MS = 25000;
+
 
   // ====================================================
   // GOOGLE APPS SCRIPT POST BACKEND
@@ -927,6 +938,9 @@ async function firebaseStore() {
 
     clearTimeout(timer);
     timer = null;
+
+    // Локальные GPS-таймеры гасим; active-запись освобождаем только при смене роли/logout
+    clearGpsTimers();
   }
 
 
@@ -1022,7 +1036,19 @@ async function firebaseStore() {
   // ====================================================
 
   function emit(u) {
+    const prev = session;
     session = u;
+
+    // При выходе из роли экипажа останавливаем GPS и освобождаем active
+    if (
+      prev &&
+      prev.role === 'crew' &&
+      (!u || u.role !== 'crew' || safe(u.crewId) !== safe(prev.crewId))
+    ) {
+      stopGpsTracking(true).catch(e =>
+        console.warn('GPS stop on role change', e)
+      );
+    }
 
     if (authCb) {
       authCb(u);
@@ -1139,6 +1165,288 @@ async function firebaseStore() {
     } catch (e) {
       await au.signOut(auth);
       emit(null);
+    }
+  }
+
+
+  // ====================================================
+  // GPS-ОТСЛЕЖИВАНИЕ ЭКИПАЖЕЙ
+  // ====================================================
+
+  function clearGpsTimers() {
+    if (gpsWatchId !== null) {
+      try {
+        navigator.geolocation.clearWatch(gpsWatchId);
+      } catch (e) {}
+      gpsWatchId = null;
+    }
+    if (gpsHeartbeatTimer) {
+      clearInterval(gpsHeartbeatTimer);
+      gpsHeartbeatTimer = null;
+    }
+  }
+
+  async function isStillGpsOwner(crewId, shiftId) {
+    const user = auth.currentUser;
+    if (!user || !crewId || !shiftId) return false;
+    try {
+      const snap = await db.get(at('tracking/active/' + safe(crewId)));
+      const val = snap.val();
+      return !!(
+        val &&
+        val.uid === user.uid &&
+        val.shiftId === shiftId
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function releaseGpsActive(crewId, shiftId) {
+    const user = auth.currentUser;
+    if (!user || !crewId || !shiftId) return;
+    try {
+      await db.runTransaction(
+        at('tracking/active/' + safe(crewId)),
+        cur => {
+          if (
+            cur &&
+            cur.uid === user.uid &&
+            cur.shiftId === shiftId
+          ) {
+            return null;
+          }
+          return;
+        }
+      );
+    } catch (e) {
+      console.warn('GPS: не удалось освободить active', e);
+    }
+  }
+
+  async function stopGpsTracking(releaseActive) {
+    const crewId = gpsCrewId;
+    const shiftId = gpsShiftId;
+    clearGpsTimers();
+    gpsCrewId = null;
+    gpsShiftId = null;
+    gpsStarting = false;
+    gpsLastWriteAt = 0;
+    if (releaseActive && crewId && shiftId) {
+      await releaseGpsActive(crewId, shiftId);
+      // current-координаты оставляем: диспетчер видит последнюю известную точку
+    }
+  }
+
+  async function writeGpsPosition(pos) {
+    if (!gpsCrewId || !gpsShiftId || !pos || !pos.coords) return;
+    const now = Date.now();
+    if (now - gpsLastWriteAt < GPS_MIN_WRITE_MS) return;
+    if (!(await isStillGpsOwner(gpsCrewId, gpsShiftId))) {
+      await stopGpsTracking(false);
+      return;
+    }
+    const coords = pos.coords;
+    try {
+      await db.set(at('tracking/current/' + safe(gpsCrewId)), {
+        lat: coords.latitude,
+        lng: coords.longitude,
+        accuracy: typeof coords.accuracy === 'number' ? coords.accuracy : null,
+        capturedAt: now,
+        shiftId: gpsShiftId
+      });
+      gpsLastWriteAt = now;
+    } catch (e) {
+      console.warn('GPS: не удалось записать координаты', e);
+    }
+  }
+
+  async function pulseGpsHeartbeat() {
+    if (!gpsCrewId || !gpsShiftId) return;
+    if (!(await isStillGpsOwner(gpsCrewId, gpsShiftId))) {
+      await stopGpsTracking(false);
+      return;
+    }
+    try {
+      await db.update(at('tracking/active/' + safe(gpsCrewId)), {
+        heartbeatAt: Date.now()
+      });
+    } catch (e) {
+      console.warn('GPS: heartbeat не обновлён', e);
+    }
+  }
+
+  function startGpsWatchers() {
+    if (!navigator.geolocation) return;
+    clearGpsTimers();
+
+    gpsWatchId = navigator.geolocation.watchPosition(
+      pos => {
+        writeGpsPosition(pos).catch(() => {});
+      },
+      err => {
+        console.warn('GPS watchPosition', err && err.code, err && err.message);
+        if (err && err.code === 1) {
+          // permission revoked while tracking
+          stopGpsTracking(true).then(() => {
+            au.signOut(auth).catch(() => {});
+          });
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        maximumAge: 30000,
+        timeout: 20000
+      }
+    );
+
+    gpsHeartbeatTimer = setInterval(() => {
+      pulseGpsHeartbeat().catch(() => {});
+    }, GPS_HEARTBEAT_MS);
+  }
+
+  /**
+   * Атомарный захват роли основного телефона.
+   * Возвращает { claimed, shiftId } или null при ошибке.
+   */
+  async function claimGpsActiveRole(crewId) {
+    const user = auth.currentUser;
+    if (!user || !user.isAnonymous) return { claimed: false, shiftId: null };
+
+    const uid = user.uid;
+    const path = at('tracking/active/' + safe(crewId));
+
+    try {
+      const tx = await db.runTransaction(path, current => {
+        const now = Date.now();
+        if (
+          current &&
+          current.uid &&
+          current.heartbeatAt &&
+          now - Number(current.heartbeatAt) < GPS_STALE_MS
+        ) {
+          // Есть живой держатель
+          if (current.uid === uid && current.shiftId) {
+            // Продолжаем свою смену
+            return {
+              uid: current.uid,
+              shiftId: current.shiftId,
+              startedAt: current.startedAt || now,
+              heartbeatAt: now
+            };
+          }
+          // Чужой активный — не перехватываем
+          return;
+        }
+        // Нет записи или heartbeat устарел — захватываем новую смену
+        const shiftId =
+          (typeof crypto !== 'undefined' && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : 's_' + now + '_' + Math.random().toString(36).slice(2, 10);
+        return {
+          uid,
+          shiftId,
+          startedAt: now,
+          heartbeatAt: now
+        };
+      });
+
+      if (!tx || tx.committed === false) {
+        return { claimed: false, shiftId: null };
+      }
+
+      const val = tx.snapshot && typeof tx.snapshot.val === 'function'
+        ? tx.snapshot.val()
+        : (tx.snapshot && tx.snapshot.val) || null;
+
+      if (!val || val.uid !== uid || !val.shiftId) {
+        return { claimed: false, shiftId: null };
+      }
+
+      return { claimed: true, shiftId: val.shiftId };
+    } catch (e) {
+      console.warn('GPS claim transaction', e);
+      return { claimed: false, shiftId: null };
+    }
+  }
+
+  function requestGeolocationOnce() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) {
+        const err = new Error('geolocation_unavailable');
+        err.code = 2;
+        reject(err);
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => resolve(pos),
+        err => reject(err),
+        {
+          enableHighAccuracy: true,
+          timeout: 15000,
+          maximumAge: 0
+        }
+      );
+    });
+  }
+
+  /**
+   * Вызывается после успешного входа экипажа.
+   * Только победитель транзакции запрашивает геолокацию.
+   * При отказе в геолокации — освобождает роль и бросает geolocation_denied.
+   */
+  async function tryStartGpsForCrew(crewId) {
+    if (!crewId || gpsStarting) return;
+    if (session && session.role === 'crew' && gpsCrewId === safe(crewId) && gpsShiftId) {
+      // уже ведём эту смену
+      return;
+    }
+
+    gpsStarting = true;
+    try {
+      const { claimed, shiftId } = await claimGpsActiveRole(crewId);
+      if (!claimed || !shiftId) {
+        // Обычный участник — без GPS
+        return;
+      }
+
+      // Проверка, что пользователь всё ещё в сессии
+      if (!auth.currentUser || !session || session.role !== 'crew') {
+        await releaseGpsActive(crewId, shiftId);
+        return;
+      }
+
+      let pos;
+      try {
+        pos = await requestGeolocationOnce();
+      } catch (geoErr) {
+        await releaseGpsActive(crewId, shiftId);
+        if (geoErr && Number(geoErr.code) === 1) {
+          const e = new Error('geolocation_denied');
+          e.code = 'geolocation_denied';
+          throw e;
+        }
+        // unavailable / timeout — вход оставляем, GPS не запускаем
+        console.warn('GPS: геолокация недоступна, вход без трекинга', geoErr);
+        return;
+      }
+
+      // Ещё раз убедиться, что роль наша
+      if (!(await isStillGpsOwner(crewId, shiftId))) {
+        return;
+      }
+      if (!auth.currentUser || !session || session.role !== 'crew') {
+        await releaseGpsActive(crewId, shiftId);
+        return;
+      }
+
+      gpsCrewId = safe(crewId);
+      gpsShiftId = shiftId;
+      await writeGpsPosition(pos);
+      startGpsWatchers();
+      await pulseGpsHeartbeat();
+    } finally {
+      gpsStarting = false;
     }
   }
 
@@ -1486,6 +1794,27 @@ async function firebaseStore() {
       pendingCodeLoginUid = null;
 
       await resolve(user);
+
+      // GPS: только после успешного входа экипажа
+      if (session && session.role === 'crew' && session.crewId) {
+        try {
+          await tryStartGpsForCrew(session.crewId);
+        } catch (gpsErr) {
+          if (
+            gpsErr &&
+            (gpsErr.code === 'geolocation_denied' ||
+              gpsErr.message === 'geolocation_denied')
+          ) {
+            await stopGpsTracking(true);
+            await au.signOut(auth);
+            emit(null);
+            const e = new Error('geolocation_denied');
+            e.code = 'geolocation_denied';
+            throw e;
+          }
+          console.warn('GPS start after login', gpsErr);
+        }
+      }
     },
 
     // -----------------------------------------------
@@ -1517,9 +1846,14 @@ async function firebaseStore() {
 
       if (session && session.role === 'crew') {
         await Promise.race([
-          unregisterPush(),
+          Promise.all([
+            unregisterPush().catch(() => {}),
+            stopGpsTracking(true)
+          ]),
           new Promise(r => setTimeout(r, 2500))
         ]);
+      } else {
+        await stopGpsTracking(true);
       }
 
       await au.signOut(auth);
