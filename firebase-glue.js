@@ -105,6 +105,11 @@ function localStore() {
       );
     },
 
+    onTrackingCurrent(cb) {
+      try { if (typeof cb === 'function') cb({}); } catch (e) {}
+      return function unsubscribeTracking() {};
+    },
+
     onPhotoData(cb) {
       this.emit = () => {
         const tasks = read('crewTasks_local');
@@ -1559,6 +1564,49 @@ async function firebaseStore() {
     onPhotoData(cb) {
       photoCb = cb;
       watchPhotos();
+    },
+
+    // -----------------------------------------------
+    // Подписка на GPS-координаты экипажей (карта)
+    // Только dispatcher / director — по Rules tracking/current
+    // -----------------------------------------------
+    onTrackingCurrent(cb) {
+      if (typeof cb !== 'function') {
+        return function () {};
+      }
+      const role = session && session.role;
+      if (role !== 'dispatcher' && role !== 'director') {
+        try { cb({}); } catch (e) {}
+        return function () {};
+      }
+      let unsub = null;
+      try {
+        unsub = db.onValue(
+          at('tracking/current'),
+          snap => {
+            try {
+              const val = snap.val();
+              cb(val && typeof val === 'object' ? val : {});
+            } catch (e) {
+              console.warn('onTrackingCurrent callback', e);
+            }
+          },
+          err => {
+            console.warn('onTrackingCurrent', err);
+            try { cb({}); } catch (e) {}
+          }
+        );
+      } catch (e) {
+        console.warn('onTrackingCurrent subscribe', e);
+        try { cb({}); } catch (e2) {}
+        return function () {};
+      }
+      return function unsubscribeTracking() {
+        try {
+          if (typeof unsub === 'function') unsub();
+        } catch (e) {}
+        unsub = null;
+      };
     },
 
     // -----------------------------------------------
