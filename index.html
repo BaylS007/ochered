@@ -146,17 +146,20 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
   position:fixed;
   z-index:1100;
   pointer-events:auto;
-  left:calc(10px + env(safe-area-inset-left));
-  right:calc(10px + env(safe-area-inset-right));
+  left:calc(8px + env(safe-area-inset-left));
+  right:calc(8px + env(safe-area-inset-right));
   bottom:calc(10px + env(safe-area-inset-bottom));
+  width:auto;
   height:78px;
-  padding:0 6px;
+  padding:0 4px;
   display:grid;
-  grid-template-columns:1fr 1fr 1fr 96px 1fr 1fr 1fr;
+  grid-template-columns:repeat(3,minmax(0,1fr)) 92px repeat(3,minmax(0,1fr));
   align-items:center;
-  column-gap:2px;
-  max-width:620px;
-  margin:0 auto;
+  justify-items:stretch;
+  column-gap:0;
+  max-width:none;
+  margin:0;
+  box-sizing:border-box;
   background:linear-gradient(180deg,rgba(18,32,54,.68),rgba(10,20,36,.82));
   border:1px solid rgba(140,178,228,.28);
   border-radius:26px;
@@ -167,34 +170,36 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
 .nav-tab{
   position:relative;
   min-width:0;
+  width:100%;
   height:64px;
-  padding:6px 2px 4px;
+  padding:6px 0 4px;
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:5px;
+  gap:4px;
   border:0;
   border-radius:16px;
   background:transparent;
   color:rgba(205,219,240,.78);
-  font-size:10px;
+  font-size:9.5px;
   font-weight:650;
-  letter-spacing:-.01em;
-  line-height:1.1;
+  letter-spacing:-.02em;
+  line-height:1.05;
   box-shadow:none;
   transition:color .2s ease,transform .18s ease;
-  overflow:hidden;
+  overflow:visible;
 }
 .nav-tab > span:last-child{
   max-width:100%;
-  overflow:hidden;
-  text-overflow:ellipsis;
+  overflow:visible;
+  text-overflow:clip;
   white-space:nowrap;
-  padding:0 1px;
+  padding:0;
+  text-align:center;
 }
-.nav-tab .nav-icon{width:30px;height:30px;display:grid;place-items:center;flex:none}
-.nav-tab svg{width:28px;height:28px;display:block}
+.nav-tab .nav-icon{width:28px;height:28px;display:grid;place-items:center;flex:none}
+.nav-tab svg{width:26px;height:26px;display:block}
 .nav-tab.active{
   color:#dcebff;
   background:transparent;
@@ -211,9 +216,9 @@ button:disabled{opacity:.4}.secondary{background:#30415a;color:var(--text)}.ghos
   position:relative;
   justify-self:center;
   align-self:center;
-  width:92px;
-  height:92px;
-  margin-top:-16px;
+  width:88px;
+  height:88px;
+  margin-top:-14px;
   padding:0;
   border-radius:50%;
   display:flex;
@@ -677,17 +682,18 @@ body[data-tab="board"] .app-header{display:none!important}
 }
 @media(max-width:380px){
   .radar-box strong{font-size:18px}
-  .bottom-nav{height:74px;grid-template-columns:1fr 1fr 1fr 84px 1fr 1fr 1fr;padding:0 4px;column-gap:0}
-  .bottom-nav .pulkovo-board-btn{width:80px;height:80px;font-size:9px;margin-top:-12px}
-  .bottom-nav .pulkovo-board-btn svg{width:26px;height:26px}
-  .nav-tab{height:60px;font-size:9px;gap:4px;padding:5px 1px 3px}
-  .nav-tab .nav-icon{width:28px;height:28px}
-  .nav-tab svg{width:26px;height:26px}
+  .bottom-nav{height:74px;grid-template-columns:repeat(3,minmax(0,1fr)) 80px repeat(3,minmax(0,1fr));padding:0 2px}
+  .bottom-nav .pulkovo-board-btn{width:76px;height:76px;font-size:8.5px;margin-top:-12px}
+  .bottom-nav .pulkovo-board-btn svg{width:24px;height:24px}
+  .nav-tab{height:60px;font-size:9px;gap:3px}
+  .nav-tab .nav-icon{width:26px;height:26px}
+  .nav-tab svg{width:24px;height:24px}
 }
 @media(min-width:381px) and (max-width:520px){
-  .bottom-nav{grid-template-columns:1fr 1fr 1fr 90px 1fr 1fr 1fr}
-  .nav-tab svg{width:27px;height:27px}
-  .nav-tab .nav-icon{width:29px;height:29px}
+  .bottom-nav{grid-template-columns:repeat(3,minmax(0,1fr)) 88px repeat(3,minmax(0,1fr))}
+}
+@media(min-width:621px){
+  .bottom-nav{left:50%;right:auto;transform:translateX(-50%);width:min(620px,calc(100% - 20px))}
 }
 
 /* ===== КАРТА ЭКИПАЖЕЙ ===== */
