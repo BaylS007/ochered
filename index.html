@@ -1244,14 +1244,7 @@ function makeFlightRow(data={}){
    const sched=api?api.schedLabel(it):'';
    const base=it._searchDate||null;
    const our=api?api.ourTimeFromScheduled(it.estimated||it.scheduled,base):'';
-   let dayHint='';
-   if(base){
-    const today=new Date();
-    const y=today.getFullYear(),m=String(today.getMonth()+1).padStart(2,'0'),d=String(today.getDate()).padStart(2,'0');
-    const todayIso=y+'-'+m+'-'+d;
-    if(base>todayIso)dayHint=' · завтра';
-   }
-   btn.innerHTML='<span class="s-flight">'+escapeHtml(fl)+'</span><span class="s-meta">'+escapeHtml(city)+(sched?' · вылет '+escapeHtml(sched):'')+(our?' · наше '+escapeHtml(our):'')+dayHint+'</span>';
+   btn.innerHTML='<span class="s-flight">'+escapeHtml(fl)+'</span><span class="s-meta">'+escapeHtml(city)+(sched?' · вылет '+escapeHtml(sched):'')+(our?' · наше '+escapeHtml(our):'')+'</span>';
    btn.onclick=e=>{e.preventDefault();applyFlight(it)};
    li.appendChild(btn);
    list.appendChild(li);
@@ -2689,7 +2682,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   }
   if(qUp&&fl.includes(qUp))score=Math.max(score,120);
   // направление (сыктывкар) — ближайший рейс выше
-  if(qCity.length>=3&&(city.includes(qCity)||code===qCity||normCompact(city).includes(normCompact(qCity)))){
+  if(qCity.length>=2&&(city.includes(qCity)||code===qCity||normCompact(city).includes(normCompact(qCity)))){
    score=Math.max(score,160);
    try{
     const base=it._searchDate||isoByOffset(0);
