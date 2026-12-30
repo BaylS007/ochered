@@ -11,7 +11,7 @@
 body{margin:0;background:#0b1424;color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;position:relative;overflow-x:hidden}
 body.locked main,body.locked .bottom-nav,body.locked .auth-btn,body.locked .my-tasks-btn,body.locked .history-btn,body.locked .hist-backdrop,body.locked .task-overlay,body.locked .photo-layer,body.locked .pulkovo-screen,body.locked .map-screen{display:none!important}
 .bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.bg-photo{position:absolute;inset:0;background:url("airport-background.webp") center center/cover no-repeat;transform:scale(1.05)}
+.bg-photo{position:absolute;inset:0;background:url("airport-background.jpg") center center/cover no-repeat;transform:scale(1.05)}
 @media (min-width:900px){.bg-photo{background-image:url("airport-desktop.jpg")}}
 .bg-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,13,27,.22),rgba(5,13,27,.30) 45%,rgba(5,13,27,.40))}
 .clouds{position:absolute;inset:0;overflow:hidden}
@@ -270,7 +270,7 @@ body[data-tab="tasks"] .bg-photo::after,
 body[data-tab="history"] .bg-photo::after,
 body[data-tab="profile"] .bg-photo::after,
 body[data-tab="board"] .bg-photo::after,
-body[data-tab="map"] .bg-photo::after{background-image:url("airport-background.webp");opacity:1}
+body[data-tab="map"] .bg-photo::after{background-image:url("airport-background.jpg");opacity:1}
 @media(min-width:900px){
   .bottom-nav{bottom:14px}
   .tab-placeholder{min-height:420px}
@@ -726,7 +726,19 @@ body[data-tab="map"] main{visibility:hidden;pointer-events:none}
   .map-screen{bottom:118px}
 }
 
+
+.task-flight-top .task-flight-suggest{min-width:0}
+.task-flight-suggest{position:relative}
+.task-flight-suggest-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;max-height:220px;overflow:auto;margin:0;padding:6px;list-style:none;border-radius:12px;background:rgba(14,26,44,.96);border:1px solid rgba(140,178,228,.4);box-shadow:0 12px 28px rgba(0,0,0,.45);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.task-flight-suggest-list[hidden]{display:none!important}
+.task-flight-suggest-list button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#e8f0fa;text-align:left;font:inherit;cursor:pointer}
+.task-flight-suggest-list button:hover,
+.task-flight-suggest-list button:focus{background:rgba(80,140,220,.22);outline:none}
+.task-flight-suggest-list .s-flight{font-weight:750;font-size:15px}
+.task-flight-suggest-list .s-meta{font-size:12px;color:#9fb2cd;font-weight:600}
+
 </style>
+<script src="firebase-config.js"></script>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="app-icon.png">
@@ -765,7 +777,7 @@ body[data-tab="map"] main{visibility:hidden;pointer-events:none}
 </div>
 <main>
 <div class="app-header">
- <h1 class="app-brand"><img src="pulkovo-logo.webp" alt="Pulkovo Cargo Terminal" class="brand-logo"><small id="crewWho"></small></h1>
+ <h1 class="app-brand"><img src="pulkovo-logo.png" alt="Pulkovo Cargo Terminal" class="brand-logo"><small id="crewWho"></small></h1>
  <button type="button" class="push-enable-btn" id="pushEnableBtn" title="Включить уведомления" aria-label="Включить уведомления" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
  <button type="button" class="expand-add" id="expandAdd" title="Добавить работника" aria-label="Добавить работника" hidden>+</button>
  <div class="clock" aria-live="off"><div class="clock-time" id="clockTime">--:--</div><div class="clock-date" id="clockDate"></div></div>
@@ -1193,8 +1205,65 @@ photoMedia.addEventListener('change',()=>{if(!photoMedia.matches)closePhotoView(
 let taskEditorCrewId=null,showExtraTaskCrews=false;
 function makeFlightRow(data={}){
  const wrap=document.createElement('div');wrap.className='task-flight';
- wrap.innerHTML='<div class="task-flight-top"><input aria-label="Номер рейса" placeholder="Рейс" value="'+escapeHtml(data.flight||'')+'"><input aria-label="Направление" placeholder="Направление" value="'+escapeHtml(data.destination||'')+'"><input type="time" step="60" aria-label="Наше время" title="Наше время" value="'+escapeHtml(data.time||'')+'"></div><div class="task-flight-bottom"><input aria-label="Почта, кг" placeholder="Почта, кг" inputmode="decimal" value="'+escapeHtml(data.mail||'')+'"><input aria-label="Груз, кг" placeholder="Груз, кг" inputmode="decimal" value="'+escapeHtml(data.cargo||'')+'"><input aria-label="Манифесты" placeholder="Манифесты" inputmode="numeric" value="'+escapeHtml(data.manifests||'')+'"></div><textarea aria-label="Примечание" placeholder="Примечание">'+escapeHtml(data.note||'')+'</textarea><div class="task-actions"><button type="button" class="secondary remove-flight">Удалить рейс</button></div>';
+ wrap.innerHTML='<div class="task-flight-top"><div class="task-flight-suggest"><input class="task-flight-no" aria-label="Номер рейса" placeholder="Рейс" autocomplete="off" value="'+escapeHtml(data.flight||'')+'"><ul class="task-flight-suggest-list" hidden></ul></div><input class="task-flight-dest" aria-label="Направление" placeholder="Направление" value="'+escapeHtml(data.destination||'')+'"><input class="task-flight-time" type="time" step="60" aria-label="Наше время" title="Наше время (вылет − 30 мин)" value="'+escapeHtml(data.time||'')+'"></div><div class="task-flight-bottom"><input aria-label="Почта, кг" placeholder="Почта, кг" inputmode="decimal" value="'+escapeHtml(data.mail||'')+'"><input aria-label="Груз, кг" placeholder="Груз, кг" inputmode="decimal" value="'+escapeHtml(data.cargo||'')+'"><input aria-label="Манифесты" placeholder="Манифесты" inputmode="numeric" value="'+escapeHtml(data.manifests||'')+'"></div><textarea aria-label="Примечание" placeholder="Примечание">'+escapeHtml(data.note||'')+'</textarea><div class="task-actions"><button type="button" class="secondary remove-flight">Удалить рейс</button></div>';
  wrap.querySelector('.remove-flight').onclick=()=>{if(document.querySelectorAll('#taskFlights .task-flight').length>1)wrap.remove()};
+
+ // автоподбор рейса с табло (вылет)
+ const flightIn=wrap.querySelector('.task-flight-no');
+ const destIn=wrap.querySelector('.task-flight-dest');
+ const timeIn=wrap.querySelector('.task-flight-time');
+ const list=wrap.querySelector('.task-flight-suggest-list');
+ let suggestTimer=null;
+ let suggestSeq=0;
+
+ function hideSuggest(){list.hidden=true;list.innerHTML=''}
+
+ function applyFlight(it){
+  const api=window.radarApi;
+  if(!api||!it)return;
+  flightIn.value=api.flightLabel(it)||flightIn.value;
+  destIn.value=api.cityLabel(it)||destIn.value;
+  const our=api.ourTimeFromScheduled(it.estimated||it.scheduled);
+  if(our)timeIn.value=our;
+  hideSuggest();
+ }
+
+ function renderSuggest(items){
+  list.innerHTML='';
+  if(!items||!items.length){hideSuggest();return}
+  const api=window.radarApi;
+  items.forEach(it=>{
+   const li=document.createElement('li');
+   const btn=document.createElement('button');
+   btn.type='button';
+   const fl=api?api.flightLabel(it):'';
+   const city=api?api.cityLabel(it):'';
+   const sched=api?api.schedLabel(it):'';
+   const our=api?api.ourTimeFromScheduled(it.estimated||it.scheduled):'';
+   btn.innerHTML='<span class="s-flight">'+escapeHtml(fl)+'</span><span class="s-meta">'+escapeHtml(city)+(sched?' · вылет '+escapeHtml(sched):'')+(our?' · наше '+escapeHtml(our):'')+'</span>';
+   btn.onclick=e=>{e.preventDefault();applyFlight(it)};
+   li.appendChild(btn);
+   list.appendChild(li);
+  });
+  list.hidden=false;
+ }
+
+ function scheduleSuggest(){
+  const q=flightIn.value.trim();
+  if(q.length<2||!window.radarApi){hideSuggest();return}
+  clearTimeout(suggestTimer);
+  const seq=++suggestSeq;
+  suggestTimer=setTimeout(()=>{
+   window.radarApi.searchDepartures(q).then(items=>{
+    if(seq!==suggestSeq)return;
+    renderSuggest(items);
+   });
+  },280);
+ }
+
+ flightIn.addEventListener('input',scheduleSuggest);
+ flightIn.addEventListener('focus',scheduleSuggest);
+ flightIn.addEventListener('blur',()=>setTimeout(hideSuggest,180));
  return wrap;
 }
 function addTaskFlight(data){document.getElementById('taskFlights').appendChild(makeFlightRow(data))}
@@ -1934,7 +2003,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   const logos={
    FV:'rossiya.svg',SU:'aeroflot.svg',N4:'nordwind.svg',DP:'pobeda.svg',S7:'s7.svg',
    U6:'ural.svg','5N':'smartavia.svg',WZ:'redwings.svg',Y7:'nordstar.svg',A4:'azimuth.svg',
-   HY:'uzbekistan.svg',UT:'utair.svg',TK:'turkish.png',DV:'skat.svg',QR:'qatar.svg',
+   HY:'uzbekistan.svg',UT:'utair.svg',TK:'turkish.svg',DV:'skat.svg',QR:'qatar.svg',
    PC:'pegasus.svg',EK:'emirates.svg',MU:'china-eastern.svg',B2:'belavia.svg',ZF:'azur.svg',
    CA:'air-china.svg',KC:'astana.svg'
   };
@@ -2701,6 +2770,60 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   if(submitBtn)submitBtn.disabled=false;
   setStatus('',false);
  };
+
+ // API для формы заданий: поиск вылетов и «наше время» = вылет − 30 мин
+ window.radarApi={
+  searchDepartures(query){
+   const q=String(query||'').trim();
+   if(q.length<2)return Promise.resolve([]);
+   const date=isoByOffset(0);
+   const ctrl=new AbortController();
+   const timer=setTimeout(()=>ctrl.abort(),12000);
+   return jsonpSearch({query:q,date:date,direction:'departure'},ctrl.signal)
+    .then(data=>{
+     clearTimeout(timer);
+     const items=dedupeFlights(extractResults(data||{}));
+     const qDig=q.replace(/\D/g,'');
+     const qUp=q.toUpperCase().replace(/\s+/g,'');
+     return items.filter(it=>{
+      const fl=safeText(it.flight,'').toUpperCase().replace(/\s+/g,'');
+      const dig=fl.replace(/\D/g,'');
+      if(qDig&&dig.includes(qDig))return true;
+      if(fl.includes(qUp))return true;
+      return false;
+     }).slice(0,8);
+    })
+    .catch(()=>{clearTimeout(timer);return []});
+  },
+  ourTimeFromScheduled(sched){
+   const base=isoByOffset(0);
+   const ms=parseFlightTimeToMskMs(sched,base);
+   if(!ms||!Number.isFinite(ms))return '';
+   const d=new Date(ms-30*60*1000);
+   try{
+    return d.toLocaleTimeString('ru-RU',{
+     timeZone:'Europe/Moscow',
+     hour:'2-digit',
+     minute:'2-digit',
+     hour12:false
+    });
+   }catch(e){
+    const h=String(d.getHours()).padStart(2,'0');
+    const m=String(d.getMinutes()).padStart(2,'0');
+    return h+':'+m;
+   }
+  },
+  flightLabel(it){
+   return safeText(it&&it.flight,'');
+  },
+  cityLabel(it){
+   return safeText(it&&it.city,'')||safeText(it&&it.city_code,'');
+  },
+  schedLabel(it){
+   return fmtTimeOnly(it&&it.scheduled)||fmtTimeOnly(it&&it.estimated)||'';
+  }
+ };
+
 })();
 
 
