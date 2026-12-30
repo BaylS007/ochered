@@ -818,6 +818,18 @@ button:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
 #statusPicker,#uiDialog{align-items:flex-end;padding:16px 10px calc(82px + env(safe-area-inset-bottom))}
 #statusPicker .picker,#uiDialog .picker{width:min(100%,430px);max-height:100%;overflow-y:auto}
 
+/* Очередь и «Новое задание» */
+.shuffle,.expand-add{background:var(--g-blue);color:#fff;border:1px solid rgba(255,255,255,.14);box-shadow:0 4px 18px rgba(59,130,246,.4)}
+.task-crew-choice{justify-content:flex-start;justify-self:start;gap:10px;padding:9px 14px;border-radius:12px;font-weight:500;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.35)}
+.task-crew-list{display:flex;flex-wrap:wrap}
+.task-crew-choice input{flex:0 0 18px;width:18px;height:18px;padding:0;accent-color:#3b82f6}
+.task-flight{border-color:var(--g-line);border-radius:18px;background:rgba(255,255,255,.04)}
+.task-flight .task-actions{position:static;margin-top:10px;padding:0;background:none;border:0}
+.task-sheet .remove-flight{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.25);color:#fca5a5}
+.task-sheet .taskSave{background:var(--g-blue);color:#fff;border-radius:14px;box-shadow:0 4px 18px rgba(59,130,246,.45)}
+.task-actions button{border-radius:14px;min-height:50px}
+.task-head button{width:40px;height:40px;padding:0;border-radius:12px;background:rgba(255,255,255,.08);color:#f1f5f9;border:1px solid rgba(255,255,255,.1)}
+
 /* Нижняя панель */
 .bottom-nav{left:0;right:0;bottom:0;height:calc(74px + env(safe-area-inset-bottom));padding:0 6px env(safe-area-inset-bottom);border-radius:0;border-width:1px 0 0;border-color:rgba(255,255,255,.1);background:rgba(10,15,26,.84)}
 .nav-tab{font-size:11px;font-weight:500;color:#a7b4c8}
