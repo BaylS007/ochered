@@ -783,65 +783,24 @@ body[data-tab="map"] main{visibility:hidden;pointer-events:none}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 
-<style id="glass-redesign">
-/* Только оформление. Исходные стили и скрипт выше и ниже не менялись. */
-:root{--g-bg:rgba(20,28,45,.55);--g-strong:rgba(15,22,38,.82);--g-line:rgba(255,255,255,.14);--g-shadow:0 8px 32px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);--g-blue:linear-gradient(135deg,#3b82f6,#2563eb);--accent:#60a5fa;--text:#f1f5f9;--muted:#a7b4c8}
-body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,sans-serif}
-.bg-shade{background:linear-gradient(180deg,rgba(8,12,24,.3),rgba(8,12,24,.62))}
-h2,.topline h2,.tasks-topline h2{font-size:20px;font-weight:600;letter-spacing:-.01em}
-.clock-time{font-size:22px;font-weight:600;letter-spacing:-.02em}
-.clock-date{font-size:12px;font-weight:500}
-.counter,.tasks-count{font-size:13px;background:rgba(255,255,255,.08);padding:4px 10px;border-radius:20px}
-.panel,.tasks-panel,.tab-placeholder{background:rgba(20,28,45,.3);border-color:var(--g-line);border-radius:22px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:var(--g-shadow)}
-.add-panel-wrap.collapsed{box-shadow:none}
-.person,.tasks-crew,.r-item{background:var(--g-bg);border-color:var(--g-line);border-radius:20px;box-shadow:var(--g-shadow)}
-.person{padding:13px 12px;margin:12px 0}
-.tasks-crew{margin:14px 0}
-.tasks-crew-ico{border-radius:12px}
-.task-entry,.tasks-item{background:rgba(255,255,255,.05);border-color:var(--g-line);border-radius:16px}
-.radar-ticket,.radar-result-card:not(.in-flight){border-color:var(--g-line)}
-input,.task-flight input,.task-flight textarea,.task-sheet input{border-radius:12px;border-color:var(--g-line)}
-input{background:rgba(255,255,255,.06)}
-#add,.blue-btn,.radar-submit,.my-tasks-btn,.history-btn{background:var(--g-blue);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:14px;box-shadow:0 4px 18px rgba(59,130,246,.4)}
-.secondary,.form-brigades{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
-.danger{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.3);color:#fca5a5}
-.shuffle,.push-enable-btn,.expand-add,.hist-close{border-radius:12px}
-.radar-seg button.active,.radar-quick button.active{background:var(--g-blue);color:#fff;border-color:rgba(255,255,255,.22)}
-button:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
-
-/* Окна */
-.picker,.hist-sheet{background:var(--g-strong);border-color:var(--g-line);border-radius:28px;backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px)}
-/* У окна заданий нет transform и blur в покое: иначе сместятся подсказки рейсов */
-.task-sheet{border-color:var(--g-line);border-radius:24px}
-.picker,.hist-sheet,.task-sheet{animation:g-up .32s cubic-bezier(.32,.72,0,1) backwards}
-@keyframes g-up{from{opacity:0;transform:translateY(48px)}}
-#statusPicker,#uiDialog{align-items:flex-end;padding:16px 10px calc(82px + env(safe-area-inset-bottom))}
-#statusPicker .picker,#uiDialog .picker{width:min(100%,430px);max-height:100%;overflow-y:auto}
-
-/* Очередь и «Новое задание» */
-.shuffle,.expand-add{background:var(--g-blue);color:#fff;border:1px solid rgba(255,255,255,.14);box-shadow:0 4px 18px rgba(59,130,246,.4)}
-.task-crew-choice{justify-content:flex-start;justify-self:start;gap:10px;padding:9px 14px;border-radius:12px;font-weight:500;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.35)}
-.task-crew-list{display:flex;flex-wrap:wrap}
-.task-crew-choice input{flex:0 0 18px;width:18px;height:18px;padding:0;accent-color:#3b82f6}
-.task-flight{border-color:var(--g-line);border-radius:18px;background:rgba(255,255,255,.04)}
+<style id="amber-theme">
 .task-flight .task-actions{position:static;margin-top:10px;padding:0;background:none;border:0}
-.task-sheet .remove-flight{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.25);color:#fca5a5}
-.task-sheet .taskSave{background:var(--g-blue);color:#fff;border-radius:14px;box-shadow:0 4px 18px rgba(59,130,246,.45)}
-.task-actions button{border-radius:14px;min-height:50px}
-.task-head button{width:40px;height:40px;padding:0;border-radius:12px;background:rgba(255,255,255,.08);color:#f1f5f9;border:1px solid rgba(255,255,255,.1)}
+.task-crew-list{display:flex;flex-wrap:wrap}.task-crew-choice input{flex:0 0 18px;width:18px;height:18px;padding:0}
+h2,.tasks-topline h2{font-size:20px}.person{padding:13px 12px;margin:12px 0}.bg-shade{background:rgba(5,10,20,.25)}
+.panel{background:rgba(16,24,40,.72);border:1px solid rgba(255,214,150,.16);border-radius:26px;backdrop-filter:blur(20px)}
+.person{background:rgba(16,24,40,.72);border-color:rgba(255,214,150,.16);border-radius:20px}
+.blue-btn,.shuffle,.expand-add,.task-sheet .taskSave{background:linear-gradient(160deg,#ffc15a,#ee9412);color:#1c1204;border:0;border-radius:16px}
+.task-sheet{background:#121a2a;border-color:rgba(255,214,150,.16);border-radius:28px}.task-head{background:#121a2a}
+.task-sheet .task-actions{background:#121a2a}.task-sheet .task-flight .task-actions{background:none}
+.task-flight{background:rgba(16,24,40,.72);border-color:rgba(255,214,150,.16);border-radius:20px}
+.task-flight input,.task-flight textarea{background:#0b111d;border-color:rgba(255,214,150,.16);border-radius:14px}
+.task-crew-choice{background:rgba(16,24,40,.72);border:1px solid #ffb43d;border-radius:16px}.task-crew-choice input{accent-color:#ffb43d}
+.task-sheet .task-actions button,.actions button{border-radius:16px}
+.bottom-nav{background:rgba(12,18,31,.9);border-color:rgba(255,214,150,.16)}.nav-tab.active,.nav-tab.active .nav-icon{color:#ffb43d}
+.bottom-nav .pulkovo-board-btn{background:linear-gradient(160deg,#ffc15a,#ee9412);color:#1c1204;border:4px solid #121a2a;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.bottom-nav .pulkovo-board-btn.active{border-color:#fff0d2;box-shadow:0 0 28px rgba(255,180,61,.6)}.radar-submit{box-shadow:0 6px 18px rgba(238,148,18,.35)}
+.radar-submit,.my-tasks-btn,.history-btn,#add,.radar-seg button.active,.radar-quick button.active{background:linear-gradient(160deg,#ffc15a,#ee9412);color:#1c1204;border-color:transparent}
 
-/* Нижняя панель */
-.bottom-nav{left:0;right:0;bottom:0;height:calc(74px + env(safe-area-inset-bottom));padding:0 6px env(safe-area-inset-bottom);border-radius:0;border-width:1px 0 0;border-color:rgba(255,255,255,.1);background:rgba(10,15,26,.84)}
-.nav-tab{font-size:11px;font-weight:500;color:#a7b4c8}
-.nav-tab.active{color:#60a5fa}
-.bottom-nav .pulkovo-board-btn{flex:0 0 70px;width:70px;height:70px;margin-top:-26px;gap:1px;font-size:9px;letter-spacing:0;border-color:rgba(255,255,255,.18);background:linear-gradient(145deg,#3b82f6,#1d4ed8);box-shadow:0 0 0 6px rgba(59,130,246,.2),0 8px 24px rgba(59,130,246,.4)}
-.bottom-nav .pulkovo-board-btn svg{width:22px;height:22px}
-.pulkovo-screen{bottom:calc(74px + env(safe-area-inset-bottom))}
-.map-screen{bottom:calc(74px + env(safe-area-inset-bottom))}
-@media(min-width:621px){.bottom-nav{left:50%;right:auto;border-width:1px 1px 0;border-radius:24px 24px 0 0}}
-@media(max-width:380px){.nav-tab{font-size:9.5px}}
-@media(max-width:899px){.photo-row{width:56px;height:56px;border-radius:14px}.photo-row img{width:50px;height:50px;border-radius:12px}}
-@media(prefers-reduced-motion:reduce){.picker,.hist-sheet,.task-sheet{animation:none}}
 </style>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Очередь экипажей">
@@ -921,10 +880,7 @@ button:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
  <button type="button" class="nav-tab" data-tab="tasks"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 4.5h6"/><path d="M9 12l2 2 4-4"/></svg></span><span>Задания</span></button>
  <button type="button" class="nav-tab" data-tab="map" id="mapNavTab" hidden><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg></span><span>Карта</span></button>
  <button type="button" class="pulkovo-board-btn" id="pulkovoBoardBtn" data-tab="board">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M4 16h16M7 19h10"/>
-    <path d="M4.5 11.5l14.5-4.5c.8-.25 1.5.3 1.3 1.1-.15.5-.55.9-1.05 1.05L14 10.8l-3.8 3.2-1.4-.4 1.6-2.4-3.7 1.1-1.3-.4-.9-1.4.8-.3.9.6z" fill="currentColor" stroke="none"/>
-  </svg>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 2c.9 0 1.5.9 1.5 2v5.2l8 4.8v2l-8-2.500v4.800l2.3 1.700v1.6L12 20.6l-3.8 1v-1.6l2.3-1.700v-4.800l-8 2.500v-2l8-4.800V4c0-1.100.6-2 1.5-2z"/></svg>
   <span>ТАБЛО<br>ПУЛКОВО</span>
  </button>
  <button type="button" class="nav-tab" data-tab="history"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span>История</span></button>
