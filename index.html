@@ -1225,7 +1225,8 @@ function makeFlightRow(data={}){
   if(!api||!it)return;
   flightIn.value=api.flightLabel(it)||flightIn.value;
   destIn.value=api.cityLabel(it)||destIn.value;
-  const our=api.ourTimeFromScheduled(it.estimated||it.scheduled);
+  const base=it._searchDate||null;
+  const our=api.ourTimeFromScheduled(it.estimated||it.scheduled,base);
   if(our)timeIn.value=our;
   hideSuggest();
  }
@@ -1241,8 +1242,16 @@ function makeFlightRow(data={}){
    const fl=api?api.flightLabel(it):'';
    const city=api?api.cityLabel(it):'';
    const sched=api?api.schedLabel(it):'';
-   const our=api?api.ourTimeFromScheduled(it.estimated||it.scheduled):'';
-   btn.innerHTML='<span class="s-flight">'+escapeHtml(fl)+'</span><span class="s-meta">'+escapeHtml(city)+(sched?' · вылет '+escapeHtml(sched):'')+(our?' · наше '+escapeHtml(our):'')+'</span>';
+   const base=it._searchDate||null;
+   const our=api?api.ourTimeFromScheduled(it.estimated||it.scheduled,base):'';
+   let dayHint='';
+   if(base){
+    const today=new Date();
+    const y=today.getFullYear(),m=String(today.getMonth()+1).padStart(2,'0'),d=String(today.getDate()).padStart(2,'0');
+    const todayIso=y+'-'+m+'-'+d;
+    if(base>todayIso)dayHint=' · завтра';
+   }
+   btn.innerHTML='<span class="s-flight">'+escapeHtml(fl)+'</span><span class="s-meta">'+escapeHtml(city)+(sched?' · вылет '+escapeHtml(sched):'')+(our?' · наше '+escapeHtml(our):'')+dayHint+'</span>';
    btn.onclick=e=>{e.preventDefault();applyFlight(it)};
    li.appendChild(btn);
    list.appendChild(li);
@@ -1968,6 +1977,10 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   if(q==='калина'||q.includes('калининград')||q==='kgd')return city.includes('калининград')||code==='kgd';
 
   if(flightCompact.includes(qCompact))return true;
+  // последние цифры номера (295 → EO2295)
+  const qDig=q.replace(/\D/g,'');
+  const flightDig=flightCompact.replace(/\D/g,'');
+  if(qDig.length>=3&&flightDig&&(flightDig.endsWith(qDig)||flightDig.includes(qDig)))return true;
   if(standCompact&&standCompact===qCompact)return true;
   if(gate&&normCompact(gate)===qCompact)return true;
   if(qCompact.length===3&&regCompact.endsWith(qCompact))return true;
@@ -1992,11 +2005,28 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   let score=0;
   if(isInFlight(item))score+=120;
   if(flight===q||flightCompact===qCompact)score+=100;
-  else if(digits&&flight.endsWith(digits))score+=70;
+  else if(digits){
+   const flightDig=flightCompact.replace(/\D/g,'');
+   if(flightDig===digits)score+=95;
+   else if(flightDig.endsWith(digits))score+=80;
+   else if(digits.length>=3&&flightDig.includes(digits))score+=55;
+   else if(flight.endsWith(digits))score+=70;
+  }
   if(standCompact&&standCompact===qCompact)score+=65;
   if(qCompact.length===3&&regCompact.endsWith(qCompact))score+=60;
   if(code===q)score+=50;
-  if(city===q||city.includes(q))score+=30;
+  if(city===q||city.includes(q)){
+   score+=45;
+   // ближе по времени вылета — выше в списке
+   try{
+    const base=item._searchDate||(lastQuery&&lastQuery.date)||isoByOffset(0);
+    const ts=parseFlightTimeToMskMs(item.estimated||item.scheduled,base);
+    if(ts!=null){
+     const h=(ts-Date.now())/3600000;
+     if(h>=-0.5&&h<18)score+=Math.max(0,Math.round(55-h*3));
+    }
+   }catch(e){}
+  }
   return score;
  }
 
@@ -2643,16 +2673,40 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   return String(date||'')+'|'+String(direction||'')+'|'+normCompact(q);
  }
 
- function filterFlightsByQuery(items,q){
+ function flightQueryScore(it,q){
   const qDig=String(q||'').replace(/\D/g,'');
   const qUp=String(q||'').toUpperCase().replace(/\s+/g,'');
-  return (items||[]).filter(it=>{
-   const fl=safeText(it.flight,'').toUpperCase().replace(/\s+/g,'');
-   const dig=fl.replace(/\D/g,'');
-   if(qDig&&dig.includes(qDig))return true;
-   if(qUp&&fl.includes(qUp))return true;
-   return false;
-  });
+  const qCity=String(q||'').toLowerCase().trim();
+  const fl=safeText(it.flight,'').toUpperCase().replace(/\s+/g,'');
+  const dig=fl.replace(/\D/g,'');
+  const city=safeText(it.city,'').toLowerCase();
+  const code=safeText(it.city_code,'').toLowerCase();
+  let score=0;
+  if(qDig){
+   if(dig===qDig)score=300;
+   else if(dig.endsWith(qDig))score=200+Math.min(qDig.length,6)*10;
+   else if(qDig.length>=3&&dig.includes(qDig))score=80+Math.min(qDig.length,6)*5;
+  }
+  if(qUp&&fl.includes(qUp))score=Math.max(score,120);
+  // направление (сыктывкар) — ближайший рейс выше
+  if(qCity.length>=3&&(city.includes(qCity)||code===qCity||normCompact(city).includes(normCompact(qCity)))){
+   score=Math.max(score,160);
+   try{
+    const base=it._searchDate||isoByOffset(0);
+    const ts=parseFlightTimeToMskMs(it.estimated||it.scheduled,base);
+    if(ts!=null){
+     const h=(ts-Date.now())/3600000;
+     if(h>=-0.5&&h<24)score+=Math.max(0,Math.round(80-h*4));
+    }
+   }catch(e){}
+  }
+  return score;
+ }
+
+ function filterFlightsByQuery(items,q){
+  const scored=(items||[]).map(it=>({it,score:flightQueryScore(it,q)})).filter(x=>x.score>0);
+  scored.sort((a,b)=>b.score-a.score);
+  return scored.map(x=>x.it);
  }
 
  function putFlightCache(date,direction,q,items){
@@ -2725,16 +2779,42 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    }else setStatus(msg,true);
   };
   try{
-   const settled=await Promise.allSettled(expandRadarQueries(params.query).map(q=>
-    jsonpSearch({query:q,date:params.date,direction:params.direction},ctrl.signal)));
+   const queryList=expandRadarQueries(params.query);
+   const dateList=[params.date];
+   // для вылетов подтягиваем и следующий день (ночные 00:xx–05:xx)
+   if(String(params.direction||'').toLowerCase()==='departure'&&params.date){
+    try{
+     const p=String(params.date).split('-').map(Number);
+     if(p.length===3&&!p.some(isNaN)){
+      const dt=new Date(p[0],p[1]-1,p[2]);
+      dt.setDate(dt.getDate()+1);
+      const nd=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+      if(nd!==params.date)dateList.push(nd);
+     }
+    }catch(e){}
+   }
+   const jobs=[];
+   dateList.forEach(d=>{
+    queryList.forEach(q=>{
+     jobs.push(jsonpSearch({query:q,date:d,direction:params.direction},ctrl.signal).then(
+      data=>({ok:true,data,date:d}),
+      err=>({ok:false,err,date:d})
+     ));
+    });
+   });
+   const settled=await Promise.all(jobs);
    if(reqId!==activeReqId)return;
 
-   const answers=settled.filter(r=>r.status==='fulfilled'&&r.value&&typeof r.value==='object').map(r=>r.value);
+   const answers=settled.filter(r=>r.ok&&r.data&&typeof r.data==='object').map(r=>r.data);
    const statusOf=d=>safeText(d.status,'').toLowerCase();
    const isBad=d=>!['','ok','not_found','partial_error'].includes(statusOf(d))||d.ok===false||d.success===false;
-   const merged=dedupeFlights(answers.flatMap(extractResults));
+   const merged=dedupeFlights(settled.filter(r=>r.ok&&r.data).flatMap(r=>{
+    const items=extractResults(r.data||{});
+    items.forEach(it=>{if(it&&typeof it==='object')it._searchDate=r.date});
+    return items;
+   }));
    const bad=answers.find(isBad);
-   const lost=answers.length<settled.length;
+   const lost=answers.length<settled.length||settled.some(r=>!r.ok);
    const partial=lost||!!bad||answers.some(d=>statusOf(d)==='partial_error'||d.partial_error||d.warning);
 
    if(!merged.length){
@@ -2743,8 +2823,9 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
      let msg=failed?safeText(failed.message||failed.error||failed.warning,''):'';
      if(!msg&&failed)msg=statusOf(failed)==='fetch_error'?'Не удалось получить данные табло Пулково.':'Ошибка сервера рейсов. Попробуйте ещё раз.';
      if(!msg){
-      const reason=settled.find(r=>r.status==='rejected');
-      msg=ctrl.signal.aborted?'Превышено время ожидания ответа.':((reason&&reason.reason.message)||'Ошибка сервера рейсов.');
+      const fail=settled.find(r=>!r.ok);
+      const em=fail&&fail.err&&(fail.err.message||String(fail.err));
+      msg=ctrl.signal.aborted?'Превышено время ожидания ответа.':(em||'Ошибка сервера рейсов.');
      }
      showError(msg);
      return;
@@ -2759,7 +2840,10 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    }
 
    lastResults=merged;
-   try{putFlightCache(params.date,params.direction,params.query,merged)}catch(e){}
+   try{
+    putFlightCache(params.date,params.direction,params.query,merged);
+    if(dateList.length>1)putFlightCache(dateList.join('+'),params.direction,params.query,merged);
+   }catch(e){}
 
    if(isManual)showPreviousFlights=false;
    lastUpdatedText=formatMskNow();
@@ -2850,29 +2934,50 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   searchDepartures(query){
    const q=String(query||'').trim();
    if(q.length<2)return Promise.resolve([]);
-   const date=isoByOffset(0);
+   // сегодня + завтра: ночные вылеты (00:xx–05:xx следующего дня)
+   const dateToday=isoByOffset(0);
+   const dateTomorrow=isoByOffset(1);
    const direction='departure';
+   const cacheDate=dateToday+'+'+dateTomorrow;
 
-   // 1) мгновенно из кэша / уточнение запроса / последние результаты табло
    try{
-    const cached=getFlightCache(date,direction,q);
+    const cached=getFlightCache(cacheDate,direction,q);
     if(cached&&cached.length){
      return Promise.resolve(filterFlightsByQuery(cached,q).slice(0,8));
     }
+    // также пробуем кэш по каждому дню отдельно (после поиска на табло)
+    const c0=getFlightCache(dateToday,direction,q)||[];
+    const c1=getFlightCache(dateTomorrow,direction,q)||[];
+    const mergedCache=dedupeFlights(c0.concat(c1));
+    if(mergedCache.length){
+     const filtered=filterFlightsByQuery(mergedCache,q);
+     if(filtered.length)return Promise.resolve(filtered.slice(0,8));
+    }
    }catch(e){}
 
-   // 2) общий in-flight запрос (не дублируем сеть при быстром наборе)
-   const key=flightCacheKey(date,direction,q);
+   const key=flightCacheKey(cacheDate,direction,q);
    if(flightSearchInflight.has(key))return flightSearchInflight.get(key);
 
    const ctrl=new AbortController();
-   const timer=setTimeout(()=>ctrl.abort(),12000);
-   const p=jsonpSearch({query:q,date:date,direction:direction},ctrl.signal)
-    .then(data=>{
+   const timer=setTimeout(()=>ctrl.abort(),14000);
+   const p=Promise.allSettled([
+    jsonpSearch({query:q,date:dateToday,direction:direction},ctrl.signal),
+    jsonpSearch({query:q,date:dateTomorrow,direction:direction},ctrl.signal)
+   ]).then(settled=>{
      clearTimeout(timer);
-     const items=dedupeFlights(extractResults(data||{}));
-     const filtered=filterFlightsByQuery(items,q);
-     try{putFlightCache(date,direction,q,filtered.length?filtered:items)}catch(e){}
+     const all=[];
+     settled.forEach((r,idx)=>{
+      if(r.status!=='fulfilled'||!r.value)return;
+      const day=idx===0?dateToday:dateTomorrow;
+      const items=dedupeFlights(extractResults(r.value||{}));
+      items.forEach(it=>{
+       if(it&&typeof it==='object')it._searchDate=day;
+      });
+      all.push(...items);
+     });
+     const merged=dedupeFlights(all);
+     const filtered=filterFlightsByQuery(merged,q);
+     try{putFlightCache(cacheDate,direction,q,filtered.length?filtered:merged)}catch(e){}
      return filtered.slice(0,8);
     })
     .catch(()=>{clearTimeout(timer);return []})
@@ -2881,8 +2986,8 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    return p;
   },
 
-  ourTimeFromScheduled(sched){
-   const base=isoByOffset(0);
+  ourTimeFromScheduled(sched,baseDate){
+   const base=baseDate||isoByOffset(0);
    const ms=parseFlightTimeToMskMs(sched,base);
    if(!ms||!Number.isFinite(ms))return '';
    const d=new Date(ms-30*60*1000);
