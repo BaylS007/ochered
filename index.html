@@ -741,6 +741,40 @@ body[data-tab="map"] main{visibility:hidden;pointer-events:none}
 .task-flight-suggest-list .s-meta{font-size:12px;color:#9fb2cd;font-weight:600}
 .task-flight-suggest-list .s-empty{padding:10px 12px;font-size:13px;color:#9fb2cd}
 
+
+/* ===== Вкладка Задания ===== */
+.tasks-screen{position:relative;z-index:1;margin:0 0 8px}
+.tasks-screen[hidden]{display:none!important}
+.tasks-panel{background:rgba(18,30,49,.16);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);border:1px solid rgba(115,145,185,.28);border-radius:18px;padding:15px}
+.tasks-topline{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.tasks-topline h2{font-size:17px;margin:0}
+.tasks-count{font-size:12px;font-weight:700;color:#aab7ca}
+.tasks-crew{margin:8px 0;border:1px solid rgba(125,155,195,.32);border-radius:14px;background:rgba(16,28,46,.42);overflow:hidden}
+.tasks-crew.open{border-color:rgba(120,169,255,.45);background:rgba(28,48,78,.42)}
+.tasks-crew-head{display:flex;align-items:center;gap:10px;width:100%;padding:12px 12px;border:0;background:transparent;color:#f4f7fb;text-align:left;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tasks-crew-head:active{background:rgba(52,74,103,.35)}
+.tasks-crew-ico{flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1.5px solid rgba(90,245,152,.7);color:#6dffb0;background:rgba(20,56,42,.45)}
+.tasks-crew-ico svg{width:18px;height:18px}
+.tasks-crew-main{flex:1;min-width:0}
+.tasks-crew-name{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tasks-crew-meta{font-size:11px;color:#a9bdd8;margin-top:3px}
+.tasks-crew-chev{flex:0 0 auto;color:#9fb2cd;font-size:18px;transition:transform .18s ease}
+.tasks-crew.open .tasks-crew-chev{transform:rotate(180deg);color:#cfe0f7}
+.tasks-crew-body{display:none;padding:0 12px 12px;border-top:1px solid rgba(140,178,228,.18)}
+.tasks-crew.open .tasks-crew-body{display:block}
+.tasks-item{margin-top:10px;padding:10px 11px;border-radius:12px;background:rgba(8,16,28,.35);border:1px solid rgba(135,165,205,.2)}
+.tasks-item-head{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#a9bdd8;margin-bottom:6px}
+.tasks-item-status{font-weight:700}
+.tasks-item-status.ok{color:#6dffb0}
+.tasks-item-status.wait{color:#ffbe55}
+.tasks-flight-row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;padding:6px 0;font-size:14px;font-weight:650}
+.tasks-flight-row+.tasks-flight-row{border-top:1px solid rgba(140,178,228,.14)}
+.tasks-flight-row span:nth-child(2){text-align:center;text-transform:uppercase;font-size:13px}
+.tasks-flight-note{font-size:12px;color:#b5c5dc;margin-top:2px;line-height:1.3}
+.tasks-map-link{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:8px 12px;border-radius:10px;border:1px solid rgba(120,169,255,.4);background:rgba(65,125,205,.16);color:#9bc8ff;font-size:13px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tasks-map-link:active{transform:scale(.98)}
+.crew-marker.focus{box-shadow:0 0 0 6px rgba(120,169,255,.45),0 0 18px rgba(120,169,255,.7)!important;transform:scale(1.35)}
+
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -799,6 +833,12 @@ body[data-tab="map"] main{visibility:hidden;pointer-events:none}
  <div class="actions"><button id="undo" class="secondary" disabled>↶ Отменить</button><button id="reset" class="danger">Очистить</button></div>
 </section>
 </div>
+<section id="tasksScreen" class="tasks-screen" hidden>
+ <div class="tasks-panel">
+  <div class="tasks-topline"><h2>Задания</h2><span class="tasks-count" id="tasksCount">0</span></div>
+  <div id="tasksList"></div>
+ </div>
+</section>
 <section id="tabPlaceholder" class="tab-placeholder" hidden aria-live="polite">
   <div class="tab-placeholder-icon" id="tabPlaceholderIcon" aria-hidden="true"></div>
   <h2 id="tabPlaceholderTitle"></h2>
@@ -1474,6 +1514,7 @@ document.getElementById('myTasksBtn').onclick=()=>{drawCrewTasks(null,false);doc
 
 function render(){
  updateWho();
+ try{if(document.body.dataset.tab==='tasks')renderTasksTab()}catch(e){}
  const list=document.getElementById('list');list.innerHTML='';
  if(!queue.length)list.innerHTML='<div class="empty">Список пуст</div>';
  const inQueue=activeCount();queue.forEach((p)=>{
@@ -3250,6 +3291,39 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   if(Object.keys(lastData).length)updateMarkers(lastData);
  };
 
+ window.__mapFocusCrew=function(crewId){
+  const id=String(crewId||'');
+  if(!id)return;
+  if(window.__selectAppTab)window.__selectAppTab('map');
+  const tryFocus=()=>{
+   if(!ensureMap())return;
+   const m=markers.get(id);
+   // поиск по нормализованному id
+   let marker=m;
+   if(!marker){
+    for(const [k,v] of markers){
+     if(k===id||k.replace(/[.#$\[\]\/]/g,'_')===id.replace(/[.#$\[\]\/]/g,'_')){marker=v;break}
+    }
+   }
+   if(marker){
+    try{
+     map.setView(marker.getLatLng(),15,{animate:true});
+     marker.openPopup();
+     const el=marker.getElement&&marker.getElement();
+     const dot=el&&el.querySelector('.crew-marker');
+     if(dot){
+      dot.classList.add('focus');
+      setTimeout(()=>dot.classList.remove('focus'),2600);
+     }
+    }catch(e){}
+   }else if(statusEl){
+    statusEl.textContent='Координаты экипажа пока недоступны';
+   }
+  };
+  setTimeout(tryFocus,280);
+  setTimeout(tryFocus,700);
+ };
+
  window.__mapOnHide=function(){
   unsubscribe();
  };
@@ -3266,6 +3340,111 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   }
  },15000);
 })();
+
+
+const tasksExpanded=new Set();
+function renderTasksTab(){
+ const list=document.getElementById('tasksList');
+ const countEl=document.getElementById('tasksCount');
+ if(!list)return;
+ const byCrew=new Map();
+ Object.entries(taskData||{}).forEach(([id,t])=>{
+  if(!t||typeof t!=='object')return;
+  const cid=String(t.crewId||'');
+  if(!cid)return;
+  // экипаж видит только свои
+  if(authUser&&authUser.role==='crew'){
+   const my=String(authUser.crewId||'');
+   const key=v=>String(v).replace(/[.#$\[\]\/]/g,'_');
+   if(cid!==my&&key(cid)!==key(my))return;
+  }
+  if(!byCrew.has(cid)){
+   const person=queue.find(p=>String(p.id)===cid||String(p.id).replace(/[.#$\[\]\/]/g,'_')===cid);
+   byCrew.set(cid,{id:cid,name:(person&&person.name)||t.crewName||('Экипаж '+cid),tasks:[]});
+  }
+  byCrew.get(cid).tasks.push({id,t});
+ });
+ // сортировка экипажей по последнему заданию
+ const crews=[...byCrew.values()].map(c=>{
+  c.tasks.sort((a,b)=>(b.t.createdAt||0)-(a.t.createdAt||0));
+  c.latest=c.tasks[0]? (c.tasks[0].t.createdAt||0):0;
+  c.pending=c.tasks.filter(x=>!acceptData[x.id]).length;
+  return c;
+ }).sort((a,b)=>b.latest-a.latest);
+
+ if(countEl)countEl.textContent=crews.length?(crews.length+' экипаж'+(crews.length===1?'':'ей')):'нет';
+ if(!crews.length){
+  list.innerHTML='<div class="empty">Сейчас нет выданных заданий</div>';
+  return;
+ }
+ const canMap=authUser&&(authUser.role==='dispatcher'||authUser.role==='director');
+ list.innerHTML='';
+ crews.forEach(c=>{
+  const open=tasksExpanded.has(c.id);
+  const card=document.createElement('div');
+  card.className='tasks-crew'+(open?' open':'');
+  card.dataset.crew=c.id;
+  const head=document.createElement('button');
+  head.type='button';
+  head.className='tasks-crew-head';
+  head.innerHTML='<span class="tasks-crew-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.2-1.1.7l-1.2 1.2 6.3 3.7-2.8 2.8-2.5-.5-1 1 3.3 2 2 3.3 1-1-.5-2.5 2.8-2.8 3.7 6.3 1.2-1.2c.5-.2.8-.6.7-1.1z"/></svg></span>'
+   +'<span class="tasks-crew-main"><span class="tasks-crew-name">'+escapeHtml(c.name)+'</span>'
+   +'<span class="tasks-crew-meta">'+c.tasks.length+' задан'+(c.tasks.length===1?'ие':(c.tasks.length<5?'ия':'ий'))
+   +(c.pending?(' · '+c.pending+' ожидает'):' · все приняты')+'</span></span>'
+   +'<span class="tasks-crew-chev" aria-hidden="true">▾</span>';
+  head.onclick=()=>{
+   if(tasksExpanded.has(c.id))tasksExpanded.delete(c.id);else tasksExpanded.add(c.id);
+   renderTasksTab();
+  };
+  card.appendChild(head);
+  const body=document.createElement('div');
+  body.className='tasks-crew-body';
+  c.tasks.forEach(({id,t})=>{
+   const item=document.createElement('div');
+   item.className='tasks-item';
+   const done=!!acceptData[id];
+   const when=t.createdAt?new Date(t.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
+   const headRow=document.createElement('div');
+   headRow.className='tasks-item-head';
+   headRow.innerHTML='<span>'+escapeHtml(when)+'</span><span class="tasks-item-status '+(done?'ok':'wait')+'">'+(done?'✓ Принято':'Ожидает')+'</span>';
+   item.appendChild(headRow);
+   sortedFlights(t.flights||[]).forEach(f=>{
+    const row=document.createElement('div');
+    row.className='tasks-flight-row';
+    [f.flight||'',f.destination||'',f.time||''].forEach(v=>{
+     const s=document.createElement('span');s.textContent=v;row.appendChild(s);
+    });
+    item.appendChild(row);
+    const bits=[];
+    if(f.mail)bits.push('Почта: '+f.mail+' кг');
+    if(f.cargo)bits.push('Груз: '+f.cargo+' кг');
+    if(f.manifests)bits.push('М-фесты: '+f.manifests);
+    if(f.note)bits.push(f.note);
+    if(bits.length){
+     const note=document.createElement('div');
+     note.className='tasks-flight-note';
+     note.textContent=bits.join(' · ');
+     item.appendChild(note);
+    }
+   });
+   body.appendChild(item);
+  });
+  if(canMap){
+   const mapBtn=document.createElement('button');
+   mapBtn.type='button';
+   mapBtn.className='tasks-map-link';
+   mapBtn.textContent='📍 На карте';
+   mapBtn.onclick=e=>{
+    e.stopPropagation();
+    if(window.__mapFocusCrew)window.__mapFocusCrew(c.id);
+    else if(window.__selectAppTab)window.__selectAppTab('map');
+   };
+   body.appendChild(mapBtn);
+  }
+  card.appendChild(body);
+  list.appendChild(card);
+ });
+}
 
 // ----- нижняя навигация
 (function(){
@@ -3322,13 +3501,20 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   const isQueue=tab==='queue';
   const isBoard=tab==='board';
   const isMap=tab==='map';
+  const isTasks=tab==='tasks';
+  const tasksScreen=document.getElementById('tasksScreen');
   content.hidden=!isQueue;
-  placeholder.hidden=isQueue||isBoard||isMap||tab==='history';
+  if(tasksScreen)tasksScreen.hidden=!isTasks;
+  placeholder.hidden=isQueue||isBoard||isMap||isTasks||tab==='history';
   if(tab==='history'){
    document.getElementById('historyBtn').click();
    return;
   }
-  if(!isQueue&&!isBoard&&!isMap){
+  if(isTasks){
+   action.hidden=true;action.onclick=null;
+   try{renderTasksTab()}catch(e){}
+  }
+  if(!isQueue&&!isBoard&&!isMap&&!isTasks){
    document.getElementById('tabPlaceholderTitle').textContent=pages[tab].title;
    document.getElementById('tabPlaceholderText').textContent=pages[tab].text;
    document.getElementById('tabPlaceholderIcon').innerHTML=pages[tab].icon;
@@ -3337,10 +3523,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   if(tab==='profile'){
    action.hidden=false;action.textContent=authUser?'Управление аккаунтом':'Войти';
    action.onclick=()=>document.getElementById('authBtn').click();
-  }
-  if(tab==='tasks'&&authUser&&authUser.role==='crew'){
-   action.hidden=false;action.textContent='Открыть мои задания';
-   action.onclick=()=>document.getElementById('myTasksBtn').click();
   }
  }
  tabs.forEach(b=>b.addEventListener('click',()=>select(b.dataset.tab)));
