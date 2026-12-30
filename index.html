@@ -732,13 +732,14 @@ body[data-tab="map"] main{visibility:hidden;pointer-events:none}
 
 .task-flight-top .task-flight-suggest{min-width:0}
 .task-flight-suggest{position:relative}
-.task-flight-suggest-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;max-height:220px;overflow:auto;margin:0;padding:6px;list-style:none;border-radius:12px;background:rgba(14,26,44,.96);border:1px solid rgba(140,178,228,.4);box-shadow:0 12px 28px rgba(0,0,0,.45);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.task-flight-suggest-list{position:fixed;z-index:1400;max-height:min(240px,40vh);overflow:auto;margin:0;padding:6px;list-style:none;border-radius:12px;background:rgba(14,26,44,.98);border:1px solid rgba(140,178,228,.45);box-shadow:0 12px 32px rgba(0,0,0,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);-webkit-overflow-scrolling:touch}
 .task-flight-suggest-list[hidden]{display:none!important}
-.task-flight-suggest-list button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#e8f0fa;text-align:left;font:inherit;cursor:pointer}
+.task-flight-suggest-list button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#e8f0fa;text-align:left;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .task-flight-suggest-list button:hover,
 .task-flight-suggest-list button:focus{background:rgba(80,140,220,.22);outline:none}
 .task-flight-suggest-list .s-flight{font-weight:750;font-size:15px}
 .task-flight-suggest-list .s-meta{font-size:12px;color:#9fb2cd;font-weight:600}
+.task-flight-suggest-list .s-empty{padding:10px 12px;font-size:13px;color:#9fb2cd}
 
 </style>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
@@ -1207,18 +1208,54 @@ photoMedia.addEventListener('change',()=>{if(!photoMedia.matches)closePhotoView(
 let taskEditorCrewId=null,showExtraTaskCrews=false;
 function makeFlightRow(data={}){
  const wrap=document.createElement('div');wrap.className='task-flight';
- wrap.innerHTML='<div class="task-flight-top"><div class="task-flight-suggest"><input class="task-flight-no" aria-label="Номер рейса" placeholder="Рейс" autocomplete="off" value="'+escapeHtml(data.flight||'')+'"><ul class="task-flight-suggest-list" hidden></ul></div><input class="task-flight-dest" aria-label="Направление" placeholder="Направление" value="'+escapeHtml(data.destination||'')+'"><input class="task-flight-time" type="time" step="60" aria-label="Наше время" title="Наше время (вылет − 30 мин)" value="'+escapeHtml(data.time||'')+'"></div><div class="task-flight-bottom"><input aria-label="Почта, кг" placeholder="Почта, кг" inputmode="decimal" value="'+escapeHtml(data.mail||'')+'"><input aria-label="Груз, кг" placeholder="Груз, кг" inputmode="decimal" value="'+escapeHtml(data.cargo||'')+'"><input aria-label="Манифесты" placeholder="Манифесты" inputmode="numeric" value="'+escapeHtml(data.manifests||'')+'"></div><textarea aria-label="Примечание" placeholder="Примечание">'+escapeHtml(data.note||'')+'</textarea><div class="task-actions"><button type="button" class="secondary remove-flight">Удалить рейс</button></div>';
+ wrap.innerHTML='<div class="task-flight-top"><div class="task-flight-suggest"><input class="task-flight-no" aria-label="Номер рейса" placeholder="Рейс" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="'+escapeHtml(data.flight||'')+'"></div><input class="task-flight-dest" aria-label="Направление" placeholder="Направление" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="'+escapeHtml(data.destination||'')+'"><input class="task-flight-time" type="time" step="60" aria-label="Наше время" title="Наше время (вылет − 30 мин)" value="'+escapeHtml(data.time||'')+'"></div><div class="task-flight-bottom"><input aria-label="Почта, кг" placeholder="Почта, кг" inputmode="decimal" value="'+escapeHtml(data.mail||'')+'"><input aria-label="Груз, кг" placeholder="Груз, кг" inputmode="decimal" value="'+escapeHtml(data.cargo||'')+'"><input aria-label="Манифесты" placeholder="Манифесты" inputmode="numeric" value="'+escapeHtml(data.manifests||'')+'"></div><textarea aria-label="Примечание" placeholder="Примечание">'+escapeHtml(data.note||'')+'</textarea><div class="task-actions"><button type="button" class="secondary remove-flight">Удалить рейс</button></div>';
  wrap.querySelector('.remove-flight').onclick=()=>{if(document.querySelectorAll('#taskFlights .task-flight').length>1)wrap.remove()};
 
- // автоподбор рейса с табло (вылет)
  const flightIn=wrap.querySelector('.task-flight-no');
  const destIn=wrap.querySelector('.task-flight-dest');
  const timeIn=wrap.querySelector('.task-flight-time');
- const list=wrap.querySelector('.task-flight-suggest-list');
  let suggestTimer=null;
  let suggestSeq=0;
+ let activeAnchor=null;
 
- function hideSuggest(){list.hidden=true;list.innerHTML=''}
+ function getSuggestList(){
+  let list=document.getElementById('taskFlightSuggestFloat');
+  if(!list){
+   list=document.createElement('ul');
+   list.id='taskFlightSuggestFloat';
+   list.className='task-flight-suggest-list';
+   list.hidden=true;
+   document.body.appendChild(list);
+  }
+  return list;
+ }
+
+ function hideSuggest(){
+  const list=document.getElementById('taskFlightSuggestFloat');
+  if(list){list.hidden=true;list.innerHTML=''}
+  activeAnchor=null;
+ }
+
+ function placeSuggest(anchor){
+  const list=getSuggestList();
+  if(!anchor)return;
+  const r=anchor.getBoundingClientRect();
+  const width=Math.min(Math.max(r.width,260),window.innerWidth-16);
+  let left=r.left;
+  if(left+width>window.innerWidth-8)left=Math.max(8,window.innerWidth-width-8);
+  list.style.left=left+'px';
+  list.style.width=width+'px';
+  list.style.top=(r.bottom+4)+'px';
+  list.style.right='auto';
+  // если снизу мало места — над полем
+  const spaceBelow=window.innerHeight-r.bottom;
+  if(spaceBelow<140&&r.top>spaceBelow){
+   list.style.top='auto';
+   list.style.bottom=(window.innerHeight-r.top+4)+'px';
+  }else{
+   list.style.bottom='auto';
+  }
+ }
 
  function applyFlight(it){
   const api=window.radarApi;
@@ -1231,9 +1268,18 @@ function makeFlightRow(data={}){
   hideSuggest();
  }
 
- function renderSuggest(items){
+ function renderSuggest(items,anchor,q){
+  const list=getSuggestList();
   list.innerHTML='';
-  if(!items||!items.length){hideSuggest();return}
+  activeAnchor=anchor||null;
+  if(!items||!items.length){
+   const li=document.createElement('li');
+   li.innerHTML='<div class="s-empty">Рейсы не найдены по «'+escapeHtml(q||'')+'»</div>';
+   list.appendChild(li);
+   placeSuggest(anchor);
+   list.hidden=false;
+   return;
+  }
   const api=window.radarApi;
   items.forEach(it=>{
    const li=document.createElement('li');
@@ -1245,31 +1291,45 @@ function makeFlightRow(data={}){
    const base=it._searchDate||null;
    const our=api?api.ourTimeFromScheduled(it.estimated||it.scheduled,base):'';
    btn.innerHTML='<span class="s-flight">'+escapeHtml(fl)+'</span><span class="s-meta">'+escapeHtml(city)+(sched?' · вылет '+escapeHtml(sched):'')+(our?' · наше '+escapeHtml(our):'')+'</span>';
+   btn.onmousedown=e=>{e.preventDefault();applyFlight(it)};
    btn.onclick=e=>{e.preventDefault();applyFlight(it)};
    li.appendChild(btn);
    list.appendChild(li);
   });
+  placeSuggest(anchor);
   list.hidden=false;
  }
 
- function scheduleSuggest(){
-  const q=flightIn.value.trim();
-  if(q.length<2||!window.radarApi){hideSuggest();return}
+ function scheduleSuggest(anchor){
+  const q=String(anchor&&anchor.value||'').trim();
+  if(q.length<2){hideSuggest();return}
+  if(!window.radarApi||typeof window.radarApi.searchDepartures!=='function'){
+   renderSuggest([],anchor,q);
+   return;
+  }
   clearTimeout(suggestTimer);
   const seq=++suggestSeq;
   suggestTimer=setTimeout(()=>{
    window.radarApi.searchDepartures(q).then(items=>{
     if(seq!==suggestSeq)return;
-    renderSuggest(items);
+    renderSuggest(items,anchor,q);
+   }).catch(()=>{
+    if(seq!==suggestSeq)return;
+    renderSuggest([],anchor,q);
    });
   },160);
  }
 
- flightIn.addEventListener('input',scheduleSuggest);
- flightIn.addEventListener('focus',scheduleSuggest);
- flightIn.addEventListener('blur',()=>setTimeout(hideSuggest,180));
+ flightIn.addEventListener('input',()=>scheduleSuggest(flightIn));
+ flightIn.addEventListener('focus',()=>{if(flightIn.value.trim().length>=2)scheduleSuggest(flightIn)});
+ destIn.addEventListener('input',()=>scheduleSuggest(destIn));
+ destIn.addEventListener('focus',()=>{if(destIn.value.trim().length>=2)scheduleSuggest(destIn)});
+ flightIn.addEventListener('blur',()=>setTimeout(hideSuggest,200));
+ destIn.addEventListener('blur',()=>setTimeout(hideSuggest,200));
+ document.addEventListener('scroll',()=>{if(activeAnchor&&!getSuggestList().hidden)placeSuggest(activeAnchor)},true);
  return wrap;
 }
+
 function addTaskFlight(data){document.getElementById('taskFlights').appendChild(makeFlightRow(data))}
 function selectedTaskCrews(){return [...document.querySelectorAll('#taskCrewChoices input:checked')].map(x=>String(x.value))}
 function renderCrewChoices(preselected){
@@ -1289,7 +1349,11 @@ function openTaskEditor(crewId){
  document.getElementById('taskFlights').innerHTML='';addTaskFlight();
  document.getElementById('taskEditor').hidden=false;document.body.style.overflow='hidden';
 }
-function closeTaskEditor(){document.getElementById('taskEditor').hidden=true;document.body.style.overflow=''}
+function closeTaskEditor(){
+ document.getElementById('taskEditor').hidden=true;document.body.style.overflow='';
+ const fl=document.getElementById('taskFlightSuggestFloat');
+ if(fl){fl.hidden=true;fl.innerHTML=''}
+}
 function showTaskAction(id){
  const options=[{label:'Напечатать',fn:()=>openTaskEditor(id)}];
  if(photoMedia.matches)options.push({label:'Сфотографировать',fn:()=>pickPhoto(id)});
