@@ -1257,7 +1257,7 @@ function makeFlightRow(data={}){
     if(seq!==suggestSeq)return;
     renderSuggest(items);
    });
-  },280);
+  },160);
  }
 
  flightIn.addEventListener('input',scheduleSuggest);
@@ -2627,6 +2627,72 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   });
  }
 
+
+ const flightSearchCache=new Map();
+ const flightSearchInflight=new Map();
+ const FLIGHT_CACHE_TTL_MS=120000;
+
+ function flightCacheKey(date,direction,q){
+  return String(date||'')+'|'+String(direction||'')+'|'+normCompact(q);
+ }
+
+ function filterFlightsByQuery(items,q){
+  const qDig=String(q||'').replace(/\D/g,'');
+  const qUp=String(q||'').toUpperCase().replace(/\s+/g,'');
+  return (items||[]).filter(it=>{
+   const fl=safeText(it.flight,'').toUpperCase().replace(/\s+/g,'');
+   const dig=fl.replace(/\D/g,'');
+   if(qDig&&dig.includes(qDig))return true;
+   if(qUp&&fl.includes(qUp))return true;
+   return false;
+  });
+ }
+
+ function putFlightCache(date,direction,q,items){
+  if(!items||!items.length)return;
+  const key=flightCacheKey(date,direction,q);
+  flightSearchCache.set(key,{at:Date.now(),items:items.slice(),q:String(q||'').trim()});
+  if(flightSearchCache.size>48){
+   let oldestK=null,oldestAt=Infinity;
+   flightSearchCache.forEach((v,k)=>{if(v.at<oldestAt){oldestAt=v.at;oldestK=k}});
+   if(oldestK)flightSearchCache.delete(oldestK);
+  }
+ }
+
+ function getFlightCache(date,direction,q){
+  const now=Date.now();
+  const exact=flightSearchCache.get(flightCacheKey(date,direction,q));
+  if(exact&&(now-exact.at)<FLIGHT_CACHE_TTL_MS)return exact.items.slice();
+
+  // уточнение запроса: фильтруем более короткий кэш (63 → 632 → 6329 без сети)
+  const qDig=String(q||'').replace(/\D/g,'');
+  const qNorm=normCompact(q);
+  let best=null;
+  flightSearchCache.forEach((v,k)=>{
+   if((now-v.at)>=FLIGHT_CACHE_TTL_MS)return;
+   if(!k.startsWith(String(date||'')+'|'+String(direction||'')+'|'))return;
+   const cDig=String(v.q||'').replace(/\D/g,'');
+   const cNorm=normCompact(v.q||'');
+   if(qDig&&cDig&&cDig.length>=2&&qDig.startsWith(cDig)&&(qDig.length>cDig.length)){
+    if(!best||cDig.length>best.len)best={len:cDig.length,items:v.items};
+   }else if(qNorm&&cNorm&&cNorm.length>=2&&qNorm.startsWith(cNorm)&&(qNorm.length>cNorm.length)){
+    if(!best||cNorm.length>best.len)best={len:cNorm.length,items:v.items};
+   }
+  });
+  if(best)return filterFlightsByQuery(best.items,q);
+
+  // результаты последнего поиска на табло (тот же день/направление)
+  if(lastResults&&lastResults.length&&lastQuery){
+   const sameDay=String(lastQuery.date||'')===String(date||'');
+   const sameDir=String(lastQuery.direction||'')===String(direction||'');
+   if(sameDay&&sameDir){
+    const filtered=filterFlightsByQuery(lastResults,q);
+    if(filtered.length)return filtered;
+   }
+  }
+  return null;
+ }
+
  async function runSearch(params,opts={}){
   const isManual=!opts.silent;
   if(!isManual&&isFetching)return;
@@ -2686,6 +2752,8 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    }
 
    lastResults=merged;
+   try{putFlightCache(params.date,params.direction,params.query,merged)}catch(e){}
+
    if(isManual)showPreviousFlights=false;
    lastUpdatedText=formatMskNow();
    lastWarning=partial?'Частичные данные источника.':'';
@@ -2776,24 +2844,36 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    const q=String(query||'').trim();
    if(q.length<2)return Promise.resolve([]);
    const date=isoByOffset(0);
+   const direction='departure';
+
+   // 1) мгновенно из кэша / уточнение запроса / последние результаты табло
+   try{
+    const cached=getFlightCache(date,direction,q);
+    if(cached&&cached.length){
+     return Promise.resolve(filterFlightsByQuery(cached,q).slice(0,8));
+    }
+   }catch(e){}
+
+   // 2) общий in-flight запрос (не дублируем сеть при быстром наборе)
+   const key=flightCacheKey(date,direction,q);
+   if(flightSearchInflight.has(key))return flightSearchInflight.get(key);
+
    const ctrl=new AbortController();
    const timer=setTimeout(()=>ctrl.abort(),12000);
-   return jsonpSearch({query:q,date:date,direction:'departure'},ctrl.signal)
+   const p=jsonpSearch({query:q,date:date,direction:direction},ctrl.signal)
     .then(data=>{
      clearTimeout(timer);
      const items=dedupeFlights(extractResults(data||{}));
-     const qDig=q.replace(/\D/g,'');
-     const qUp=q.toUpperCase().replace(/\s+/g,'');
-     return items.filter(it=>{
-      const fl=safeText(it.flight,'').toUpperCase().replace(/\s+/g,'');
-      const dig=fl.replace(/\D/g,'');
-      if(qDig&&dig.includes(qDig))return true;
-      if(fl.includes(qUp))return true;
-      return false;
-     }).slice(0,8);
+     const filtered=filterFlightsByQuery(items,q);
+     try{putFlightCache(date,direction,q,filtered.length?filtered:items)}catch(e){}
+     return filtered.slice(0,8);
     })
-    .catch(()=>{clearTimeout(timer);return []});
+    .catch(()=>{clearTimeout(timer);return []})
+    .finally(()=>{flightSearchInflight.delete(key)});
+   flightSearchInflight.set(key,p);
+   return p;
   },
+
   ourTimeFromScheduled(sched){
    const base=isoByOffset(0);
    const ms=parseFlightTimeToMskMs(sched,base);
