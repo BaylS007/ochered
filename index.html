@@ -11,7 +11,7 @@
 body{margin:0;background:#0b1424;color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;position:relative;overflow-x:hidden}
 body.locked main,body.locked .bottom-nav,body.locked .auth-btn,body.locked .my-tasks-btn,body.locked .history-btn,body.locked .hist-backdrop,body.locked .task-overlay,body.locked .photo-layer,body.locked .pulkovo-screen,body.locked .map-screen{display:none!important}
 .bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.bg-photo{position:absolute;inset:0;background:url("airport-background.jpg") center center/cover no-repeat;transform:scale(1.05)}
+.bg-photo{position:absolute;inset:0;background:url("airport-background.webp") center center/cover no-repeat;transform:scale(1.05)}
 @media (min-width:900px){.bg-photo{background-image:url("airport-desktop.jpg")}}
 .bg-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,13,27,.22),rgba(5,13,27,.30) 45%,rgba(5,13,27,.40))}
 .clouds{position:absolute;inset:0;overflow:hidden}
@@ -270,7 +270,7 @@ body[data-tab="tasks"] .bg-photo::after,
 body[data-tab="history"] .bg-photo::after,
 body[data-tab="profile"] .bg-photo::after,
 body[data-tab="board"] .bg-photo::after,
-body[data-tab="map"] .bg-photo::after{background-image:url("airport-background.jpg");opacity:1}
+body[data-tab="map"] .bg-photo::after{background-image:url("airport-background.webp");opacity:1}
 @media(min-width:900px){
   .bottom-nav{bottom:14px}
   .tab-placeholder{min-height:420px}
@@ -738,7 +738,6 @@ body[data-tab="map"] main{visibility:hidden;pointer-events:none}
 .task-flight-suggest-list .s-meta{font-size:12px;color:#9fb2cd;font-weight:600}
 
 </style>
-<script src="firebase-config.js"></script>
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="app-icon.png">
@@ -777,7 +776,7 @@ body[data-tab="map"] main{visibility:hidden;pointer-events:none}
 </div>
 <main>
 <div class="app-header">
- <h1 class="app-brand"><img src="pulkovo-logo.png" alt="Pulkovo Cargo Terminal" class="brand-logo"><small id="crewWho"></small></h1>
+ <h1 class="app-brand"><img src="pulkovo-logo.webp" alt="Pulkovo Cargo Terminal" class="brand-logo"><small id="crewWho"></small></h1>
  <button type="button" class="push-enable-btn" id="pushEnableBtn" title="Включить уведомления" aria-label="Включить уведомления" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button>
  <button type="button" class="expand-add" id="expandAdd" title="Добавить работника" aria-label="Добавить работника" hidden>+</button>
  <div class="clock" aria-live="off"><div class="clock-time" id="clockTime">--:--</div><div class="clock-date" id="clockDate"></div></div>
@@ -2003,7 +2002,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   const logos={
    FV:'rossiya.svg',SU:'aeroflot.svg',N4:'nordwind.svg',DP:'pobeda.svg',S7:'s7.svg',
    U6:'ural.svg','5N':'smartavia.svg',WZ:'redwings.svg',Y7:'nordstar.svg',A4:'azimuth.svg',
-   HY:'uzbekistan.svg',UT:'utair.svg',TK:'turkish.svg',DV:'skat.svg',QR:'qatar.svg',
+   HY:'uzbekistan.svg',UT:'utair.svg',TK:'turkish.png',DV:'skat.svg',QR:'qatar.svg',
    PC:'pegasus.svg',EK:'emirates.svg',MU:'china-eastern.svg',B2:'belavia.svg',ZF:'azur.svg',
    CA:'air-china.svg',KC:'astana.svg'
   };
