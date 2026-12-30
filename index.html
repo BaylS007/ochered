@@ -11,7 +11,7 @@
 body{margin:0;background:#0b1424;color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;position:relative;overflow-x:hidden}
 body.locked main,body.locked .bottom-nav,body.locked .auth-btn,body.locked .my-tasks-btn,body.locked .history-btn,body.locked .hist-backdrop,body.locked .task-overlay,body.locked .photo-layer,body.locked .pulkovo-screen,body.locked .map-screen{display:none!important}
 .bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.bg-photo{position:absolute;inset:0;background:url("airport-background.jpg") center center/cover no-repeat;transform:scale(1.05)}
+.bg-photo{position:absolute;inset:0;background:url("airport-background.webp") center center/cover no-repeat;transform:scale(1.05)}
 @media (min-width:900px){.bg-photo{background-image:url("airport-desktop.jpg")}}
 .bg-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,13,27,.22),rgba(5,13,27,.30) 45%,rgba(5,13,27,.40))}
 .clouds{position:absolute;inset:0;overflow:hidden}
@@ -270,7 +270,7 @@ body[data-tab="tasks"] .bg-photo::after,
 body[data-tab="history"] .bg-photo::after,
 body[data-tab="profile"] .bg-photo::after,
 body[data-tab="board"] .bg-photo::after,
-body[data-tab="map"] .bg-photo::after{background-image:url("airport-background.jpg");opacity:1}
+body[data-tab="map"] .bg-photo::after{background-image:url("airport-background.webp");opacity:1}
 @media(min-width:900px){
   .bottom-nav{bottom:14px}
   .tab-placeholder{min-height:420px}
