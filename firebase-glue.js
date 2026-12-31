@@ -2025,7 +2025,9 @@ async function firebaseStore() {
     // -----------------------------------------------
     // Управление push
     // -----------------------------------------------
-
+cloudinarySign() {
+  return pushWorker('cloudinary-sign');
+},
     enablePush() {
       return registerPush();
     },
