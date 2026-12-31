@@ -4085,7 +4085,11 @@ function initStore(){
   render();if(!document.getElementById('crewTaskOverlay').hidden)drawCrewTasks(crewTaskFilterId,crewTaskPendingOnly);if(window.__redrawHist)window.__redrawHist();
  });
  S.onAuth(user=>{
-  authUser=user;canEdit=!!user&&S.isEditor(user);
+ authUser=user;canEdit=!!user&&S.isEditor(user);
+
+window.dispatchEvent(new CustomEvent('app-auth-changed',{
+ detail:{role:user?user.role:null}
+}));
   const hasRole=!!(user&&(user.role==='dispatcher'||user.role==='director'||user.role==='crew'||user.email==='local'));
   document.body.classList.toggle('locked',!hasRole);
   if(!hasRole){
