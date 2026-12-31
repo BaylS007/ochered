@@ -1721,6 +1721,86 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
 })();
 
 (function(){
+ const weatherEl=document.getElementById('weatherInfo');
+ if(!weatherEl)return;
+
+ const UPDATE_INTERVAL=30*60*1000;
+ let lastRequestAt=0;
+ let latestCoords=null;
+ let requestInProgress=false;
+
+ function weatherIcon(code){
+  if(code===0)return '☀️';
+  if(code===1||code===2)return '🌤️';
+  if(code===3)return '☁️';
+  if(code===45||code===48)return '🌫️';
+  if(code>=51&&code<=57)return '🌦️';
+  if(code>=61&&code<=67)return '🌧️';
+  if(code>=71&&code<=77)return '❄️';
+  if(code>=80&&code<=82)return '🌧️';
+  if(code===85||code===86)return '🌨️';
+  if(code>=95&&code<=99)return '⛈️';
+  return '🌡️';
+ }
+
+ async function loadWeather(){
+  if(!latestCoords||requestInProgress)return;
+
+  const now=Date.now();
+  if(now-lastRequestAt<UPDATE_INTERVAL)return;
+
+  lastRequestAt=now;
+  requestInProgress=true;
+
+  try{
+   const url='https://api.open-meteo.com/v1/forecast'
+    +'?latitude='+encodeURIComponent(latestCoords.lat)
+    +'&longitude='+encodeURIComponent(latestCoords.lng)
+    +'&current=temperature_2m,weather_code'
+    +'&timezone=auto';
+
+   const response=await fetch(url);
+   if(!response.ok)throw new Error('Weather request failed');
+
+   const data=await response.json();
+   const current=data.current;
+
+   if(!current||!Number.isFinite(current.temperature_2m)) {
+    throw new Error('Weather data unavailable');
+   }
+
+   const temp=Math.round(current.temperature_2m);
+   const sign=temp>0?'+':'';
+   const icon=weatherIcon(current.weather_code);
+
+   weatherEl.textContent=icon+' '+sign+temp+'°';
+   weatherEl.title='Текущая погода';
+   weatherEl.setAttribute('aria-label','Погода: '+temp+' градусов');
+   weatherEl.hidden=false;
+
+  }catch(e){
+   console.warn('Не удалось получить погоду:',e);
+  }finally{
+   requestInProgress=false;
+  }
+ }
+
+ window.addEventListener('crew-gps-position',function(event){
+  const coords=event.detail;
+  if(!coords)return;
+
+  const lat=Number(coords.lat);
+  const lng=Number(coords.lng);
+
+  if(!Number.isFinite(lat)||!Number.isFinite(lng))return;
+  if(lat < -90||lat > 90||lng < -180||lng > 180)return;
+
+  latestCoords={lat,lng};
+  loadWeather();
+ });
+})();
+
+(function(){
  const ov=document.getElementById('histOverlay'),list=document.getElementById('histList');
  const label=id=>(STATUSES.find(s=>s.id===id)||{label:id}).label.toLowerCase();
  const dayKey=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
