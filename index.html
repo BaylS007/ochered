@@ -2,12 +2,12 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#172033">
 <title>Очередь экипажей</title>
 <style>
 :root{color-scheme:dark;--panel:#1b273a;--text:#f4f7fb;--muted:#aab7ca;--accent:#78a9ff}
-*{box-sizing:border-box}
+*{box-sizing:border-box;touch-action:pan-x pan-y}
 body{margin:0;background:#0b1424;color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;position:relative;overflow-x:hidden}
 body.locked main,body.locked .bottom-nav,body.locked .auth-btn,body.locked .my-tasks-btn,body.locked .history-btn,body.locked .hist-backdrop,body.locked .task-overlay,body.locked .photo-layer,body.locked .pulkovo-screen,body.locked .map-screen{display:none!important}
 .bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
@@ -802,6 +802,7 @@ h2,.tasks-topline h2{font-size:20px}.person{padding:13px 12px;margin:12px 0}.bg-
 .radar-submit,.my-tasks-btn,.history-btn,#add,.radar-seg button.active,.radar-quick button.active{background:linear-gradient(160deg,#ffc15a,#ee9412);color:#1c1204;border-color:transparent}
 
 </style>
+<script>document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Очередь экипажей">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
