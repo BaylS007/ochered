@@ -39,9 +39,9 @@ const owner = String(window.OWNER_EMAIL || FALLBACK_OWNER)
 const owners = [owner, 'cargogtp@queue.local'].filter(Boolean);
 const DIRECTOR = 'ruckspog@queue.local';
 
-// Google Apps Script POST endpoint.
+// Yandex Cloud Functions POST endpoint.
 const BACKEND_POST_URL =
-  'https://script.google.com/macros/s/AKfycbwFfnwBhpA3w9gHgVEH7t7-etkLqNxoEAGm0EKFpccYTFTAPxejgjyyigrCrkzabpjU-g/exec';
+  'https://functions.yandexcloud.net/d4ediokrc4ol0fgas1ir';
 
 const PUSH_VAPID_KEY =
   'BBtvAg2lcFJunYjgZnMryf0IKo3L8-EKOqjv1I937dv-6HpEMjpfvfgzbR7QBJuoEQtX5sVKGnPv7NqDSbMvEsA';
@@ -501,7 +501,7 @@ async function firebaseStore() {
     backendListenerInstalled = true;
   }
 
-  async function pushWorker(action, payload = {}) {
+    async function pushWorker(action, payload = {}) {
     const user = auth.currentUser;
 
     if (!user) {
@@ -510,108 +510,52 @@ async function firebaseStore() {
 
     const idToken = await user.getIdToken();
 
-    installBackendListener();
+    let response;
 
-    const requestId =
-      'req_' +
-      Date.now() +
-      '_' +
-      Math.random().toString(36).slice(2);
-
-    const result = await new Promise((resolve, reject) => {
-      const frame = document.createElement('iframe');
-
-      frame.name = requestId;
-      frame.src = 'about:blank';
-      frame.setAttribute('aria-hidden', 'true');
-      frame.tabIndex = -1;
-
-      frame.style.position = 'fixed';
-      frame.style.width = '1px';
-      frame.style.height = '1px';
-      frame.style.opacity = '0';
-      frame.style.pointerEvents = 'none';
-      frame.style.left = '-10px';
-      frame.style.bottom = '-10px';
-      frame.style.border = '0';
-
-      document.body.appendChild(frame);
-
-      const timeout = setTimeout(() => {
-        backendRequests.delete(requestId);
-
-        if (frame.parentNode) {
-          frame.remove();
-        }
-
-        reject(
-          new Error(
-            'Google Apps Script не ответил на POST-запрос: ' + action
-          )
-        );
-      }, 30000);
-
-      backendRequests.set(requestId, {
-        resolve,
-        reject,
-        timeout,
-        frame
+    try {
+      response = await fetch(BACKEND_POST_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ...payload,
+          action: action,
+          idToken: idToken
+        })
       });
+    } catch (error) {
+      throw new Error(
+        'Не удалось связаться с новым backend: ' +
+        ((error && error.message) || error)
+      );
+    }
 
-      try {
-        const form = document.createElement('form');
+    let result;
 
-        form.method = 'POST';
-        form.action = BACKEND_POST_URL;
-        form.target = requestId;
-        form.acceptCharset = 'UTF-8';
-        form.style.display = 'none';
+    try {
+      result = await response.json();
+    } catch (error) {
+      throw new Error(
+        'Backend вернул ответ не в формате JSON (HTTP ' +
+        response.status + ').'
+      );
+    }
 
-        const fields = {
-          requestId: requestId,
-          payload: JSON.stringify({
-            ...payload,
-            action: action,
-            idToken: idToken
-          })
-        };
+    if (!response.ok) {
+      throw new Error(
+        String(result.code || result.error || result.message || ('HTTP ' + response.status))
+      );
+    }
 
-        Object.keys(fields).forEach(function(key) {
-          const input = document.createElement('input');
-
-          input.type = 'hidden';
-          input.name = key;
-          input.value = fields[key];
-
-          form.appendChild(input);
-        });
-
-        document.body.appendChild(form);
-
-        form.submit();
-
-        form.remove();
-
-      } catch (error) {
-        clearTimeout(timeout);
-        backendRequests.delete(requestId);
-
-        if (frame.parentNode) {
-          frame.remove();
-        }
-
-        reject(
-          new Error(
-            'Не удалось отправить POST-запрос: ' +
-            ((error && error.message) || error)
-          )
-        );
-      }
-    });
+    if (result.error) {
+      throw new Error(
+        String(result.code || result.error)
+      );
+    }
 
     return result;
   }
-
 
   // ====================================================
   // FIREBASE DATABASE
