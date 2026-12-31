@@ -188,6 +188,19 @@ function localStore() {
       return Promise.resolve();
     },
 
+    setTaskMates(changes) {
+      const all = read('crewTasks_local');
+
+      for (const c of changes) {
+        const task = (all[String(c.crewId)] || {})[String(c.id)];
+        if (task) task.mates = c.mates;
+      }
+
+      write('crewTasks_local', all);
+      emitPhotos();
+      return Promise.resolve();
+    },
+
     removeTaskPhoto(id, crewId) {
       const all = read('crewTasks_local');
       const group = all[String(crewId)];
@@ -1768,6 +1781,22 @@ async function firebaseStore() {
     // -----------------------------------------------
     // Удаление фотографии задания
     // -----------------------------------------------
+
+    setTaskMates(changes) {
+      try {
+        requireEditor();
+      } catch (e) {
+        return Promise.reject(e);
+      }
+
+      const updates = {};
+
+      for (const c of changes) {
+        updates['crewTasks/' + safe(c.crewId) + '/' + safe(c.id) + '/mates'] = c.mates;
+      }
+
+      return db.update(db.ref(database), updates);
+    },
 
     removeTaskPhoto(id, crewId) {
       try {

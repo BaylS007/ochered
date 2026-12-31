@@ -801,6 +801,18 @@ h2,.tasks-topline h2{font-size:20px}.person{padding:13px 12px;margin:12px 0}.bg-
 .bottom-nav .pulkovo-board-btn.active{border-color:#fff0d2;box-shadow:0 0 28px rgba(255,180,61,.6)}.radar-submit{box-shadow:0 6px 18px rgba(238,148,18,.35)}
 .radar-submit,.my-tasks-btn,.history-btn,#add,.radar-seg button.active,.radar-quick button.active{background:linear-gradient(160deg,#ffc15a,#ee9412);color:#1c1204;border-color:transparent}
 
+/* список сотрудников и история не уходят под нижнее меню */
+.hist-backdrop{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
+.tasks-crew-name,.tasks-crew-meta{display:block}
+.tasks-crew-name{text-transform:none}
+.tasks-person{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px;margin-top:10px}
+.tasks-person b{font-size:14px}
+.tasks-person .tasks-map-link{margin-top:0}
+.tasks-person-info{flex:1;min-width:0}
+.tasks-photo{display:block;width:100%;margin-top:8px;padding:0;border:0;background:none;box-shadow:none;cursor:pointer}
+.tasks-photo img{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:10px}
+.task-mates{margin-top:6px;font-size:13px;font-weight:700;color:#ffbe55}
+
 </style>
 <script>document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1438,6 +1450,41 @@ async function saveManualTask(){
  catch(e){console.warn('saveManualTask',e);const r=String((e&&(e.code||e.message))||'ошибка').slice(0,80);uiNotice(r==='timeout'?'Нет подтверждения от сервера: связь слабая. Проверьте, появилось ли задание у экипажа, прежде чем отправлять снова.':'Не удалось сохранить задание ['+r+']. Проверьте правила Firebase и интернет.')}
  finally{btn.disabled=false;btn.textContent='Назначить'}
 }
+// Один рейс = тот же номер и время, задания выданы не дальше 12 часов друг от друга
+function groupTaskFlights(){
+ const all=[];
+ Object.entries(taskData||{}).forEach(([id,t])=>{
+  (t&&Array.isArray(t.flights)?t.flights:[]).forEach((f,i)=>{if(f)all.push({id,t,f,i,at:t.createdAt||0,key:String(f.flight||'').replace(/\s+/g,'').toUpperCase()+'|'+(f.time||'')})});
+ });
+ all.sort((a,b)=>a.at-b.at);
+ const open=new Map(),groups=[];
+ all.forEach(x=>{
+  let g=open.get(x.key);
+  if(!g||x.at-g.at>12*36e5){g={id:x.key+'|'+x.id,at:x.at,items:[]};open.set(x.key,g);groups.push(g)}
+  g.items.push(x);
+ });
+ return groups;
+}
+function taskCrewName(t){const p=queue.find(x=>String(x.id)===String(t.crewId));return (p&&p.name)||t.crewName||('Экипаж '+t.crewId)}
+// Диспетчер записывает напарников в само задание: экипаж чужие задания не читает
+const matesSent=new Map();
+function syncTaskMates(){
+ const S=window.Store;if(!canEdit||!taskData||!S||!S.setTaskMates)return;
+ const next=new Map();
+ groupTaskFlights().forEach(g=>g.items.forEach(x=>{
+  const names=new Map();
+  g.items.forEach(o=>{if(String(o.t.crewId)!==String(x.t.crewId))names.set(String(o.t.crewId),o.t.crewName||taskCrewName(o.t))});
+  if(!next.has(x.id))next.set(x.id,x.t.flights.map(()=>''));
+  next.get(x.id)[x.i]=[...names.values()].sort().join(', ');
+ }));
+ const changes=[];
+ next.forEach((mates,id)=>{
+  const t=taskData[id],want=JSON.stringify(mates),have=JSON.stringify(t.flights.map((f,i)=>(t.mates&&t.mates[i])||''));
+  if(!t.crewId||want===have||matesSent.get(id)===want)return;
+  matesSent.set(id,want);changes.push({id,crewId:t.crewId,mates});
+ });
+ if(changes.length)S.setTaskMates(changes).catch(e=>console.warn('setTaskMates',e));
+}
 function drawCrewTasks(filterCrewId,pendingOnly=false){
  const list=document.getElementById('crewTaskList');if(!list)return;list.innerHTML='';
  crewTaskPendingOnly=!!pendingOnly;
@@ -1468,12 +1515,14 @@ function drawCrewTasks(filterCrewId,pendingOnly=false){
   const url=photoUrl({workPhoto:t.url});
   if(url){const img=document.createElement('img');img.src=url;img.alt='Фото задания';img.style.cssText='width:100%;border-radius:10px';box.appendChild(img)}
   sortedFlights(t.flights).forEach(f=>{
+   const mates=t.mates&&t.mates[t.flights.indexOf(f)];
    const block=document.createElement('div');block.className='task-flight-block';
    const line=document.createElement('div');line.className='task-flight-line';
    [f.flight||'',f.destination||'',f.time||''].forEach(v=>{const span=document.createElement('span');span.textContent=v;line.appendChild(span)});
    block.appendChild(line);
    const details=document.createElement('div');details.className='task-entry-note';details.textContent='Почта: '+(f.mail||'—')+' кг · Груз: '+(f.cargo||'—')+' кг · М-фесты: '+(f.manifests||'—')+(f.note?'\nПримечание: '+f.note:'');
    block.appendChild(details);
+   if(mates){const m=document.createElement('div');m.className='task-mates';m.textContent='Вместе с вами: '+mates;block.appendChild(m)}
    box.appendChild(block);
   });
   if(acceptData[id]){const ok=document.createElement('div');ok.className='task-entry-note';ok.textContent='✓ Принято';box.appendChild(ok)}
@@ -3364,103 +3413,91 @@ function renderTasksTab(){
  const list=document.getElementById('tasksList');
  const countEl=document.getElementById('tasksCount');
  if(!list)return;
- const byCrew=new Map();
- Object.entries(taskData||{}).forEach(([id,t])=>{
-  if(!t||typeof t!=='object')return;
-  const cid=String(t.crewId||'');
-  if(!cid)return;
-  // экипаж видит только свои
-  if(authUser&&authUser.role==='crew'){
-   const my=String(authUser.crewId||'');
-   const key=v=>String(v).replace(/[.#$\[\]\/]/g,'_');
-   if(cid!==my&&key(cid)!==key(my))return;
+ const isCrew=!!(authUser&&authUser.role==='crew');
+ const canMap=!!(authUser&&(authUser.role==='dispatcher'||authUser.role==='director'));
+ const key=v=>String(v).replace(/[.#$\[\]\/]/g,'_');
+ const mine=t=>!isCrew||key(t.crewId)===key(authUser.crewId||'');
+ const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
+ const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c);
+ const details=f=>[f.mail&&'Почта: '+f.mail+' кг',f.cargo&&'Груз: '+f.cargo+' кг',f.manifests&&'М-фесты: '+f.manifests,f.note].filter(Boolean).join(' · ');
+ const when=t=>t.createdAt?new Date(t.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
+ // строка экипажа: кто делает, когда выдано, принято или нет, карта
+ const person=(id,t)=>{
+  const row=el('div','tasks-person'),info=el('div','tasks-person-info'),done=!!acceptData[id];
+  info.appendChild(el('b','',taskCrewName(t)));
+  const meta=el('div','tasks-item-head');
+  meta.appendChild(el('span','',when(t)));
+  meta.appendChild(el('span','tasks-item-status '+(done?'ok':'wait'),done?'✓ Принято':'Ожидает'));
+  info.appendChild(meta);row.appendChild(info);
+  if(canMap&&t.crewId){
+   const b=el('button','tasks-map-link','📍 На карте');b.type='button';
+   b.onclick=()=>{if(window.__mapFocusCrew)window.__mapFocusCrew(String(t.crewId));else if(window.__selectAppTab)window.__selectAppTab('map')};
+   row.appendChild(b);
   }
-  if(!byCrew.has(cid)){
-   const person=queue.find(p=>String(p.id)===cid||String(p.id).replace(/[.#$\[\]\/]/g,'_')===cid);
-   byCrew.set(cid,{id:cid,name:(person&&person.name)||t.crewName||('Экипаж '+cid),tasks:[]});
-  }
-  byCrew.get(cid).tasks.push({id,t});
- });
- // сортировка экипажей по последнему заданию
- const crews=[...byCrew.values()].map(c=>{
-  c.tasks.sort((a,b)=>(b.t.createdAt||0)-(a.t.createdAt||0));
-  c.latest=c.tasks[0]? (c.tasks[0].t.createdAt||0):0;
-  c.pending=c.tasks.filter(x=>!acceptData[x.id]).length;
-  return c;
- }).sort((a,b)=>b.latest-a.latest);
-
- if(countEl)countEl.textContent=crews.length?(crews.length+' экипаж'+(crews.length===1?'':'ей')):'нет';
- if(!crews.length){
-  list.innerHTML='<div class="empty">Сейчас нет выданных заданий</div>';
-  return;
- }
- const canMap=authUser&&(authUser.role==='dispatcher'||authUser.role==='director');
- list.innerHTML='';
- crews.forEach(c=>{
-  const open=tasksExpanded.has(c.id);
-  const card=document.createElement('div');
-  card.className='tasks-crew'+(open?' open':'');
-  card.dataset.crew=c.id;
-  const head=document.createElement('button');
-  head.type='button';
-  head.className='tasks-crew-head';
-  head.innerHTML='<span class="tasks-crew-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2L16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.2-1.1.7l-1.2 1.2 6.3 3.7-2.8 2.8-2.5-.5-1 1 3.3 2 2 3.3 1-1-.5-2.5 2.8-2.8 3.7 6.3 1.2-1.2c.5-.2.8-.6.7-1.1z"/></svg></span>'
-   +'<span class="tasks-crew-main"><span class="tasks-crew-name">'+escapeHtml(c.name)+'</span>'
-   +'<span class="tasks-crew-meta">'+c.tasks.length+' задан'+(c.tasks.length===1?'ие':(c.tasks.length<5?'ия':'ий'))
-   +(c.pending?(' · '+c.pending+' ожидает'):' · все приняты')+'</span></span>'
-   +'<span class="tasks-crew-chev" aria-hidden="true">▾</span>';
-  head.onclick=()=>{
-   if(tasksExpanded.has(c.id))tasksExpanded.delete(c.id);else tasksExpanded.add(c.id);
-   renderTasksTab();
-  };
-  card.appendChild(head);
-  const body=document.createElement('div');
-  body.className='tasks-crew-body';
-  c.tasks.forEach(({id,t})=>{
-   const item=document.createElement('div');
-   item.className='tasks-item';
-   const done=!!acceptData[id];
-   const when=t.createdAt?new Date(t.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
-   const headRow=document.createElement('div');
-   headRow.className='tasks-item-head';
-   headRow.innerHTML='<span>'+escapeHtml(when)+'</span><span class="tasks-item-status '+(done?'ok':'wait')+'">'+(done?'✓ Принято':'Ожидает')+'</span>';
-   item.appendChild(headRow);
-   sortedFlights(t.flights||[]).forEach(f=>{
-    const row=document.createElement('div');
-    row.className='tasks-flight-row';
-    [f.flight||'',f.destination||'',f.time||''].forEach(v=>{
-     const s=document.createElement('span');s.textContent=v;row.appendChild(s);
-    });
-    item.appendChild(row);
-    const bits=[];
-    if(f.mail)bits.push('Почта: '+f.mail+' кг');
-    if(f.cargo)bits.push('Груз: '+f.cargo+' кг');
-    if(f.manifests)bits.push('М-фесты: '+f.manifests);
-    if(f.note)bits.push(f.note);
-    if(bits.length){
-     const note=document.createElement('div');
-     note.className='tasks-flight-note';
-     note.textContent=bits.join(' · ');
-     item.appendChild(note);
-    }
+  return row;
+ };
+ const cards=[];
+ const card=(id,title,meta,at,fill)=>{
+  const open=tasksExpanded.has(id),box=el('div','tasks-crew'+(open?' open':''));
+  const head=el('button','tasks-crew-head');head.type='button';
+  const main=el('span','tasks-crew-main');
+  main.appendChild(el('span','tasks-crew-name',title));
+  main.appendChild(el('span','tasks-crew-meta',meta));
+  head.appendChild(main);head.appendChild(el('span','tasks-crew-chev','▾'));
+  head.onclick=()=>{if(open)tasksExpanded.delete(id);else tasksExpanded.add(id);renderTasksTab()};
+  const body=el('div','tasks-crew-body');fill(body);
+  box.appendChild(head);box.appendChild(body);cards.push({at,box});
+ };
+ let flights=0;
+ groupTaskFlights().forEach(g=>{
+  const items=g.items.filter(x=>mine(x.t));
+  if(!items.length)return;
+  flights++;
+  const f=items[items.length-1].f;
+  const crews=new Set(items.map(x=>String(x.t.crewId))).size;
+  const pending=items.filter(x=>!acceptData[x.id]).length;
+  const meta=(isCrew?'':crews+' '+plural(crews,'экипаж','экипажа','экипажей')+' · ')+(pending?pending+' '+plural(pending,'ожидает','ожидают','ожидают'):'принято');
+  card(g.id,[f.flight,f.destination,f.time].filter(Boolean).join(' · '),meta,items[items.length-1].at,body=>{
+   const same=items.every(x=>details(x.f)===details(f));
+   if(same&&details(f))body.appendChild(el('div','tasks-item tasks-flight-note',details(f)));
+   items.forEach(x=>{
+    const block=el('div','tasks-item');
+    block.appendChild(person(x.id,x.t));
+    if(!same&&details(x.f))block.appendChild(el('div','tasks-flight-note',details(x.f)));
+    const mates=isCrew&&x.t.mates&&x.t.mates[x.i];
+    if(mates)block.appendChild(el('div','task-mates','Вместе с вами: '+mates));
+    body.appendChild(block);
    });
-   body.appendChild(item);
   });
-  if(canMap){
-   const mapBtn=document.createElement('button');
-   mapBtn.type='button';
-   mapBtn.className='tasks-map-link';
-   mapBtn.textContent='📍 На карте';
-   mapBtn.onclick=e=>{
-    e.stopPropagation();
-    if(window.__mapFocusCrew)window.__mapFocusCrew(c.id);
-    else if(window.__selectAppTab)window.__selectAppTab('map');
-   };
-   body.appendChild(mapBtn);
-  }
-  card.appendChild(body);
-  list.appendChild(card);
  });
+ // задания без рейса (фотографией)
+ let photos=0;
+ Object.entries(taskData||{}).forEach(([id,t])=>{
+  if(!t||!t.crewId||!mine(t)||(t.flights&&t.flights.length)||!(t.url||t.photoDeletedAt))return;
+  photos++;
+  card(id,taskCrewName(t),'Задание с фото · '+(acceptData[id]?'принято':'ожидает'),t.createdAt||0,body=>{
+   const block=el('div','tasks-item');
+   block.appendChild(person(id,t));
+   const url=photoUrl({workPhoto:t.url});
+   if(url){
+    const b=el('button','tasks-photo');b.type='button';
+    const img=el('img');img.loading='lazy';img.alt='Фото задания';img.src=url.replace('/upload/','/upload/c_limit,w_800/');
+    b.appendChild(img);
+    b.onclick=()=>{photoViewTask=id;photoViewId=null;openPhotoView()};
+    block.appendChild(b);
+   }else block.appendChild(el('div','tasks-flight-note','Фотография удалена'));
+   body.appendChild(block);
+  });
+ });
+ if(countEl){
+  const parts=[];
+  if(flights)parts.push(flights+' '+plural(flights,'рейс','рейса','рейсов'));
+  if(photos)parts.push(photos+' с фото');
+  countEl.textContent=parts.join(' · ')||'нет';
+ }
+ list.innerHTML='';
+ if(!cards.length){list.innerHTML='<div class="empty">Сейчас нет выданных заданий</div>';return}
+ cards.sort((a,b)=>b.at-a.at).forEach(c=>list.appendChild(c.box));
 }
 
 // ----- нижняя навигация
@@ -3910,7 +3947,7 @@ function initStore(){
  document.getElementById('authBtn').onclick=openAuth;
  S.onState(json=>{if(json!=null)applyRemote(json)});
  if(S.onPhotoData)S.onPhotoData((kind,val)=>{
-  if(kind==='tasks')taskData=val;else acceptData=val||{};
+  if(kind==='tasks'){taskData=val;syncTaskMates()}else acceptData=val||{};
   render();if(!document.getElementById('crewTaskOverlay').hidden)drawCrewTasks(crewTaskFilterId,crewTaskPendingOnly);if(window.__redrawHist)window.__redrawHist();
  });
  S.onAuth(user=>{
