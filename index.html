@@ -1784,7 +1784,19 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    requestInProgress=false;
   }
  }
+ // Режим погоды для диспетчера и руководителя: аэропорт Пулково
+ window.addEventListener('app-auth-changed',function(event){
+  const role=event.detail&&event.detail.role;
 
+  latestCoords=null;
+  lastRequestAt=0;
+  weatherEl.hidden=true;
+
+  if(role==='dispatcher'||role==='director'){
+   latestCoords={lat:59.8003,lng:30.2625};
+   loadWeather();
+  }
+ });
  window.addEventListener('crew-gps-position',function(event){
   const coords=event.detail;
   if(!coords)return;
