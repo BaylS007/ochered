@@ -1232,18 +1232,29 @@ async function fetchJson(url,options,what,ms){
   throw e;
  }finally{clearTimeout(timer)}
 }
+
 async function getUploadSignature(){
- if(!window.Store||!window.Store.getIdToken)throw new Error('Загрузка фото доступна только при подключённом Firebase.');
- const token=await window.Store.getIdToken();
- let d,lastErr;
- for(let n=0;n<3&&!d;n++){
-  try{d=await fetchJson(PHOTO_WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:token})},'Сервер подписи',12000)}
-  catch(e){lastErr=e;if(!/нет ответа/.test(e.message))throw e;await new Promise(r=>setTimeout(r,800))}
+ if(!window.Store||!window.Store.cloudinarySign){
+  throw new Error('Сервер подписи Google Apps Script недоступен.');
  }
- if(!d)throw lastErr;
- const sig={signature:d.signature,timestamp:d.timestamp,api_key:d.apiKey,upload_preset:d.uploadPreset};
- if(!d.cloudName||!sig.signature||!sig.timestamp||!sig.api_key||!sig.upload_preset)throw new Error('Сервер подписи вернул неожиданный ответ.');
- if(d.cloudName!==PHOTO_CLOUD)throw new Error('Cloud name сервера подписи не совпадает с настройкой приложения.');
+
+ const d=await window.Store.cloudinarySign();
+
+ const sig={
+  signature:d.signature,
+  timestamp:d.timestamp,
+  api_key:d.apiKey,
+  upload_preset:d.uploadPreset
+ };
+
+ if(!d.cloudName||!sig.signature||!sig.timestamp||!sig.api_key||!sig.upload_preset){
+  throw new Error('Google Apps Script вернул неполные данные подписи.');
+ }
+
+ if(d.cloudName!==PHOTO_CLOUD){
+  throw new Error('Cloud name сервера подписи не совпадает с настройкой приложения.');
+ }
+
  return sig;
 }
 async function uploadPhoto(id,file){
