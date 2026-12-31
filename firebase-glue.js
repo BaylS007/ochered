@@ -1226,7 +1226,12 @@ async function firebaseStore() {
     const lng = Number(coords.longitude);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
     if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
-
+// Передаём GPS локально для погоды, без записи в Firebase
+try {
+  window.dispatchEvent(new CustomEvent('crew-gps-position', {
+    detail: { lat, lng }
+  }));
+} catch (e) {}
     // throttle записи current
     if (now - gpsLastWriteAt < GPS_MIN_WRITE_MS) {
       // фиксация была — отмечаем свежесть для watchdog
