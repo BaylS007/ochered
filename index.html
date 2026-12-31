@@ -299,7 +299,19 @@ body[data-tab="map"] .bg-photo::after{background-image:url("airport-background.w
 .hist-time{flex:0 0 auto;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
 .hs-unavailable{color:#ff6b78}.hs-rent{color:#ffb84d}.hs-working{color:#6dffb0}.hs-warehouse{color:#e6eefb}
 .clock{flex:0 0 auto;text-align:right;line-height:1.1;font-variant-numeric:tabular-nums}
-.clock-time{font-size:25px;font-weight:700;letter-spacing:.01em}
+.clock-line{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:8px;
+}
+.weather-info{
+  font-size:17px;
+  font-weight:700;
+  white-space:nowrap;
+  color:#fff;
+}
+  .clock-time{font-size:25px;font-weight:700;letter-spacing:.01em}
 .clock-date{font-size:11px;font-weight:700;color:var(--muted);margin-top:3px}
 .expand-add{
   display:none;flex:0 0 auto;width:42px;height:42px;border-radius:12px;padding:0;
