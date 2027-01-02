@@ -3133,9 +3133,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   const statusLabel=inFlight?'В полёте':rawStatus;
   const aircraft=safeText(data.aircraft,'—');
   const reg=safeText(data.registration,'—');
-  const gate=safeText(data.gate,'');
-  const standRaw=safeText(data.stand,'—');
-  const stand=gate&&standRaw!=='—'?(standRaw+' · Выход '+gate):(gate?('Выход '+gate):standRaw);
+  const stand=safeText(data.stand,'—');
   const updated=safeText(data.updated_at,'')?fmtTime(data.updated_at):(lastUpdatedText||'—');
   const meta=[
    [META_ICONS.aircraft,'ВС',escapeHtml(aircraft)],
