@@ -2210,7 +2210,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   })+' МСК';
  }
 
- function previousAircraftJsonp(registration,date){
+  function previousAircraftJsonp(registration,before){
   return new Promise((resolve,reject)=>{
    const id=++jsonpSeq;
    const frame=document.createElement('iframe');
@@ -2232,7 +2232,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    script.onerror=()=>finish(new Error('Нет связи с сервером предыдущего рейса.'));
    script.src=RADAR_GAS+'?action=previous'
     +'&registration='+encodeURIComponent(registration)
-    +'&date='+encodeURIComponent(date)
+     +'&before='+encodeURIComponent(before)
     +'&callback=radarPulkovoCallback';
    (doc.head||doc.documentElement).appendChild(script);
   });
@@ -2253,10 +2253,10 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
 
  async function loadPreviousAircraft(button){
   const registration=safeText(button.dataset.registration,'').trim();
-  const date=safeText(button.dataset.date,'').trim();
+   const before=safeText(button.dataset.before,'').trim();
   const panel=button.parentElement&&button.parentElement.querySelector('.previous-aircraft-panel');
-  if(!registration||!date||!panel)return;
-  const key=registration+'|'+date;
+   if(!registration||!before||!panel)return;
+   const key=registration+'|'+before;
   panel.hidden=false;
   panel.classList.remove('err');
   panel.textContent='Ищем предыдущий прилёт самолёта…';
@@ -2266,7 +2266,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    if(!data){
     let pending=previousAircraftInflight.get(key);
     if(!pending){
-     pending=previousAircraftJsonp(registration,date);
+      pending=previousAircraftJsonp(registration,before);
      previousAircraftInflight.set(key,pending);
     }
     try{data=await pending}finally{previousAircraftInflight.delete(key)}
@@ -2326,8 +2326,10 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    const logoHtml=logo?'<img class="radar-schedule-logo" src="'+escapeHtml(logo)+'" alt="" loading="lazy">':'<span class="radar-schedule-logo radar-schedule-logo-empty" aria-hidden="true">✈</span>';
    const details=[['Авиакомпания',f.airline],['Стоянка',f.stand],['Выход',f.gate],['Расчётное',f.estimated?(scheduleTimestamp(f.estimated)!==null?scheduleClock(scheduleTimestamp(f.estimated)):'—'):'—'],['Фактическое',f.actual?(scheduleTimestamp(f.actual)!==null?scheduleClock(scheduleTimestamp(f.actual)):'—'):'—'],['Воздушное судно',f.aircraft],['Регистрация',f.registration]];
    const registration=safeText(f.registration,'').trim();
-   const flightDate=previousAircraftDate(ts);
-   const previousButton=f.direction==='departure'&&registration
+    const previousBefore=ts;
+    const previousButton=f.direction==='departure'&&registration&&previousBefore!==null
+     ?'<div class="previous-aircraft-wrap"><button type="button" class="previous-aircraft-btn" data-registration="'+escapeHtml(registration)+'" data-before="'+escapeHtml(String(previousBefore))+'">Где самолёт?</button><div class="previous-aircraft-panel" hidden></div></div>'
+     :'';
     ?'<div class="previous-aircraft-wrap"><button type="button" class="previous-aircraft-btn" data-registration="'+escapeHtml(registration)+'" data-date="'+escapeHtml(flightDate)+'">Где самолёт?</button><div class="previous-aircraft-panel" hidden></div></div>'
     :'';
    return '<details class="radar-schedule-card"><summary><span class="radar-schedule-time">'+escapeHtml(time)+'</span>'+logoHtml+'<span class="radar-schedule-main"><span class="radar-schedule-flight">'+escapeHtml(f.flight||'Рейс')+'</span><span class="radar-schedule-city">'+escapeHtml(f.city||f.city_code||'Направление не указано')+'</span></span><span class="radar-schedule-meta"><span class="radar-schedule-state">'+escapeHtml(status)+'</span></span></summary><div class="radar-schedule-details">'+details.map(d=>'<div class="radar-schedule-detail"><b>'+escapeHtml(d[0])+'</b><span>'+escapeHtml(safeText(d[1],'—'))+'</span></div>').join('')+previousButton+'</div></details>';
@@ -3145,9 +3147,11 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
   const showExpandBtn=entry.hasData&&!entry.open&&!entry.loading;
   const panelHtml=showPanel?renderAeroPanelHtml(entry,aeroKey):'';
 
-  const previousRegistration=safeText(data.registration,'').trim();
-  const previousAircraftBlock=isDep&&previousRegistration
-   ?'<div class="previous-aircraft-wrap"><button type="button" class="previous-aircraft-btn" data-registration="'+escapeHtml(previousRegistration)+'" data-date="'+escapeHtml(aeroDate)+'">Где самолёт?</button><div class="previous-aircraft-panel" hidden></div></div>'
+   const previousRegistration=safeText(data.registration,'').trim();
+   const previousBefore=parseFlightTimeToMskMs(data.scheduled,getFlightDateForAero(data));
+   const previousAircraftBlock=isDep&&previousRegistration&&previousBefore!==null
+    ?'<div class="previous-aircraft-wrap"><button type="button" class="previous-aircraft-btn" data-registration="'+escapeHtml(previousRegistration)+'" data-before="'+escapeHtml(String(previousBefore))+'">Где самолёт?</button><div class="previous-aircraft-panel" hidden></div></div>'
+    :'';
    :'';
 
   return '<div class="radar-result-card'+(inFlight?' in-flight':'')+'"'+(airlineLogo?'':' data-no-logo="1"')+' data-aero-key="'+escapeHtml(aeroKey)+'" data-aero-flight="'+escapeHtml(flightNo)+'" data-aero-date="'+escapeHtml(aeroDate)+'" data-aero-dir="'+escapeHtml(dir)+'">'
