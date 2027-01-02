@@ -929,7 +929,7 @@ h2,.tasks-topline h2{font-size:20px}.person{padding:13px 12px;margin:12px 0}.bg-
 .radar-schedule-card{border:1px solid rgba(145,176,218,.23);border-radius:19px;background:linear-gradient(115deg,rgba(37,54,82,.78),rgba(12,25,45,.84) 58%,rgba(13,25,43,.88));box-shadow:0 9px 23px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.075);transition:border-color .18s ease,transform .18s ease;}
 .radar-schedule-card[open]{border-color:rgba(153,190,240,.42);}
 .radar-schedule-card summary{position:relative;isolation:isolate;grid-template-columns:78px minmax(0,1fr) auto;gap:10px;padding:14px 12px;min-height:86px;}
-.radar-schedule-card summary:before{content:"";position:absolute;z-index:0;inset:0;background-image:var(--schedule-logo);background-position:center;background-repeat:no-repeat;background-size:auto 88%;opacity:.30;filter:brightness(1.2) contrast(1.12);pointer-events:none}
+.radar-schedule-card summary:before{content:"";position:absolute;z-index:0;inset:0;background-image:var(--schedule-logo);background-position:center;background-repeat:no-repeat;background-size:contain;max-width:72%;max-height:72%;opacity:.24;filter:brightness(1.2) contrast(1.12);pointer-events:none}
 .radar-schedule-card summary>*{position:relative;z-index:1}
 .radar-schedule-time{font-size:25px;font-weight:850;letter-spacing:-.035em;color:#f5f8ff;text-shadow:0 2px 10px rgba(0,0,0,.55);}
 .radar-schedule-main{display:flex;flex-direction:column;justify-content:center;gap:4px;}
