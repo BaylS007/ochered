@@ -2829,7 +2829,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    +'</div>'
    +'<div class="radar-times">'
     +'<div class="radar-box"><small>По расписанию</small><strong>'+escapeHtml(fmtTimeOnly(data.scheduled))+'</strong><span class="radar-tz">МСК</span></div>'
-    +'<div class="radar-box"><small>Расчётное</small><strong>'+escapeHtml(fmtTimeOnly(data.estimated))+'</strong>'+(ourTimeLabel?'<span class="radar-our-time">Наше время: '+escapeHtml(ourTimeLabel)+'</span>':'')+'<span class="radar-tz">МСК</span></div>'
+    +'<div class="radar-box"><small>Расчётное</small><strong>'+escapeHtml(fmtTimeOnly(data.estimated))+'</strong>'+(ourTimeLabel?'<span class="radar-our-time">'+escapeHtml(ourTimeLabel)+'</span>':'')+'<span class="radar-tz">МСК</span></div>'
     +'<div class="radar-box"><small>Фактическое</small><strong>'+escapeHtml(fmtTimeOnly(data.actual))+'</strong><span class="radar-tz">МСК</span></div>'
    +'</div>'
    +'<div class="radar-meta">'+meta.map(([ico,l,v])=>'<div class="radar-meta-item"><span class="radar-meta-ico" aria-hidden="true">'+ico+'</span><div class="radar-meta-txt"><span>'+escapeHtml(l)+'</span><strong>'+v+'</strong></div></div>').join('')+'</div>'
