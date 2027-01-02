@@ -4033,7 +4033,8 @@ function renderTasksTab(){
  const aircraftIcon='<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M32 9c-2.2 0-3.7 1.8-3.7 4v17L14 38v4l14.3-4v9l-5 3v3l8.7-2.2 8.7 2.2v-3l-5-3v-9L50 42v-4L35.7 30V13c0-2.2-1.5-4-3.7-4Z"/><path d="M20 17a12 12 0 0 1 24 0"/><path d="M12 20a20 20 0 0 1 40 0"/><path d="M23 51a11 11 0 0 0 18 0"/><path d="M27 57a7 7 0 0 0 10 0"/><path d="M32 1c-4.8 0-8.5 3.8-8.5 8.5S32 23 32 23s8.5-8 8.5-13.5S36.8 1 32 1Z"/><circle cx="32" cy="9.5" r="2.2"/></svg>';
  const resolveAircraft=(f)=>{
   let registration=String(f.registration||'').trim();
-  let before=Number(f.scheduledAt||f.scheduled||f.departureAt||f.departureTime||0)||0;
+  const rawBefore=f.scheduledAt||f.scheduled||f.departureAt||f.departureTime||'';
+  let before=Number(rawBefore)||Date.parse(rawBefore)||0;
   if(before&&before<100000000000)before*=1000;
   if(registration&&before)return {registration,before};
   const norm=v=>String(v||'').replace(/\s+/g,'').toUpperCase();
