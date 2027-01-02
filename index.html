@@ -2280,6 +2280,8 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  if(scheduleModeBtn)scheduleModeBtn.addEventListener('click',openSchedule);
  scheduleDirButtons.forEach(b=>b.addEventListener('click',()=>{
   const next=b.dataset.scheduleDir;if((next!=='arrival'&&next!=='departure')||next===scheduleDirection)return;
+  if(scheduleAbort)scheduleAbort.abort();
+  scheduleLoading=false;
   scheduleDirection=next;syncScheduleDirection();scheduleCache.clear();
   scheduleBlocks=scheduleBlocks.map(x=>({from:x.from,to:x.to,flights:[]}));
   refreshSchedule(true);
