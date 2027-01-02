@@ -3144,13 +3144,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    [META_ICONS.time,'Обновлено',escapeHtml(updated)]
   ];
 
-  const aeroKey=getAeroKey(data);
-  const aeroDate=getFlightDateForAero(data);
-  const entry=getAeroEntry(aeroKey);
-  const btnText=entry.loading?'Загрузка AeroDataBox…':(entry.hasData?'Обновить данные AeroDataBox':'Дополнительные данные AeroDataBox');
-  const showPanel=entry.open||entry.loading;
-  const showExpandBtn=entry.hasData&&!entry.open&&!entry.loading;
-  const panelHtml=showPanel?renderAeroPanelHtml(entry,aeroKey):'';
 
    const previousRegistration=safeText(data.registration,'').trim();
    const previousBefore=parseFlightTimeToMskMs(data.scheduled,getFlightDateForAero(data));
@@ -3158,7 +3151,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
     ?'<div class="previous-aircraft-wrap"><button type="button" class="previous-aircraft-btn" data-registration="'+escapeHtml(previousRegistration)+'" data-before="'+escapeHtml(String(previousBefore))+'">Где самолёт?</button><div class="previous-aircraft-panel" hidden></div></div>'
    :'';
 
-  return '<div class="radar-result-card'+(inFlight?' in-flight':'')+'"'+(airlineLogo?'':' data-no-logo="1"')+' data-aero-key="'+escapeHtml(aeroKey)+'" data-aero-flight="'+escapeHtml(flightNo)+'" data-aero-date="'+escapeHtml(aeroDate)+'" data-aero-dir="'+escapeHtml(dir)+'">'
+  return '<div class="radar-result-card'+(inFlight?' in-flight':'')+'"'+(airlineLogo?'':' data-no-logo="1"')+'>'
    +'<div class="radar-top">'
     +'<div class="'+frameClass+'"'+logoStyle+'>'
      +'<div class="radar-brand-copy"><div class="radar-flight">'+escapeHtml(flightNo)+'</div><div class="radar-airline">'+escapeHtml(airline)+'</div>'+(flightDate?'<div class="radar-date">'+escapeHtml(flightDate)+'</div>':'')+'</div>'
@@ -3176,54 +3169,14 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
     +'<div class="radar-box"><small>Фактическое</small><strong>'+escapeHtml(fmtTimeOnly(data.actual))+'</strong><span class="radar-tz">МСК</span></div>'
    +'</div>'
    +'<div class="radar-meta">'+meta.map(([ico,l,v])=>'<div class="radar-meta-item"><span class="radar-meta-ico" aria-hidden="true">'+ico+'</span><div class="radar-meta-txt"><span>'+escapeHtml(l)+'</span><strong>'+v+'</strong></div></div>').join('')+'</div>'
-   +'<div class="aero-actions">'
-    +'<button type="button" class="aero-btn"'+(entry.loading?' disabled':'')+'>'+escapeHtml(btnText)+'</button>'
-    +'<button type="button" class="aero-expand-btn"'+(showExpandBtn?'':' hidden')+'>Показать</button>'
-   +'</div>'
-   +'<div class="aero-panel"'+(showPanel?'':' hidden')+'>'+panelHtml+'</div>'
    +previousAircraftBlock
    +'</div>';
  }
 
- function bindAeroHandlers(){
-  if(!resultEl)return;
-  bindPreviousAircraftHandlers(resultEl);
-  resultEl.querySelectorAll('.radar-result-card').forEach(card=>{
-   const key=card.dataset.aeroKey;
-   const flightNo=card.dataset.aeroFlight;
-   const dateStr=card.dataset.aeroDate;
-   const dirStr=card.dataset.aeroDir||direction;
-   const btn=card.querySelector('.aero-btn');
-   if(btn&&key){
-    btn.onclick=e=>{
-     e.preventDefault();
-     e.stopPropagation();
-     triggerAeroRequest(key,flightNo,dateStr,dirStr);
-    };
-   }
-   const expandBtn=card.querySelector('.aero-expand-btn');
-   if(expandBtn&&key){
-    expandBtn.onclick=e=>{
-     e.preventDefault();
-     e.stopPropagation();
-     const entry=getAeroEntry(key);
-     entry.open=true;
-     updateAeroDomForKey(key);
-    };
-   }
-   const toggle=card.querySelector('.aero-toggle-btn');
-   if(toggle&&key){
-    toggle.onclick=e=>{
-     e.preventDefault();
-     e.stopPropagation();
-     const entry=getAeroEntry(key);
-     entry.open=!entry.open;
-     updateAeroDomForKey(key);
-    };
-   }
-  });
- }
-
+  function bindAeroHandlers(){
+   if(!resultEl)return;
+   bindPreviousAircraftHandlers(resultEl);
+  }
  function renderCards(){
   if(!resultEl)return;
   if(!lastResults.length){
