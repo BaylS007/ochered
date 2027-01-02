@@ -861,7 +861,9 @@ h2,.tasks-topline h2{font-size:20px}.person{padding:13px 12px;margin:12px 0}.bg-
 .radar-schedule-status.err{color:#ffb1a9}
 .radar-schedule-list{display:grid;gap:7px}
 .radar-schedule-card{border:1px solid rgba(137,169,208,.25);border-radius:13px;background:rgba(25,43,68,.58);overflow:hidden}
-.radar-schedule-card summary{display:grid;grid-template-columns:49px minmax(0,1fr) auto;align-items:center;gap:9px;padding:11px 10px;list-style:none;cursor:pointer}
+.radar-schedule-card summary{display:grid;grid-template-columns:49px 30px minmax(0,1fr) auto;align-items:center;gap:8px;padding:11px 10px;list-style:none;cursor:pointer}
+.radar-schedule-logo{width:28px;height:28px;object-fit:contain;border-radius:7px;background:rgba(255,255,255,.92);padding:3px;box-sizing:border-box}
+.radar-schedule-logo-empty{display:flex;align-items:center;justify-content:center;color:#29486c;font-size:17px}
 .radar-schedule-card summary::-webkit-details-marker{display:none}
 .radar-schedule-time{font-size:16px;font-weight:850;color:#f5f8ff;font-variant-numeric:tabular-nums}
 .radar-schedule-main{min-width:0}
@@ -877,7 +879,7 @@ h2,.tasks-topline h2{font-size:20px}.person{padding:13px 12px;margin:12px 0}.bg-
 .radar-schedule-empty{padding:24px 12px;text-align:center;color:#9eb2ce;font-size:13px}
 .radar-schedule-more{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
 .radar-schedule-more button{min-height:40px;padding:7px;border-radius:11px;background:rgba(55,85,126,.28);border:1px solid rgba(135,168,210,.32);color:#d6e5f8;font-size:11px;font-weight:700}
-@media(max-width:380px){.radar-schedule-card summary{grid-template-columns:44px minmax(0,1fr) auto;gap:6px;padding:10px 8px}.radar-schedule-flight{font-size:12px}.radar-schedule-city{font-size:11px}.radar-schedule-more button{font-size:10px}}
+@media(max-width:380px){.radar-schedule-card summary{grid-template-columns:44px 26px minmax(0,1fr) auto;gap:6px;padding:10px 8px}.radar-schedule-logo{width:25px;height:25px}.radar-schedule-flight{font-size:12px}.radar-schedule-city{font-size:11px}.radar-schedule-more button{font-size:10px}}
 </style>
 <script>document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2196,16 +2198,18 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    if(!unique.has(key))unique.set(key,f);
   });
   const sorted=[...unique.values()].sort((a,b)=>(scheduleTimestamp(a.scheduled)||0)-(scheduleTimestamp(b.scheduled)||0));
-  if(scheduleRangeEl)scheduleRangeEl.textContent=scheduleClock(scheduleStartMs)+' — '+scheduleClock(scheduleEndMs)+' МСК · '+scheduleDate(scheduleStartMs)+(scheduleDate(scheduleStartMs)!==scheduleDate(scheduleEndMs-1)?' / '+scheduleDate(scheduleEndMs-1):'');
+  if(scheduleRangeEl)scheduleRangeEl.textContent=scheduleClock(scheduleStartMs)+' — '+scheduleClock(scheduleEndMs)+' МСК';
   if(!sorted.length){scheduleListEl.innerHTML='<div class="radar-schedule-empty">В этом временном интервале рейсов нет</div>';return}
   scheduleListEl.innerHTML=sorted.map(f=>{
    const ts=scheduleTimestamp(f.scheduled);
-   const time=ts===null?'—':scheduleClock(ts),date=ts===null?'':scheduleDate(ts);
+   const time=ts===null?'—':scheduleClock(ts);
    let status=safeText(f.status_ru,'');
    if(!status&&f.actual)status=scheduleDirection==='arrival'?'Прибыл':'Вылетел';
    if(!status)status='По расписанию';
+   const logo=getAirlineLogo(f,safeText(f.flight,''));
+   const logoHtml=logo?'<img class="radar-schedule-logo" src="'+escapeHtml(logo)+'" alt="" loading="lazy">':'<span class="radar-schedule-logo radar-schedule-logo-empty" aria-hidden="true">✈</span>';
    const details=[['Авиакомпания',f.airline],['Стоянка',f.stand],['Выход',f.gate],['Расчётное',f.estimated?(scheduleTimestamp(f.estimated)!==null?scheduleClock(scheduleTimestamp(f.estimated)):'—'):'—'],['Фактическое',f.actual?(scheduleTimestamp(f.actual)!==null?scheduleClock(scheduleTimestamp(f.actual)):'—'):'—'],['Воздушное судно',f.aircraft],['Регистрация',f.registration]];
-   return '<details class="radar-schedule-card"><summary><span class="radar-schedule-time">'+escapeHtml(time)+'</span><span class="radar-schedule-main"><span class="radar-schedule-flight">'+escapeHtml(f.flight||'Рейс')+'</span><span class="radar-schedule-city">'+escapeHtml(f.city||f.city_code||'Направление не указано')+'</span></span><span class="radar-schedule-meta"><span class="radar-schedule-date">'+escapeHtml(date)+'</span><span class="radar-schedule-state">'+escapeHtml(status)+'</span></span></summary><div class="radar-schedule-details">'+details.map(d=>'<div class="radar-schedule-detail"><b>'+escapeHtml(d[0])+'</b><span>'+escapeHtml(safeText(d[1],'—'))+'</span></div>').join('')+'</div></details>';
+   return '<details class="radar-schedule-card"><summary><span class="radar-schedule-time">'+escapeHtml(time)+'</span>'+logoHtml+'<span class="radar-schedule-main"><span class="radar-schedule-flight">'+escapeHtml(f.flight||'Рейс')+'</span><span class="radar-schedule-city">'+escapeHtml(f.city||f.city_code||'Направление не указано')+'</span></span><span class="radar-schedule-meta"><span class="radar-schedule-state">'+escapeHtml(status)+'</span></span></summary><div class="radar-schedule-details">'+details.map(d=>'<div class="radar-schedule-detail"><b>'+escapeHtml(d[0])+'</b><span>'+escapeHtml(safeText(d[1],'—'))+'</span></div>').join('')+'</div></details>';
   }).join('');
  }
  function scheduleJsonp(from,to,dir,signal){
