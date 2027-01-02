@@ -868,8 +868,8 @@ h2,.tasks-topline h2{font-size:20px}.person{padding:13px 12px;margin:12px 0}.bg-
 .radar-schedule-time{font-size:16px;font-weight:850;color:#f5f8ff;font-variant-numeric:tabular-nums}
 .radar-schedule-main{min-width:0}
 .radar-schedule-flight{font-size:13px;font-weight:850;color:#fff}
-.radar-schedule-flight{position:relative;isolation:isolate;display:inline-flex;align-items:center;min-height:25px;padding:2px 42px 2px 0;text-shadow:0 1px 4px rgba(0,0,0,.95)}
-.radar-schedule-flight:before{content:"";position:absolute;z-index:-1;right:0;top:50%;transform:translateY(-50%);width:40px;height:30px;background-image:var(--schedule-logo);background-position:center;background-repeat:no-repeat;background-size:contain;opacity:.24;pointer-events:none}
+.radar-schedule-flight{position:relative;isolation:isolate;display:flex;align-items:center;width:100%;min-height:36px;box-sizing:border-box;padding:5px 9px;border-radius:8px;overflow:hidden;text-shadow:0 1px 5px rgba(0,0,0,.98),0 0 2px rgba(0,0,0,.95)}
+.radar-schedule-flight:before{content:"";position:absolute;z-index:-1;inset:0;background-image:var(--schedule-logo);background-position:center;background-repeat:no-repeat;background-size:auto 94%;opacity:.42;filter:brightness(1.2) contrast(1.15);pointer-events:none}
 .radar-schedule-city{font-size:12px;color:#c1d0e5;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .radar-schedule-meta{text-align:right;min-width:0}
 .radar-schedule-date{font-size:10px;color:#92a8c5}
