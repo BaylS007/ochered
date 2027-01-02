@@ -1004,6 +1004,12 @@ h2,.tasks-topline h2{font-size:20px}.person{padding:13px 12px;margin:12px 0}.bg-
 .tasks-radar-flight-top{display:grid;grid-template-columns:minmax(65px,auto) minmax(0,1fr) auto;align-items:center;gap:7px;min-height:25px}
 .tasks-radar-flight-no{font-size:14px;font-weight:900;color:#f4f8ff;letter-spacing:.025em;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tasks-radar-city{text-align:center;color:#d8e5f7;font-size:11px;font-weight:850;letter-spacing:.075em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tasks-aircraft-wrap{display:flex;align-items:center;gap:8px;margin-top:10px}
+.tasks-aircraft-btn{display:inline-flex;align-items:center;justify-content:center;flex:0 0 38px;width:38px;height:38px;padding:5px;border:1px solid rgba(173,205,239,.32);border-radius:11px;background:rgba(5,16,31,.72);color:#f4f8ff;cursor:pointer}
+.tasks-aircraft-btn svg{width:27px;height:27px;overflow:visible}
+.tasks-aircraft-btn:active{background:rgba(70,119,174,.4);transform:scale(.97)}
+.tasks-aircraft-wrap .previous-aircraft-panel{flex:1;min-width:0}
+.tasks-aircraft-wrap .previous-aircraft-panel[hidden]{display:none!important}
 .tasks-radar-flight-time{display:inline-flex;align-items:center;gap:5px;color:#f5f8ff;font-size:13px;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tasks-radar-time-icon{color:#ffbd61;width:14px;height:14px}
 .tasks-radar-metrics{display:flex;align-items:center;flex-wrap:wrap;gap:8px 13px;margin-top:9px;padding-top:8px;border-top:1px solid rgba(143,174,211,.13)}
@@ -2412,6 +2418,8 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    button.disabled=false;
   }
  }
+
+ window.__loadPreviousAircraftFromButton=loadPreviousAircraft;
 
  function bindPreviousAircraftHandlers(root){
   if(!root)return;
@@ -4022,6 +4030,21 @@ function renderTasksTab(){
   };
   return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]||'')+'</svg>';
  };
+ const aircraftIcon='<svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M32 9c-2.2 0-3.7 1.8-3.7 4v17L14 38v4l14.3-4v9l-5 3v3l8.7-2.2 8.7 2.2v-3l-5-3v-9L50 42v-4L35.7 30V13c0-2.2-1.5-4-3.7-4Z"/><path d="M20 17a12 12 0 0 1 24 0"/><path d="M12 20a20 20 0 0 1 40 0"/><path d="M23 51a11 11 0 0 0 18 0"/><path d="M27 57a7 7 0 0 0 10 0"/><path d="M32 1c-4.8 0-8.5 3.8-8.5 8.5S32 23 32 23s8.5-8 8.5-13.5S36.8 1 32 1Z"/><circle cx="32" cy="9.5" r="2.2"/></svg>';
+ const resolveAircraft=(f)=>{
+  let registration=String(f.registration||'').trim();
+  let before=Number(f.scheduledAt||f.scheduled||f.departureAt||f.departureTime||0)||0;
+  if(before&&before<100000000000)before*=1000;
+  if(registration&&before)return {registration,before};
+  const norm=v=>String(v||'').replace(/\s+/g,'').toUpperCase();
+  const matches=(Array.isArray(scheduleBlocks)?scheduleBlocks.flatMap(b=>b.flights||[]):[])
+   .filter(x=>x&&x.direction==='departure'&&norm(x.flight)===norm(f.flight)&&String(x.registration||'').trim());
+  if(matches.length===1){
+   const x=matches[0],ts=scheduleTimestamp(x.scheduled);
+   if(ts!==null)return {registration:String(x.registration).trim(),before:ts};
+  }
+  return {registration:'',before:0};
+ };
  const metric=(name,label,value,unit)=>{
   if(value===undefined||value===null||String(value).trim()==='')return null;
   const box=el('span','tasks-radar-metric');
@@ -4058,6 +4081,22 @@ function renderTasksTab(){
     [[ 'mail','ПОЧТА',f.mail,'кг'],['cargo','ГРУЗ',f.cargo,'кг'],['doc','М-ФЕСТЫ',f.manifests,'']].forEach(m=>{const node=metric(...m);if(node)metrics.appendChild(node)});
     if(metrics.childNodes.length)flight.appendChild(metrics);
     if(f.note)flight.appendChild(el('div','tasks-flight-note','Примечание: '+f.note));
+    const aircraft=resolveAircraft(f),aircraftWrap=el('div','tasks-aircraft-wrap');
+    const aircraftBtn=el('button','tasks-aircraft-btn');aircraftBtn.type='button';
+    aircraftBtn.setAttribute('aria-label','Где самолёт?');aircraftBtn.title='Где самолёт?';aircraftBtn.innerHTML=aircraftIcon;
+    const aircraftPanel=el('div','previous-aircraft-panel');aircraftPanel.hidden=true;
+    aircraftWrap.appendChild(aircraftBtn);aircraftWrap.appendChild(aircraftPanel);
+    aircraftBtn.onclick=e=>{
+     e.preventDefault();e.stopPropagation();
+     if(!aircraft.registration||!aircraft.before){
+      aircraftPanel.hidden=false;aircraftPanel.classList.add('err');
+      aircraftPanel.textContent='Не удалось определить регистрацию борта по этому заданию. Проверьте рейс в расписании.';
+      return;
+     }
+     aircraftBtn.dataset.registration=aircraft.registration;aircraftBtn.dataset.before=String(aircraft.before);
+     if(window.__loadPreviousAircraftFromButton)window.__loadPreviousAircraftFromButton(aircraftBtn);
+    };
+    flight.appendChild(aircraftWrap);
     assignment.appendChild(flight);
    });
    else if(t.url||t.photoDeletedAt){
