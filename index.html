@@ -3149,7 +3149,6 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    const previousBefore=parseFlightTimeToMskMs(data.scheduled,getFlightDateForAero(data));
    const previousAircraftBlock=isDep&&previousRegistration&&previousBefore!==null
     ?'<div class="previous-aircraft-wrap"><button type="button" class="previous-aircraft-btn" data-registration="'+escapeHtml(previousRegistration)+'" data-before="'+escapeHtml(String(previousBefore))+'">Где самолёт?</button><div class="previous-aircraft-panel" hidden></div></div>'
-    :'';
    :'';
 
   return '<div class="radar-result-card'+(inFlight?' in-flight':'')+'"'+(airlineLogo?'':' data-no-logo="1"')+' data-aero-key="'+escapeHtml(aeroKey)+'" data-aero-flight="'+escapeHtml(flightNo)+'" data-aero-date="'+escapeHtml(aeroDate)+'" data-aero-dir="'+escapeHtml(dir)+'">'
