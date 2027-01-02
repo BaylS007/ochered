@@ -905,7 +905,26 @@ h2,.tasks-topline h2{font-size:20px}.person{padding:13px 12px;margin:12px 0}.bg-
 .radar-schedule-details .previous-aircraft-btn{min-height:45px;border-radius:13px;background:linear-gradient(110deg,rgba(48,119,166,.34),rgba(55,101,158,.26));border:1px solid rgba(104,190,231,.42);box-shadow:0 0 20px rgba(48,157,210,.12),inset 0 1px rgba(255,255,255,.07);color:#c9f1ff;font-size:13px;font-weight:800;letter-spacing:.015em}
 .radar-schedule-details .previous-aircraft-btn:active{background:rgba(53,145,190,.4)}
 .radar-schedule-details .previous-aircraft-panel{grid-column:1/-1;background:rgba(4,14,28,.76);border-color:rgba(107,166,213,.25)}
-@media(max-width:380px){.radar-schedule-details{padding:15px 12px 13px;gap:0 10px}.radar-schedule-detail span{font-size:14px}}
+.previous-aircraft-card{padding:15px 14px!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(13,31,54,.96),rgba(6,17,33,.98))!important;border:1px solid rgba(133,174,218,.22)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 10px 24px rgba(0,0,0,.18);color:#eaf2ff}
+.previous-aircraft-heading{display:flex;align-items:center;gap:8px;color:#8fa8c6;font-size:9px;font-weight:800;letter-spacing:.17em}
+.previous-aircraft-return{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:rgba(116,157,205,.12);color:#a9c8ec;font-size:16px;letter-spacing:0}
+.previous-aircraft-flight-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px}
+.previous-aircraft-flight,.previous-aircraft-arrived,.previous-aircraft-location{display:inline-flex;align-items:center;justify-content:center;border-radius:999px;white-space:nowrap}
+.previous-aircraft-flight{padding:7px 12px;background:rgba(3,12,25,.72);border:1px solid rgba(128,164,205,.18);color:#f3f7ff;font-size:14px;font-weight:850;letter-spacing:.035em}
+.previous-aircraft-arrived{gap:5px;padding:6px 10px;background:rgba(43,177,111,.15);border:1px solid rgba(82,218,148,.28);color:#7ce6aa;font-size:11px;font-weight:800}
+.previous-aircraft-route{display:grid;grid-template-columns:minmax(58px,1fr) minmax(70px,1.3fr) minmax(58px,1fr);align-items:center;gap:8px;margin:20px 0 18px}
+.previous-aircraft-airport{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.previous-aircraft-airport.destination{align-items:flex-end;text-align:right}
+.previous-aircraft-airport strong{font-size:25px;line-height:1.05;font-weight:850;letter-spacing:.045em;color:#f4f8ff}
+.previous-aircraft-airport span{margin-top:5px;color:#9eb2cc;font-size:10px;line-height:1.25;overflow-wrap:anywhere}
+.previous-aircraft-path{display:flex;align-items:center;justify-content:center;min-width:0;position:relative;color:#8db9e8}
+.previous-aircraft-path i{height:1px;flex:1;min-width:5px;border-top:1px dashed rgba(125,170,219,.58)}
+.previous-aircraft-path span{display:flex;align-items:center;justify-content:center;width:27px;height:27px;margin:0 2px;border-radius:50%;background:rgba(68,123,180,.17);color:#b9d9fb;font-size:15px}
+.previous-aircraft-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:11px;border-top:1px solid rgba(139,174,215,.15)}
+.previous-aircraft-arrival{display:flex;align-items:center;gap:7px;min-width:0;color:#d4e0ef;font-size:10.5px;font-weight:650;font-variant-numeric:tabular-nums}
+.previous-aircraft-calendar{color:#8eabc9;font-size:15px}
+.previous-aircraft-location{padding:5px 8px;background:rgba(132,151,177,.13);border:1px solid rgba(156,174,198,.16);color:#b4c0d0;font-size:9px;font-weight:750}
+@media(max-width:380px){.radar-schedule-details{padding:15px 12px 13px;gap:0 10px}.radar-schedule-detail span{font-size:14px}.previous-aircraft-card{padding:13px 11px!important}.previous-aircraft-route{grid-template-columns:minmax(52px,.9fr) minmax(55px,1fr) minmax(52px,.9fr);gap:5px}.previous-aircraft-airport strong{font-size:22px}.previous-aircraft-arrival{font-size:9.5px}.previous-aircraft-location{font-size:8px;padding:5px 7px}}
 
 /* ===== ПРЕМИАЛЬНОЕ МОБИЛЬНОЕ РАСПИСАНИЕ ПУЛКОВО ===== */
 .pulkovo-screen.schedule-mode{background:linear-gradient(180deg,rgba(3,10,23,.16),rgba(3,10,23,.38));}
@@ -2312,12 +2331,20 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
    const message=safeText(data&&data.message,'Предыдущий прилёт не найден.');
    return '<div class="previous-aircraft-panel err">'+escapeHtml(message)+'</div>';
   }
-  return '<div class="previous-aircraft-panel">'
-   +'<b>Предыдущий рейс:</b> '+escapeHtml(data.flight||'—')+'<br>'
-   +'<b>Маршрут:</b> '+escapeHtml(data.from||'Неизвестно')+' → Пулково<br>'
-   +'<b>Прибытие:</b> '+escapeHtml(previousAircraftTime(data.arrival_time))+'<br>'
-   +'<b>Статус:</b> '+escapeHtml(data.arrival_status||'Не указан')
-   +'</div>';
+  const flight=escapeHtml(data.flight||'—');
+  const fromCode=escapeHtml(data.from_code||((String(data.from||'').match(/\\(([A-Z]{3})\\)/)||[])[1])||'—');
+  const fromCity=escapeHtml(data.from_city||String(data.from||'Неизвестно').replace(/\\s*\\([A-Z]{3}\\)\\s*$/,''));
+  const arrival=escapeHtml(previousAircraftTime(data.arrival_time));
+  return '<section class="previous-aircraft-panel previous-aircraft-card">'
+   +'<div class="previous-aircraft-heading"><span class="previous-aircraft-return">↶</span><span>ПРЕДЫДУЩИЙ РЕЙС</span></div>'
+   +'<div class="previous-aircraft-flight-row"><span class="previous-aircraft-flight">'+flight+'</span><span class="previous-aircraft-arrived"><span>✓</span> Прибыл</span></div>'
+   +'<div class="previous-aircraft-route">'
+    +'<div class="previous-aircraft-airport"><strong>'+fromCode+'</strong><span>'+fromCity+'</span></div>'
+    +'<div class="previous-aircraft-path"><i></i><span>✈</span><i></i></div>'
+    +'<div class="previous-aircraft-airport destination"><strong>LED</strong><span>Пулково</span></div>'
+   +'</div>'
+   +'<div class="previous-aircraft-meta"><div class="previous-aircraft-arrival"><span class="previous-aircraft-calendar">▦</span><span>Прибытие: '+arrival+'</span></div><span class="previous-aircraft-location">В аэропорту</span></div>'
+   +'</section>';
  }
 
  async function loadPreviousAircraft(button){
