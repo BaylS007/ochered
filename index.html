@@ -1849,7 +1849,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
  const rt=document.getElementById('radarClockTime'),rd=document.getElementById('radarClockDate');
  function tick(){const n=new Date();
   const timeStr=n.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',hour12:false});
-  const dateStr=n.toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'});
+  const dateStr=n.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
   t.textContent=timeStr;
   d.textContent=dateStr;
   if(rt)rt.textContent=timeStr;
