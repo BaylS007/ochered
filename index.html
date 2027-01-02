@@ -921,7 +921,7 @@ h2,.tasks-topline h2{font-size:20px}.person{padding:13px 12px;margin:12px 0}.bg-
 .radar-schedule-main{display:flex;flex-direction:column;justify-content:center;gap:4px;}
 .radar-schedule-flight{display:flex;align-items:center;gap:9px;min-height:31px;padding:0;background:none;border-radius:0;font-size:16px;font-weight:850;letter-spacing:.01em;text-shadow:0 1px 4px rgba(0,0,0,.7);}
 .radar-schedule-flight:before{display:none;}
-.radar-schedule-airline-logo{display:block;width:34px;height:30px;flex:0 0 34px;object-fit:contain;filter:drop-shadow(0 2px 5px rgba(0,0,0,.35));}
+.radar-schedule-airline-logo{display:none!important;}
 .radar-schedule-city{font-size:13px;font-weight:650;color:#d7e3f4;text-shadow:0 1px 4px rgba(0,0,0,.8);margin-top:0;}
 .radar-schedule-meta{display:flex;align-items:center;justify-content:flex-end;max-width:116px;}
 .radar-schedule-state{max-width:116px;padding:7px 10px;border-radius:18px;font-size:10px;line-height:1.15;white-space:normal;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.06);}
@@ -2387,7 +2387,7 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
      ?'<div class="previous-aircraft-wrap"><button type="button" class="previous-aircraft-btn" data-registration="'+escapeHtml(registration)+'" data-before="'+escapeHtml(String(previousBefore))+'">Где самолёт?</button><div class="previous-aircraft-panel" hidden></div></div>'
      :'';
    const flightStyle=logo?' style="--schedule-logo:url(\''+escapeHtml(logo)+'\')"':'';
-   return '<details class="radar-schedule-card"><summary><span class="radar-schedule-time">'+escapeHtml(time)+'</span><span class="radar-schedule-main"><span class="radar-schedule-flight"'+flightStyle+'>'+(logo?'<img class="radar-schedule-airline-logo" src="'+escapeHtml(logo)+'" alt="" loading="lazy">':'')+'<span>'+escapeHtml(f.flight||'Рейс')+'</span></span><span class="radar-schedule-city">'+escapeHtml(f.city||f.city_code||'Направление не указано')+'</span></span><span class="radar-schedule-meta"><span class="radar-schedule-state '+statusClass+'">'+escapeHtml(status)+'</span></span></summary><div class="radar-schedule-details">'+details.map(d=>'<div class="radar-schedule-detail"><b>'+escapeHtml(d[0])+'</b><span>'+escapeHtml(safeText(d[1],'—'))+'</span></div>').join('')+previousButton+'</div></details>';
+   return '<details class="radar-schedule-card"><summary><span class="radar-schedule-time">'+escapeHtml(time)+'</span><span class="radar-schedule-main"><span class="radar-schedule-flight"'+flightStyle+'>'+escapeHtml(f.flight||'Рейс')</span><span class="radar-schedule-city">'+escapeHtml(f.city||f.city_code||'Направление не указано')+'</span></span><span class="radar-schedule-meta"><span class="radar-schedule-state '+statusClass+'">'+escapeHtml(status)+'</span></span></summary><div class="radar-schedule-details">'+details.map(d=>'<div class="radar-schedule-detail"><b>'+escapeHtml(d[0])+'</b><span>'+escapeHtml(safeText(d[1],'—'))+'</span></div>').join('')+previousButton+'</div></details>';
   }).join('');
   bindPreviousAircraftHandlers(scheduleListEl);
  }
