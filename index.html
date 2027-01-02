@@ -3958,91 +3958,58 @@ try{if(localStorage.getItem(ADD_PANEL_KEY)==='1')setAddCollapsed(true)}catch(e){
 
 const tasksExpanded=new Set();
 function renderTasksTab(){
- const list=document.getElementById('tasksList');
- const countEl=document.getElementById('tasksCount');
+ const list=document.getElementById('tasksList'),countEl=document.getElementById('tasksCount');
  if(!list)return;
- const isCrew=!!(authUser&&authUser.role==='crew');
- const canMap=!!(authUser&&(authUser.role==='dispatcher'||authUser.role==='director'));
- const key=v=>String(v).replace(/[.#$\[\]\/]/g,'_');
+ const isCrew=!!(authUser&&authUser.role==='crew'),canMap=!!(authUser&&(authUser.role==='dispatcher'||authUser.role==='director'));
+ const key=v=>String(v==null?'':v).replace(/[.#$\[\]\/]/g,'_');
  const mine=t=>!isCrew||key(t.crewId)===key(authUser.crewId||'');
  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
  const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c);
- const details=f=>[f.mail&&'Почта: '+f.mail+' кг',f.cargo&&'Груз: '+f.cargo+' кг',f.manifests&&'М-фесты: '+f.manifests,f.note].filter(Boolean).join(' · ');
+ const details=f=>[f.mail&&'Почта: '+f.mail+' кг',f.cargo&&'Груз: '+f.cargo+' кг',f.manifests&&'М-фесты: '+f.manifests,f.note&&'Примечание: '+f.note].filter(Boolean).join(' · ');
  const when=t=>t.createdAt?new Date(t.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
- // строка экипажа: кто делает, когда выдано, принято или нет, карта
- const person=(id,t)=>{
-  const row=el('div','tasks-person'),info=el('div','tasks-person-info'),done=!!acceptData[id];
-  info.appendChild(el('b','',taskCrewName(t)));
-  const meta=el('div','tasks-item-head');
-  meta.appendChild(el('span','',when(t)));
-  meta.appendChild(el('span','tasks-item-status '+(done?'ok':'wait'),done?'✓ Принято':'Ожидает'));
-  info.appendChild(meta);row.appendChild(info);
-  if(canMap&&t.crewId){
-   const b=el('button','tasks-map-link','📍 На карте');b.type='button';
-   b.onclick=()=>{if(window.__mapFocusCrew)window.__mapFocusCrew(String(t.crewId));else if(window.__selectAppTab)window.__selectAppTab('map')};
-   row.appendChild(b);
-  }
-  return row;
- };
- const cards=[];
- const card=(id,title,meta,at,fill)=>{
-  const open=tasksExpanded.has(id),box=el('div','tasks-crew'+(open?' open':''));
-  const head=el('button','tasks-crew-head');head.type='button';
-  const main=el('span','tasks-crew-main');
-  main.appendChild(el('span','tasks-crew-name',title));
-  main.appendChild(el('span','tasks-crew-meta',meta));
-  head.appendChild(main);head.appendChild(el('span','tasks-crew-chev','▾'));
-  head.onclick=()=>{if(open)tasksExpanded.delete(id);else tasksExpanded.add(id);renderTasksTab()};
-  const body=el('div','tasks-crew-body');fill(body);
-  box.appendChild(head);box.appendChild(body);cards.push({at,box});
- };
- let flights=0;
- groupTaskFlights().forEach(g=>{
-  const items=g.items.filter(x=>mine(x.t));
-  if(!items.length)return;
-  flights++;
-  const f=items[items.length-1].f;
-  const crews=new Set(items.map(x=>String(x.t.crewId))).size;
-  const pending=items.filter(x=>!acceptData[x.id]).length;
-  const meta=(isCrew?'':crews+' '+plural(crews,'экипаж','экипажа','экипажей')+' · ')+(pending?pending+' '+plural(pending,'ожидает','ожидают','ожидают'):'принято');
-  card(g.id,[f.flight,f.destination,f.time].filter(Boolean).join(' · '),meta,items[items.length-1].at,body=>{
-   const same=items.every(x=>details(x.f)===details(f));
-   if(same&&details(f))body.appendChild(el('div','tasks-item tasks-flight-note',details(f)));
-   items.forEach(x=>{
-    const block=el('div','tasks-item');
-    block.appendChild(person(x.id,x.t));
-    if(!same&&details(x.f))block.appendChild(el('div','tasks-flight-note',details(x.f)));
-    const mates=isCrew&&x.t.mates&&x.t.mates[x.i];
-    if(mates)block.appendChild(el('div','task-mates','Вместе с вами: '+mates));
-    body.appendChild(block);
-   });
-  });
- });
- // задания без рейса (фотографией)
- let photos=0;
+ const groups=new Map();let flightCount=0,photoCount=0;
  Object.entries(taskData||{}).forEach(([id,t])=>{
-  if(!t||!t.crewId||!mine(t)||(t.flights&&t.flights.length)||!(t.url||t.photoDeletedAt))return;
-  photos++;
-  card(id,taskCrewName(t),'Задание с фото · '+(acceptData[id]?'принято':'ожидает'),t.createdAt||0,body=>{
-   const block=el('div','tasks-item');
-   block.appendChild(person(id,t));
-   const url=photoUrl({workPhoto:t.url});
-   if(url){
-    const b=el('button','tasks-photo');b.type='button';
-    const img=el('img');img.loading='lazy';img.alt='Фото задания';img.src=url.replace('/upload/','/upload/c_limit,w_800/');
-    b.appendChild(img);
-    b.onclick=()=>{photoViewTask=id;photoViewId=null;openPhotoView()};
-    block.appendChild(b);
-   }else block.appendChild(el('div','tasks-flight-note','Фотография удалена'));
+  if(!t||!t.crewId||!mine(t))return;
+  const crewId=String(t.crewId);
+  if(!groups.has(crewId))groups.set(crewId,{id:crewId,title:taskCrewName(t),entries:[],at:0,flights:0,pending:0,photos:0});
+  const g=groups.get(crewId);g.entries.push({id,t});g.at=Math.max(g.at,Number(t.createdAt)||0);
+  const fs=Array.isArray(t.flights)?t.flights.filter(Boolean):[];
+  g.flights+=fs.length;g.pending+=acceptData[id]?0:1;
+  if(!fs.length&&(t.url||t.photoDeletedAt))g.photos++;
+ });
+ const cards=[];
+ groups.forEach(g=>{
+  g.entries.sort((a,b)=>(Number(b.t.createdAt)||0)-(Number(a.t.createdAt)||0));
+  const open=tasksExpanded.has(g.id),box=el('div','tasks-crew'+(open?' open':''));
+  const head=el('button','tasks-crew-head');head.type='button';head.setAttribute('aria-expanded',open?'true':'false');
+  const main=el('span','tasks-crew-main');main.appendChild(el('span','tasks-crew-name',g.title));
+  const meta=[];
+  if(g.flights)meta.push(g.flights+' '+plural(g.flights,'рейс','рейса','рейсов'));
+  if(g.photos)meta.push(g.photos+' '+plural(g.photos,'задание с фото','задания с фото','заданий с фото'));
+  meta.push(g.pending?g.pending+' '+plural(g.pending,'ожидает принятия','ожидают принятия','ожидают принятия'):'все задания приняты');
+  main.appendChild(el('span','tasks-crew-meta',meta.join(' · ')));head.appendChild(main);head.appendChild(el('span','tasks-crew-chev',open?'▴':'▾'));
+  head.onclick=()=>{if(tasksExpanded.has(g.id))tasksExpanded.delete(g.id);else tasksExpanded.add(g.id);renderTasksTab()};
+  const body=el('div','tasks-crew-body');
+  g.entries.forEach(({id,t})=>{
+   const fs=Array.isArray(t.flights)?t.flights.filter(Boolean):[],block=el('div','tasks-item'),top=el('div','tasks-item-head');
+   top.appendChild(el('span','',when(t)));top.appendChild(el('span','tasks-item-status '+(acceptData[id]?'ok':'wait'),acceptData[id]?'✓ Принято экипажем':'Ожидает принятия'));block.appendChild(top);
+   if(fs.length)fs.forEach(f=>{
+    const flight=el('div','tasks-flight-block'),row=el('div','tasks-flight-row');
+    row.appendChild(el('span','',f.flight||'Рейс'));row.appendChild(el('span','',f.destination||''));row.appendChild(el('span','',f.time||''));
+    flight.appendChild(row);if(details(f))flight.appendChild(el('div','tasks-flight-note',details(f)));block.appendChild(flight);
+   });
+   else if(t.url||t.photoDeletedAt){
+    block.appendChild(el('div','tasks-flight-note','Задание с фотографией'));
+    const url=photoUrl({workPhoto:t.url});
+    if(url){const photo=el('button','tasks-photo');photo.type='button';const img=el('img');img.loading='lazy';img.alt='Фото задания';img.src=url.replace('/upload/','/upload/c_limit,w_800/');photo.appendChild(img);photo.onclick=()=>{photoViewTask=id;photoViewId=null;openPhotoView()};block.appendChild(photo)}
+    else block.appendChild(el('div','tasks-flight-note','Фотография удалена'));
+   }
+   if(canMap&&t.crewId){const map=el('button','tasks-map-link','📍 На карте');map.type='button';map.onclick=()=>{if(window.__mapFocusCrew)window.__mapFocusCrew(String(t.crewId));else if(window.__selectAppTab)window.__selectAppTab('map')};block.appendChild(map)}
    body.appendChild(block);
   });
+  box.appendChild(head);box.appendChild(body);cards.push({at:g.at,box});flightCount+=g.flights;photoCount+=g.photos;
  });
- if(countEl){
-  const parts=[];
-  if(flights)parts.push(flights+' '+plural(flights,'рейс','рейса','рейсов'));
-  if(photos)parts.push(photos+' с фото');
-  countEl.textContent=parts.join(' · ')||'нет';
- }
+ if(countEl){const parts=[];if(flightCount)parts.push(flightCount+' '+plural(flightCount,'рейс','рейса','рейсов'));if(photoCount)parts.push(photoCount+' '+plural(photoCount,'задание с фото','задания с фото','заданий с фото'));countEl.textContent=parts.join(' · ')||'нет'}
  list.innerHTML='';
  if(!cards.length){list.innerHTML='<div class="empty">Сейчас нет выданных заданий</div>';return}
  cards.sort((a,b)=>b.at-a.at).forEach(c=>list.appendChild(c.box));
