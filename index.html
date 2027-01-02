@@ -981,6 +981,40 @@ h2,.tasks-topline h2{font-size:20px}.person{padding:13px 12px;margin:12px 0}.bg-
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Очередь экипажей">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style id="tasks-radar-theme">
+.tasks-panel{background:rgba(9,20,38,.48);border:1px solid rgba(135,174,220,.25);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 12px 34px rgba(0,0,0,.2)}
+.tasks-topline h2{font-size:18px;letter-spacing:.02em}.tasks-count{color:#d8e7fb;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.tasks-radar-crew{border:1px solid rgba(123,165,216,.34);border-radius:17px;background:linear-gradient(145deg,rgba(17,35,60,.88),rgba(8,19,35,.9));box-shadow:inset 0 1px rgba(255,255,255,.035),0 8px 22px rgba(0,0,0,.16)}
+.tasks-radar-crew.open{border-color:rgba(126,176,236,.48);background:linear-gradient(145deg,rgba(20,42,70,.94),rgba(8,20,37,.96))}
+.tasks-radar-crew-head{min-height:66px;padding:14px 15px;gap:12px}
+.tasks-radar-crew .tasks-crew-name{font-size:17px;font-weight:850;letter-spacing:.01em;color:#f5f8ff}
+.tasks-radar-crew .tasks-crew-meta{font-size:12px;color:#aebfd6;letter-spacing:.015em;margin-top:5px}
+.tasks-radar-crew .tasks-crew-chev{font-size:20px;color:#d4e4f8}
+.tasks-radar-body{padding:0 11px 13px;border-top:1px solid rgba(145,181,222,.2)}
+.tasks-radar-assignment{margin-top:11px;padding:11px;border:1px solid rgba(119,158,204,.26);border-radius:14px;background:linear-gradient(155deg,rgba(12,28,49,.92),rgba(7,17,31,.94))}
+.tasks-radar-assignment-head{display:flex;justify-content:space-between;align-items:center;gap:9px;margin-bottom:10px}
+.tasks-radar-date{display:inline-flex;align-items:center;gap:7px;color:#c3d2e6;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+.tasks-radar-date-icon,.tasks-radar-time-icon{display:inline-flex;width:15px;height:15px;color:#8daed6}
+.tasks-radar-date-icon svg,.tasks-radar-time-icon svg,.tasks-radar-metric-icon svg,.tasks-radar-map-icon svg{width:100%;height:100%}
+.tasks-radar-status{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;font-size:10px;font-weight:800;white-space:nowrap}
+.tasks-radar-status i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 7px currentColor}
+.tasks-radar-status.pending{color:#ffc36a;background:rgba(128,75,25,.28);border:1px solid rgba(230,161,75,.3)}
+.tasks-radar-status.accepted{color:#79e7ad;background:rgba(24,105,68,.22);border:1px solid rgba(91,214,148,.28)}
+.tasks-radar-flight{margin-top:9px;padding:11px 10px 10px;border:1px solid rgba(126,162,205,.24);border-radius:11px;background:linear-gradient(140deg,rgba(19,38,63,.9),rgba(11,24,42,.96));box-shadow:inset 0 1px rgba(255,255,255,.025)}
+.tasks-radar-flight-top{display:grid;grid-template-columns:minmax(65px,auto) minmax(0,1fr) auto;align-items:center;gap:7px;min-height:25px}
+.tasks-radar-flight-no{font-size:14px;font-weight:900;color:#f4f8ff;letter-spacing:.025em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tasks-radar-city{text-align:center;color:#d8e5f7;font-size:11px;font-weight:850;letter-spacing:.075em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tasks-radar-flight-time{display:inline-flex;align-items:center;gap:5px;color:#f5f8ff;font-size:13px;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tasks-radar-time-icon{color:#ffbd61;width:14px;height:14px}
+.tasks-radar-metrics{display:flex;align-items:center;flex-wrap:wrap;gap:8px 13px;margin-top:9px;padding-top:8px;border-top:1px solid rgba(143,174,211,.13)}
+.tasks-radar-metric{display:inline-flex;align-items:center;gap:4px;min-width:0;color:#aebfd5;white-space:nowrap}
+.tasks-radar-metric-icon{display:inline-flex;width:13px;height:13px;color:#83a9d6;flex:0 0 auto}
+.tasks-radar-metric-label{font-size:9px;font-weight:800;letter-spacing:.055em;color:#9eb2cc}
+.tasks-radar-metric-value{font-size:12px;font-weight:900;letter-spacing:.01em;color:#fff;font-variant-numeric:tabular-nums}
+.tasks-radar-map{display:flex;width:100%;justify-content:center;align-items:center;gap:8px;margin-top:12px;padding:11px 14px;border:1px solid rgba(232,101,103,.42);border-radius:12px;background:rgba(77,28,37,.18);color:#f18a8d;font-size:13px;font-weight:800;letter-spacing:.02em}
+.tasks-radar-map-icon{display:inline-flex;width:16px;height:16px;color:#ff666d}
+@media(max-width:390px){.tasks-radar-metrics{gap:7px 9px}.tasks-radar-metric-label{font-size:8px}.tasks-radar-metric-value{font-size:11px}.tasks-radar-flight-top{grid-template-columns:minmax(58px,auto) minmax(0,1fr) auto;gap:5px}.tasks-radar-flight-no{font-size:13px}}
+</style>
 </head>
 <body class="viewer locked" data-tab="queue">
 <div class="bg" aria-hidden="true">
@@ -3965,51 +3999,84 @@ function renderTasksTab(){
  const mine=t=>!isCrew||key(t.crewId)===key(authUser.crewId||'');
  const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
  const plural=(n,a,b,c)=>n%10===1&&n%100!==11?a:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c);
- const details=f=>[f.mail&&'Почта: '+f.mail+' кг',f.cargo&&'Груз: '+f.cargo+' кг',f.manifests&&'М-фесты: '+f.manifests,f.note&&'Примечание: '+f.note].filter(Boolean).join(' · ');
  const when=t=>t.createdAt?new Date(t.createdAt).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
- const groups=new Map();let flightCount=0,photoCount=0;
+ const groups=new Map();let flightCount=0;
  Object.entries(taskData||{}).forEach(([id,t])=>{
   if(!t||!t.crewId||!mine(t))return;
   const crewId=String(t.crewId);
-  if(!groups.has(crewId))groups.set(crewId,{id:crewId,title:taskCrewName(t),entries:[],at:0,flights:0,pending:0,photos:0});
+  if(!groups.has(crewId))groups.set(crewId,{id:crewId,title:taskCrewName(t),entries:[],at:0,flights:0,pending:0});
   const g=groups.get(crewId);g.entries.push({id,t});g.at=Math.max(g.at,Number(t.createdAt)||0);
   const fs=Array.isArray(t.flights)?t.flights.filter(Boolean):[];
   g.flights+=fs.length;g.pending+=acceptData[id]?0:1;
-  if(!fs.length&&(t.url||t.photoDeletedAt))g.photos++;
  });
  const cards=[];
+ const icon=(name)=>{
+  const paths={
+   mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+   cargo:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 8v8l9 5 9-5V8M12 13v8"/>',
+   doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/>',
+   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+   plane:'<path d="m2 16 8-4V4a2 2 0 0 1 4 0v8l8 4v2l-8-2v4l2 1v1l-4-1-4 1v-1l2-1v-4l-8 2z"/>',
+   pin:'<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+   calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>'
+  };
+  return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]||'')+'</svg>';
+ };
+ const metric=(name,label,value,unit)=>{
+  if(value===undefined||value===null||String(value).trim()==='')return null;
+  const box=el('span','tasks-radar-metric');
+  const ico=el('span','tasks-radar-metric-icon');ico.innerHTML=icon(name);box.appendChild(ico);
+  box.appendChild(el('span','tasks-radar-metric-label',label+':'));
+  box.appendChild(el('strong','tasks-radar-metric-value',String(value)+(unit?' '+unit:'')));
+  return box;
+ };
  groups.forEach(g=>{
   g.entries.sort((a,b)=>(Number(b.t.createdAt)||0)-(Number(a.t.createdAt)||0));
-  const open=tasksExpanded.has(g.id),box=el('div','tasks-crew'+(open?' open':''));
-  const head=el('button','tasks-crew-head');head.type='button';head.setAttribute('aria-expanded',open?'true':'false');
-  const main=el('span','tasks-crew-main');main.appendChild(el('span','tasks-crew-name',g.title));
-  const meta=[];
-  if(g.flights)meta.push(g.flights+' '+plural(g.flights,'рейс','рейса','рейсов'));
-  if(g.photos)meta.push(g.photos+' '+plural(g.photos,'задание с фото','задания с фото','заданий с фото'));
-  meta.push(g.pending?g.pending+' '+plural(g.pending,'ожидает принятия','ожидают принятия','ожидают принятия'):'все задания приняты');
-  main.appendChild(el('span','tasks-crew-meta',meta.join(' · ')));head.appendChild(main);head.appendChild(el('span','tasks-crew-chev',open?'▴':'▾'));
+  const open=tasksExpanded.has(g.id),box=el('div','tasks-crew'+(open?' open':'')+' tasks-radar-crew');
+  const head=el('button','tasks-crew-head tasks-radar-crew-head');head.type='button';head.setAttribute('aria-expanded',open?'true':'false');
+  const main=el('span','tasks-crew-main'),name=el('span','tasks-crew-name',g.title);
+  const meta=el('span','tasks-crew-meta',g.flights+' '+plural(g.flights,'рейс','рейса','рейсов')+' · '+(g.pending?g.pending+' '+plural(g.pending,'ожидает принятия','ожидают принятия','ожидают принятия'):'все приняты'));
+  main.appendChild(name);main.appendChild(meta);head.appendChild(main);head.appendChild(el('span','tasks-crew-chev',open?'▴':'▾'));
   head.onclick=()=>{if(tasksExpanded.has(g.id))tasksExpanded.delete(g.id);else tasksExpanded.add(g.id);renderTasksTab()};
-  const body=el('div','tasks-crew-body');
+  const body=el('div','tasks-crew-body tasks-radar-body');
   g.entries.forEach(({id,t})=>{
-   const fs=Array.isArray(t.flights)?t.flights.filter(Boolean):[],block=el('div','tasks-item'),top=el('div','tasks-item-head');
-   top.appendChild(el('span','',when(t)));top.appendChild(el('span','tasks-item-status '+(acceptData[id]?'ok':'wait'),acceptData[id]?'✓ Принято экипажем':'Ожидает принятия'));block.appendChild(top);
+   const assignment=el('div','tasks-item tasks-radar-assignment');
+   const top=el('div','tasks-radar-assignment-head'),date=el('span','tasks-radar-date');
+   const dateIcon=el('span','tasks-radar-date-icon');dateIcon.innerHTML=icon('calendar');date.appendChild(dateIcon);date.appendChild(el('span','',when(t)));
+   top.appendChild(date);
+   const accepted=!!acceptData[id],status=el('span','tasks-radar-status '+(accepted?'accepted':'pending'));
+   status.appendChild(el('i',''));status.appendChild(el('span','',accepted?'Принято':'Ожидает принятия'));top.appendChild(status);assignment.appendChild(top);
+   const fs=Array.isArray(t.flights)?t.flights.filter(Boolean):[];
    if(fs.length)fs.forEach(f=>{
-    const flight=el('div','tasks-flight-block'),row=el('div','tasks-flight-row');
-    row.appendChild(el('span','',f.flight||'Рейс'));row.appendChild(el('span','',f.destination||''));row.appendChild(el('span','',f.time||''));
-    flight.appendChild(row);if(details(f))flight.appendChild(el('div','tasks-flight-note',details(f)));block.appendChild(flight);
+    const flight=el('div','tasks-radar-flight'),row=el('div','tasks-radar-flight-top');
+    row.appendChild(el('strong','tasks-radar-flight-no',f.flight||'Рейс'));
+    row.appendChild(el('span','tasks-radar-city',String(f.destination||'').toUpperCase()));
+    const time=el('span','tasks-radar-flight-time');
+    const timeIcon=el('span','tasks-radar-time-icon');timeIcon.innerHTML=icon('clock');time.appendChild(timeIcon);time.appendChild(el('span','',f.time||'—'));
+    row.appendChild(time);flight.appendChild(row);
+    const metrics=el('div','tasks-radar-metrics');
+    [[ 'mail','ПОЧТА',f.mail,'кг'],['cargo','ГРУЗ',f.cargo,'кг'],['doc','М-ФЕСТЫ',f.manifests,'']].forEach(m=>{const node=metric(...m);if(node)metrics.appendChild(node)});
+    if(metrics.childNodes.length)flight.appendChild(metrics);
+    if(f.note)flight.appendChild(el('div','tasks-flight-note','Примечание: '+f.note));
+    assignment.appendChild(flight);
    });
    else if(t.url||t.photoDeletedAt){
-    block.appendChild(el('div','tasks-flight-note','Задание с фотографией'));
+    assignment.appendChild(el('div','tasks-flight-note','Задание с фотографией'));
     const url=photoUrl({workPhoto:t.url});
-    if(url){const photo=el('button','tasks-photo');photo.type='button';const img=el('img');img.loading='lazy';img.alt='Фото задания';img.src=url.replace('/upload/','/upload/c_limit,w_800/');photo.appendChild(img);photo.onclick=()=>{photoViewTask=id;photoViewId=null;openPhotoView()};block.appendChild(photo)}
-    else block.appendChild(el('div','tasks-flight-note','Фотография удалена'));
+    if(url){const photo=el('button','tasks-photo');photo.type='button';const img=el('img');img.loading='lazy';img.alt='Фото задания';img.src=url.replace('/upload/','/upload/c_limit,w_800/');photo.appendChild(img);photo.onclick=()=>{photoViewTask=id;photoViewId=null;openPhotoView()};assignment.appendChild(photo)}
+    else assignment.appendChild(el('div','tasks-flight-note','Фотография удалена'));
    }
-   if(canMap&&t.crewId){const map=el('button','tasks-map-link','📍 На карте');map.type='button';map.onclick=()=>{if(window.__mapFocusCrew)window.__mapFocusCrew(String(t.crewId));else if(window.__selectAppTab)window.__selectAppTab('map')};block.appendChild(map)}
-   body.appendChild(block);
+   body.appendChild(assignment);
   });
-  box.appendChild(head);box.appendChild(body);cards.push({at:g.at,box});flightCount+=g.flights;photoCount+=g.photos;
+  if(canMap&&g.id){
+   const map=el('button','tasks-map-link tasks-radar-map','На карте');map.type='button';
+   const pin=el('span','tasks-radar-map-icon');pin.innerHTML=icon('pin');map.prepend(pin);
+   map.onclick=()=>{if(window.__mapFocusCrew)window.__mapFocusCrew(String(g.id));else if(window.__selectAppTab)window.__selectAppTab('map')};
+   body.appendChild(map);
+  }
+  box.appendChild(head);box.appendChild(body);cards.push({at:g.at,box});flightCount+=g.flights;
  });
- if(countEl){const parts=[];if(flightCount)parts.push(flightCount+' '+plural(flightCount,'рейс','рейса','рейсов'));if(photoCount)parts.push(photoCount+' '+plural(photoCount,'задание с фото','задания с фото','заданий с фото'));countEl.textContent=parts.join(' · ')||'нет'}
+ if(countEl)countEl.textContent=flightCount+' '+plural(flightCount,'рейс','рейса','рейсов');
  list.innerHTML='';
  if(!cards.length){list.innerHTML='<div class="empty">Сейчас нет выданных заданий</div>';return}
  cards.sort((a,b)=>b.at-a.at).forEach(c=>list.appendChild(c.box));
